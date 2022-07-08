@@ -7,7 +7,7 @@ namespace Services.Parsing
 {
     public class ActivateDiscParser : LogParser
     {
-        private readonly static Regex damageRegex = new Regex(@"^\[(.+)\] (?'actor'[a-zA-Z\s'`]+?) (activate|activates) (?'skill'.*) Discipline.$"
+        private readonly static Regex damageRegex = new Regex(@"^\[(.+)\] (?'actor'[a-zA-Z\s'`]+?) (activate|activates) (?'skill'.*?)( Discipline|).$"
             , RegexOptions.IgnoreCase | RegexOptions.Compiled
             , TimeSpan.FromMilliseconds(200));
 

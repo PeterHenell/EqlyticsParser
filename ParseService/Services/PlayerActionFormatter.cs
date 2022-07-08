@@ -36,6 +36,7 @@ namespace Services
         {
             var settings = new JsonSerializerSettings();
             settings.Converters.Add(new Newtonsoft.Json.Converters.StringEnumConverter());
+            settings.NullValueHandling = NullValueHandling.Ignore;
 
             return JsonConvert.SerializeObject(action, settings);
         }

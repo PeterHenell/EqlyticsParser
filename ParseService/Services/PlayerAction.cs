@@ -18,27 +18,32 @@ namespace Services
 
         private PlayerAction() { }
 
-        public static PlayerAction Unknown
+        public static PlayerAction FailedParse(string line)
         {
-            get
-            {
-                return new PlayerAction
-                {
-                    ParseMatchType = ParseMatchTypes.ParseFailed,
-                    ActingActor = "Unknown",
-                    Action = "Unknown",
-                    TargetActor = "Unknown",
-                    Amount = -1,
-                    Extra = "Unknown",
-                    EventOccuredAt = DateTime.MinValue,
-                    UnrealizedAmount = -1,
-                    Skill = "Unknown",
-                    Type = "Unkown",
-                    What = "Unknown",
-                    CombatId = Guid.Empty
-                };
-            }
+            return new PlayerAction { ParseMatchType = ParseMatchTypes.ParseFailed, ParsedLine = line };
         }
+
+        //public static PlayerAction Unknown
+        //{
+        //    get
+        //    {
+        //        return new PlayerAction
+        //        {
+        //            ParseMatchType = ParseMatchTypes.ParseFailed,
+        //            ActingActor = "Unknown",
+        //            Action = "Unknown",
+        //            TargetActor = "Unknown",
+        //            Amount = -1,
+        //            Extra = "Unknown",
+        //            EventOccuredAt = DateTime.MinValue,
+        //            UnrealizedAmount = -1,
+        //            Skill = "Unknown",
+        //            Type = "Unkown",
+        //            What = "Unknown",
+        //            CombatId = Guid.Empty
+        //        };
+        //    }
+        //}
         public string ActingActor { get; set; }
         public string Action { get; internal set; }
         public string TargetActor { get; internal set; }
@@ -50,5 +55,6 @@ namespace Services
         public string Type { get; internal set; }
         public string What { get; internal set; }
         public Guid CombatId { get; internal set; }
+        public string ParsedLine { get; internal set; }
     }
 }

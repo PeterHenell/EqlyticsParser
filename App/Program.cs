@@ -90,7 +90,6 @@ namespace App
 
     class Program
     {
-        // static string eqroot = @"C:\Games\EverQuest znagels3";
         static async Task<int> Main(string[] args)
         {
             return await CommandLine
