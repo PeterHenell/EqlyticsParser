@@ -7,7 +7,7 @@ namespace Services.Parsing
 {
     public class HealParser : LogParser
     {
-        private readonly static Regex healRegex = new Regex(@"^\[(.+)\] (?'actor'[a-zA-Z\s`']+?) (?'healedOrHeal'has been healed|healed) (?'target'.*?) (?'hotOrNot'over time for|for) (?'amount'\d+)(\s\()?(?'unrealizedAmount'\d+)?(\))? hit points by (?'skill'[a-zA-Z\:\s']+)\.(?'extra'\s\([a-zA-Z]+?\))?$"
+        private readonly static Regex healRegex = new Regex(@"^\[(.+)\] (?'actor'[a-zA-Z\s`']+?) (?'healedOrHeal'has been healed|healed) (?'target'.*?) (?'hotOrNot'over time for|for) (?'amount'\d+)(\s\()?(?'unrealizedAmount'\d+)?(\))? hit points( by |)(?'skill'[a-zA-Z\:\s']+)?\.(?'extra'\s\([a-zA-Z]+?\))?$"
           , RegexOptions.IgnoreCase | RegexOptions.Compiled
           , TimeSpan.FromMilliseconds(200));
 
@@ -37,7 +37,8 @@ namespace Services.Parsing
 
             if (match.Groups["unrealizedAmount"].Success)
                 pa.UnrealizedAmount = int.Parse(match.Groups["unrealizedAmount"].Captures[0].Value.Trim());
-            pa.Skill = match.Groups["skill"].Captures[0].Value;
+            if (match.Groups["skill"].Success)
+                pa.Skill = match.Groups["skill"].Captures[0].Value;
             if (match.Groups["extra"].Success)
                 pa.Extra = match.Groups["extra"].Captures[0].Value.Trim();
 

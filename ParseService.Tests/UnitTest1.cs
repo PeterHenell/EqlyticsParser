@@ -96,7 +96,7 @@ namespace ParseService.Tests
         [InlineData("[Thu Apr 28 19:44:48 2022] a screecher bat healed itself for 2397 hit points by Vampire Bat Lifetap.", "a screecher bat", "healed", "a screecher bat", 2397, 0, "Vampire Bat Lifetap", "Direct Heal")]
         [InlineData("[Tue May 17 20:56:42 2022] Exxpress healed himself for 5 hit points by Mark of the Blameless.", "Exxpress", "healed", "Exxpress", 5, 0, "Mark of the Blameless", "Direct Heal")]
         [InlineData("[Tue May 17 19:38:43 2022] Stormfur`s pet healed itself for 8 hit points by Mark of the Blameless.", "Stormfur`s pet", "healed", "Stormfur`s pet", 8, 0, "Mark of the Blameless", "Direct Heal")]
-
+        [InlineData("[Sun Jun 26 19:55:25 2022] Swann healed herself for 0 (157) hit points.", "Swann", "healed", "Swann", 0, 157, null, "Direct Heal")]
         public void HealWithoutCrit_Parsed(string input, string ActingActor, string Action, string TargetActor, int Amount, int UnrealizedAmount, string Skill, string Type)
         {
             PlayerAction pa = actionParser.Parse(input);
@@ -332,9 +332,9 @@ namespace ParseService.Tests
             PlayerAction pa = actionParser.Parse(input);
             Assert.Equal(ParseMatchTypes.BeginCasting, pa.ParseMatchType);
         }
-        
+
         [Theory]
-        [InlineData("[Fri Jun 03 20:11:31 2022] Deminisher is infused with ultimate power.", "Deminisher" ,"infused with ultimate power")]
+        [InlineData("[Fri Jun 03 20:11:31 2022] Deminisher is infused with ultimate power.", "Deminisher", "infused with ultimate power")]
         public void AffectedBySpell(string input, string target, string skill)
         {
             PlayerAction pa = actionParser.Parse(input);
@@ -344,7 +344,7 @@ namespace ParseService.Tests
         }
 
         [Theory]
-        [InlineData("[Tue May 17 21:12:57 2022] You resist a frothing shadowmane's Werewolf Howl!", "a frothing shadowmane", "Anamorf", "Werewolf Howl" )]
+        [InlineData("[Tue May 17 21:12:57 2022] You resist a frothing shadowmane's Werewolf Howl!", "a frothing shadowmane", "Anamorf", "Werewolf Howl")]
         [InlineData("[Sun May 22 20:12:56 2022] Warden Hanvar resisted your Fiery Strike V!", "Anamorf", "Warden Hanvar", "Fiery Strike V")]
         [InlineData("[Thu Jun 16 21:45:55 2022] Gateway to Solusek Tower resisted your Fiery Strike V!", "Anamorf", "Gateway to Solusek Tower", "Fiery Strike V")]
         [InlineData("[Thu Jun 16 21:47:31 2022] A sun guardian resisted your Freezing Strike V!", "Anamorf", "A sun guardian", "Freezing Strike V")]
@@ -367,10 +367,11 @@ namespace ParseService.Tests
         [Theory]
         [InlineData("[Tue May 17 21:23:49 2022] Alexsine's Resist Magic spell is interrupted.")]
         [InlineData("[Tue May 24 19:15:36 2022] Simon's Force Shield spell is interrupted.")]
+        [InlineData("[Sat Jun 25 20:26:05 2022] Pinetree's Dawnstrike spell fizzles!")]
         public void Interupted(string input)
         {
             PlayerAction pa = actionParser.Parse(input);
-            Assert.Equal(ParseMatchTypes.Interupted, pa.ParseMatchType);
+            Assert.Equal(ParseMatchTypes.InteruptedOrFizzled, pa.ParseMatchType);
         }
 
         [Theory]
@@ -381,13 +382,6 @@ namespace ParseService.Tests
             Assert.Equal(ParseMatchTypes.Slain, pa.ParseMatchType);
             Assert.Equal(actor, pa.ActingActor);
             Assert.Equal(target, pa.TargetActor);
-        }
-
-        [Theory]
-        [InlineData("[Sat Jun 25 20:26:05 2022] Pinetree's Dawnstrike spell fizzles", "Fizzle")]
-        public void FizzleSpell(string line, string fiz)
-        {
-            Assert.False(true);
         }
 
         [Theory]

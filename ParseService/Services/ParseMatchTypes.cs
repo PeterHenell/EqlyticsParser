@@ -13,7 +13,7 @@ namespace Services
         DamageShield,
         Slain,
         Resisted,
-        Interupted,
+        InteruptedOrFizzled,
         BeginCasting,
         AffectedBySpell,
         ActivateDiscs
