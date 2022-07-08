@@ -7,7 +7,7 @@ namespace Services.Parsing
 {
     public class LootParser : LogParser
     {
-        private readonly static Regex lootRegex = new Regex(@"^\[(.+)\] --([a-zA-Z]+?) (have|has) looted (a|\d) ([a-zA-Z' ]+?) from ([a-zA-Z' ]+?).--$"
+        private readonly static Regex lootRegex = new Regex(@"^\[(.+)\] --([a-zA-Z]+?) (have|has) looted (a|\d) ([a-zA-Z' ]+?) from ([a-zA-Z' \-:]+?).--$"
                          , RegexOptions.IgnoreCase | RegexOptions.Compiled
                          , TimeSpan.FromMilliseconds(200));
         public override bool CanParse(string input)

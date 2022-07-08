@@ -204,6 +204,7 @@ namespace ParseService.Tests
         [InlineData("[Tue May 17 19:39:20 2022] Boibaz`s warder hit a Deep Orc guard for 200 points of chromatic damage by Wild Spirit Strike.", "Boibaz`s warder", "a Deep Orc guard", "hit", 200, "chromatic damage", null)]
         [InlineData("[Tue Jun 07 19:36:02 2022] You have taken 231 damage from Nightmare's Embrace by a shaded steed.", "a shaded steed", "Anamorf", "Damage Over Time", 231, "damage", null)]
         [InlineData("[Tue Jun 07 19:37:45 2022] You have taken 1001 damage from Screech of Pain by a screeching bat.", "a screeching bat", "Anamorf", "Damage Over Time", 1001, "damage", null)]
+        [InlineData("[Sun Jun 26 19:55:26 2022] Zi-Thuuli of the Granite Claw has taken 204 damage from Sylvan Embers by Galwod.", "Galwod", "Zi-Thuuli of the Granite Claw", "Damage Over Time", 204, "damage", null)]
         public void Hits(string input, string actingActor, string target, string action, int amount, string type, string extra)
         {
             PlayerAction pa = actionParser.Parse(input);

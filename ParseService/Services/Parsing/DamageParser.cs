@@ -7,7 +7,7 @@ namespace Services.Parsing
 {
     public class DamageParser : LogParser
     {
-        private readonly static Regex damageRegex = new Regex(@"^\[(.+)\] ([a-zA-Z\s'`]+?) (hit|hits|bash|bashes|backstab|backstabs|bite|bites|claw|claws|crush|crushes|frenzy|frenzies|gore|gores|hit|hits|kick|kicks|learn|learns|maul|mauls|punch|punches|pierce|pierces|rend|rends|shoot|shoots|slash|slashes|slam|slams|slice|slices|smash|smashes|sting|stings|strike|strikes|sweep|sweeps) (.+?) for (\d+) points of( .+? damage)?( by )?(.+)?\.( \([a-zA-Z\s]+?\))?$"
+        private readonly static Regex damageRegex = new Regex(@"^\[(.+)\] ([a-zA-Z\s'`\-:]+?) (hit|hits|bash|bashes|backstab|backstabs|bite|bites|claw|claws|crush|crushes|frenzy|frenzies|gore|gores|hit|hits|kick|kicks|learn|learns|maul|mauls|punch|punches|pierce|pierces|rend|rends|shoot|shoots|slash|slashes|slam|slams|slice|slices|smash|smashes|sting|stings|strike|strikes|sweep|sweeps) (.+?) for (\d+) points of( .+? damage)?( by )?(.+)?\.( \([a-zA-Z\s]+?\))?$"
             , RegexOptions.IgnoreCase | RegexOptions.Compiled
             , TimeSpan.FromMilliseconds(200));
 

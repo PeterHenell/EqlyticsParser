@@ -7,7 +7,7 @@ namespace Services.Parsing
 {
     public class DamageOverTimeParser : LogParser
     {
-        private readonly static Regex damageOverTimeRegex = new Regex(@"^\[(.+)\] (?'target'[a-zA-Z\s']+?) (has|have) taken (?'amount'\d+) (?'type'.+?) from (?'skill'.+?) by (?'actor'[a-zA-Z\s']+)\.(?'extra'\s\([a-zA-Z]+?\))?$"
+        private readonly static Regex damageOverTimeRegex = new Regex(@"^\[(.+)\] (?'target'[a-zA-Z\s'\-:]+?) (has|have) taken (?'amount'\d+) (?'type'.+?) from (?'skill'.+?) by (?'actor'[a-zA-Z\s'\-:]+)\.(?'extra'\s\([a-zA-Z]+?\))?$"
                    , RegexOptions.IgnoreCase | RegexOptions.Compiled
                    , TimeSpan.FromMilliseconds(200));
         public override bool CanParse(string input)
