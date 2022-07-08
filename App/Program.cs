@@ -1,0 +1,115 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using CommandLine;
+using Services;
+
+namespace App
+{
+    public class BaseOptions
+    {
+        [
+            Option(
+                'p',
+                "player-name",
+                Required = true,
+                HelpText = "Name of player who was taking the log")
+        ]
+        public string PlayerName { get; set; }
+
+        [
+            Option(
+                's',
+                "server-name",
+                Required = true,
+                HelpText = "Name of server where log was gathered from")
+        ]
+        public string ServerName { get; set; }
+
+        [
+            Option(
+                'r',
+                "root-directory",
+                Required = true,
+                HelpText = "The root directory of Everquest")
+        ]
+        public string RootDirectory { get; set; }
+
+        [
+            Option(
+                'o',
+                "output-directory",
+                Required = true,
+                HelpText = "The directory where parsed output will be written")
+        ]
+        public string OutputDirectory { get; set; }
+
+        [
+            Option(
+                't',
+                "output-directory",
+                Required = true,
+                HelpText = "Type of output, json or csv")
+        ]
+        public string TypeOfOutput { get; set; }
+
+        [
+            Option(
+                'c',
+                "combat-timeout-seconds",
+                Required = true,
+                HelpText =
+                    "Number of seconds before reappearing target should be considered new combat")
+        ]
+        public int CombatTimeoutSeconds { get; set; }
+
+        public string LogFilePath
+        {
+            get
+            {
+                return Path
+                    .Combine(RootDirectory,
+                    "Logs",
+                    $"eqlog_{PlayerName}_{ServerName}.txt");
+            }
+        }
+    }
+
+    [Verb("tail", HelpText = "Tail the file, only looking for new events")]
+    public class TailOptions : BaseOptions { }
+
+    [
+        Verb(
+            "full",
+            HelpText =
+                "Fully parse the file, extracting all the events and then exit")
+    ]
+    public class FullOptions : BaseOptions { }
+
+    class Program
+    {
+        // static string eqroot = @"C:\Games\EverQuest znagels3";
+        static async Task<int> Main(string[] args)
+        {
+            return await CommandLine
+                .Parser
+                .Default
+                .ParseArguments<TailOptions, FullOptions>(args)
+                .MapResult<TailOptions, FullOptions, Task<int>>(async (
+                    TailOptions opts
+                ) =>
+                {
+                    await TailRunner.RunWithTail(opts);
+                    return 0;
+                },
+                async (FullOptions opts) =>
+                {
+                    await FullFileRunner.RunFullParse(opts);
+                    return 0;
+                },
+                async err => 1);
+        }
+    }
+}
