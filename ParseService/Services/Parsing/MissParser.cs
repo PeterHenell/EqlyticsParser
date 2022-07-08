@@ -7,7 +7,7 @@ namespace Services.Parsing
 {
     public class MissParser : LogParser
     {
-        private readonly static Regex missesRegex = new Regex(@"^\[(.+)\] (?'actor'[a-zA-Z\s`']+?) (tries to|try to) (?'action'[a-zA-Z]+?) (?'target'[a-zA-Z'` ]+?), but (?'what'[a-zA-Z\s']+?)!(?'extra' \([a-zA-Z\s]+?\))?$"
+        private readonly static Regex missesRegex = new Regex(@"^\[(.+)\] (?'actor'[a-zA-Z\s`']+?) (tries to|try to) (?'action'[a-zA-Z]+?) (?'target'[a-zA-Z\-:'` ]+?), but (?'what'[a-zA-Z\s']+?)!(?'extra' \([a-zA-Z\s]+?\))?$"
           , RegexOptions.IgnoreCase | RegexOptions.Compiled
           , TimeSpan.FromMilliseconds(200));
 

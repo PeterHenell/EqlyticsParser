@@ -260,12 +260,13 @@ namespace ParseService.Tests
         [InlineData("[Fri Mar 04 21:28:19 2022] A failed reclaimer tries to punch YOU, but YOUR magical skin absorbs the blow!", "A failed reclaimer", "Anamorf", "punch", "YOUR magical skin absorbs the blow")]
         [InlineData("[Tue May 17 19:38:42 2022] Stormfur`s pet tries to crush a frothing shadowmane, but misses! (Flurry)", "Stormfur`s pet", "a frothing shadowmane", "crush", "misses")]
         [InlineData("[Tue Jun 07 19:35:59 2022] A Truefaith coercer tries to hit Morn, but Morn's magical skin absorbs the blow!", "A Truefaith coercer", "Morn", "hit", "Morn's magical skin absorbs the blow")]
-        public void Misses(string input, string who, string target, string triedTo, string butWhathappened)
+        [InlineData("[Sun Jun 26 19:55:25 2022] Direkein tries to slash Zi-Thuuli of the Granite Claw, but misses!", "Direkein", "Zi-Thuuli of the Granite Claw", "slash", "misses")]
+        public void Misses(string input, string actingActor, string targetActor, string triedTo, string butWhathappened)
         {
             PlayerAction pa = actionParser.Parse(input);
             Assert.Equal(ParseMatchTypes.Miss, pa.ParseMatchType);
-            Assert.Equal(who, pa.ActingActor);
-            Assert.Equal(target, pa.TargetActor);
+            Assert.Equal(actingActor, pa.ActingActor);
+            Assert.Equal(targetActor, pa.TargetActor);
             Assert.Equal(triedTo, pa.Action);
             Assert.Equal(butWhathappened, pa.What);
         }
