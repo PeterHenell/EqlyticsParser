@@ -65,6 +65,8 @@ namespace App.Pipelines
 
             fileConsumer.Completion.Wait();
 
+            
+
         }
     }
 }
