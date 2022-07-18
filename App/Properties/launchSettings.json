@@ -2,7 +2,7 @@
   "profiles": {
     "App": {
       "commandName": "Project",
-      "commandLineArgs": "full -r \"C:\\\\Games\\\\EverQuest znagels3\" -p \"Anamorf\" -s \"Aradune\" -o \"c:\\\\temp\\\\output\" -t \"json\" -c 60 "
+      "commandLineArgs": "full -r \"C:\\\\Games\\\\EverQuest\" -p \"Anamorf\" -s \"Aradune\" -o \"c:\\\\temp\\\\output\" -t \"json\" -c 60 "
     }
   }
 }
