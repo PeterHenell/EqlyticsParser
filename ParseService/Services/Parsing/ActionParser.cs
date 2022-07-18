@@ -17,7 +17,7 @@ namespace Services.Parsing
 
         private class Fluent
         {
-            static Dictionary<int,LogParser> Parsers = new() 
+            static Dictionary<int,LogParserBase> Parsers = new() 
                 {         {1, new DamageParser() }
                         , {2, new HealParser() }
                         , {3, new DamageOverTimeParser() }
@@ -35,7 +35,7 @@ namespace Services.Parsing
                 };
             string Input;
             PlayerAction PlayerAction;
-            LogParser Parser;
+            LogParserBase Parser;
             string PlayerName;
 
             private PlayerAction FixActorAndTarget(PlayerAction pa)

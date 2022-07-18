@@ -18,7 +18,7 @@ namespace App
                     LogWatcher watcher = new LogWatcher();
                     var callbacks = ConfigureCallbacks(opts);
 
-                    watcher.RegisterParserCallbacks (callbacks);
+                    watcher.RegisterParserCallbacks(callbacks);
 
                     watcher.Watch(opts.LogFilePath);
                 });
@@ -30,13 +30,13 @@ namespace App
             var list = new List<ParserBase>();
 
             list.Add(new RaidRoosterService(opts.RootDirectory));
-            list
-                .Add(new ActionParseService(opts.PlayerName,
-                    new FileSplitConsumer(opts.OutputDirectory,
-                        PlayerActionFormatter.GetCsvFormatter()),
-                    new CombatParser(opts.CombatTimeoutSeconds)));
+            list.Add(
+                    new ActionParseService(
+                        opts.PlayerName,
+                        new FileSplitConsumer(opts.OutputDirectory, PlayerActionFormatter.GetCsvFormatter()),
+                        new CombatParser(opts.CombatTimeoutSeconds))
+                    );
 
-            //list.Add(new ActionParseService(opts.PlayerName, new PubSubConsumer("eqlogparse", "eqevents"), new CombatParser(opts.CombatTimeoutSeconds)));
             return list;
         }
     }

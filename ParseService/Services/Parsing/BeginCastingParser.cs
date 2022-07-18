@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Services.Parsing
 {
-    public class BeginCastingParser : LogParser
+    public class BeginCastingParser : LogParserBase
     {
         private readonly static Regex lootRegex = new Regex(@"^\[(.+)\] (?'actor'[a-zA-Z\s`]+?) (begins|begin) (casting|singing) (?'skill'[a-zA-Z\s\:`']+?).$"
                          , RegexOptions.IgnoreCase | RegexOptions.Compiled

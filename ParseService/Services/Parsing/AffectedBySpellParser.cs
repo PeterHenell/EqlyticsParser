@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Services.Parsing
 {
-    public class AffectedBySpellParser : LogParser
+    public class AffectedBySpellParser : LogParserBase
     {
         private readonly static Regex damageRegex = new Regex(@"^\[(.+)\] (?'actor'[a-zA-Z\s'`]+?) is (?'skill'.*).$"
             , RegexOptions.IgnoreCase | RegexOptions.Compiled

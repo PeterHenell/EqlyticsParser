@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Services.Parsing
 {
-    public class ActivateDiscParser : LogParser
+    public class ActivateDiscParser : LogParserBase
     {
         private readonly static Regex damageRegex = new Regex(@"^\[(.+)\] (?'actor'[a-zA-Z\s'`]+?) (activate|activates) (?'skill'.*?)( Discipline|).$"
             , RegexOptions.IgnoreCase | RegexOptions.Compiled
@@ -27,5 +27,7 @@ namespace Services.Parsing
             
             return pa;
         }
+
+
     }
 }

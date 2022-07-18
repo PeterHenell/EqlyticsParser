@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Services.Parsing
 {
-    public class UnknownParser : LogParser
+    public class UnknownParser : LogParserBase
     {
         public override bool CanParse(string line)
         {

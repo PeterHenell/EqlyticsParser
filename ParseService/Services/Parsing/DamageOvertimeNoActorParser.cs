@@ -5,14 +5,14 @@ using System.Text.RegularExpressions;
 
 namespace Services.Parsing
 {
-    public class DamageOverTimeNoActorParser : LogParser
+    public class DamageOverTimeNoActorParser : LogParserBase
     {
-        private readonly static Regex damageOverTimeRegexNoActor = new Regex(@"^\[(.+)\] (?'target'[a-zA-Z\s'`]+?) has taken (?'amount'\d+) (?'type'.+?) by (?'skill'[a-zA-Z\s']+)( by)?\.(\s\(?'critical'[a-zA-Z]+?\))?$"
+        private readonly static Regex damageOverTimeRegexNoActor = new Regex(@"^\[(.+)\] (?'target'[a-zA-Z\s'`]+?) has taken (?'amount'\d+) (?'type'.+?) by (?'skill'[a-zA-Z\s']+)( by)?\.(\s\(?'extra'[a-zA-Z]+?\))?$"
                , RegexOptions.IgnoreCase | RegexOptions.Compiled
                , TimeSpan.FromMilliseconds(200));
         public override bool CanParse(string input)
         {
-            return damageOverTimeRegexNoActor.IsMatch(input);
+            return false; // damageOverTimeRegexNoActor.IsMatch(input);
         }
 
         public override PlayerAction Parse(string input)

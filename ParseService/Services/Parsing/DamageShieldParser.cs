@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Services.Parsing
 {
-    public class DamageShieldParser : LogParser
+    public class DamageShieldParser : LogParserBase
     {
         private static readonly Regex
             damageShieldDamage =

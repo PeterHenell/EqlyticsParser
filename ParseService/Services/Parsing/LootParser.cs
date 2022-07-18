@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Services.Parsing
 {
-    public class LootParser : LogParser
+    public class LootParser : LogParserBase
     {
         private readonly static Regex lootRegex = new Regex(@"^\[(.+)\] --([a-zA-Z]+?) (have|has) looted (a|\d) ([a-zA-Z' ]+?) from ([a-zA-Z' \-:]+?).--$"
                          , RegexOptions.IgnoreCase | RegexOptions.Compiled

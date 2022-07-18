@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Services.Parsing
 {
-    public class InteruptedParser : LogParser
+    public class InteruptedParser : LogParserBase
     {
         private readonly static Regex interuptedRegexp = new Regex(@"^\[(.+)\] (?'actor'[a-zA-Z\s`]+?)'s (?'skill'[a-zA-Z\s]+?) spell (?'action'is interrupted.|fizzles!)$"
                          , RegexOptions.IgnoreCase | RegexOptions.Compiled

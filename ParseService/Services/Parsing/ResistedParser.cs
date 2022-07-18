@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace Services.Parsing
 {
-    public class ResistedParser : LogParser
+    public class ResistedParser : LogParserBase
     {
         private readonly static Regex regex = new Regex(@"^\[(.+)\] (?'target'[a-zA-Z\,\s'`\(\)]+?) (resisted|resist) (?'actor'[a-zA-Z\,\s'`\(\)]+?'s|your) (?'skill'[a-zA-Z\s'`]+?)!$"
             , RegexOptions.IgnoreCase | RegexOptions.Compiled

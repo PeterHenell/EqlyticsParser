@@ -54,28 +54,30 @@ namespace ParseService.Tests
             Assert.Equal(ActingActor, pa.ActingActor);
             Assert.Equal(Action, pa.Action);
             Assert.Equal(Amount, pa.Amount);
-            // Assert.Equal(UnrealizedAmount, pa.UnrealizedAmount);
             Assert.Equal(TargetActor, pa.TargetActor);
             Assert.Equal(Skill, pa.Skill);
-            // Assert.Equal(Type, pa.Type);
             Assert.Null(pa.Extra);
         }
 
         [Theory]
-        [InlineData("[Tue Apr 05 19:10:07 2022] A Deep Orc guard has taken 431 damage from Pyre of Mori by Zorg.", "Zorg", "A Deep Orc guard", "Damage Over Time", 431, null, "Pyre of Mori")]
-        [InlineData("[Thu Apr 28 19:00:46 2022] Lulita has taken 75 damage by Chaotica.", null, "Lulita", "Damage Over Time", 75, null, "Chaotica")]
-        [InlineData("[Tue Dec 21 19:18:29 2021] Gazza has taken 120 damage by Deathly Chants.", null, "Gazza", "Damage Over Time", 120, null, "Deathly Chants")]
-        [InlineData("[Tue Dec 21 20:24:24 2021] Kodiakbrujah`s warder has taken 500 damage by Wanton Destruction.", null, "Kodiakbrujah`s warder", "Damage Over Time", 500, null, "Wanton Destruction")]
-        [InlineData("[Tue Dec 21 20:24:58 2021] Hexellent`s pet has taken 300 damage by Swamp Breath.", null, "Hexellent`s pet", "Damage Over Time", 300, null, "Swamp Breath")]
-        [InlineData("[Tue Jun 07 19:34:55 2022] You have taken 1452 damage from Vampiric Curse by a bloodbonded spellslinger's corpse.", "a bloodbonded spellslinger's corpse", "Anamorf", "Damage Over Time", 1452, null, "Vampiric Curse")]
-        public void DamageOverTime(string input, string actor, string target, string action, int amount, string extra, string skill)
+        [InlineData("[Tue Apr 05 19:10:07 2022] A Deep Orc guard has taken 431 damage from Pyre of Mori by Zorg.", "Zorg", "A Deep Orc guard", "Damage Over Time", 431, "Pyre of Mori")]
+        [InlineData("[Thu Apr 28 19:00:46 2022] Lulita has taken 75 damage by Chaotica.", null, "Lulita", "Damage Over Time", 75, "Chaotica")]
+        [InlineData("[Tue Dec 21 19:18:29 2021] Gazza has taken 120 damage by Deathly Chants.", null, "Gazza", "Damage Over Time", 120, "Deathly Chants")]
+        [InlineData("[Tue Dec 21 20:24:24 2021] Kodiakbrujah`s warder has taken 500 damage by Wanton Destruction.", null, "Kodiakbrujah`s warder", "Damage Over Time", 500, "Wanton Destruction")]
+        [InlineData("[Tue Dec 21 20:24:58 2021] Hexellent`s pet has taken 300 damage by Swamp Breath.", null, "Hexellent`s pet", "Damage Over Time", 300, "Swamp Breath")]
+        [InlineData("[Tue Jun 07 19:34:55 2022] You have taken 1452 damage from Vampiric Curse by a bloodbonded spellslinger's corpse.", "a bloodbonded spellslinger's corpse", "Anamorf", "Damage Over Time", 1452, "Vampiric Curse")]
+        [InlineData("[Tue Jun 07 19:36:02 2022] You have taken 231 damage from Nightmare's Embrace by a shaded steed.", "a shaded steed", "Anamorf", "Damage Over Time", 231,  "Nightmare's Embrace")]
+        [InlineData("[Tue Jun 07 19:37:45 2022] You have taken 1001 damage from Screech of Pain by a screeching bat.", "a screeching bat", "Anamorf", "Damage Over Time", 1001,  "Screech of Pain")]
+        [InlineData("[Sun Jun 26 19:55:26 2022] Zi-Thuuli of the Granite Claw has taken 204 damage from Sylvan Embers by Galwod.", "Galwod", "Zi-Thuuli of the Granite Claw", "Damage Over Time", 204,  "Sylvan Embers")]
+        public void DamageOverTime(string input, string actor, string target, string action, int amount, string skill)
         {
             PlayerAction pa = actionParser.Parse(input);
+
+            Assert.NotEqual(ParseMatchTypes.ParseFailed, pa.ParseMatchType);
 
             Assert.Equal(actor, pa.ActingActor);
             Assert.Equal(action, pa.Action);
             Assert.Equal(target, pa.TargetActor);
-            Assert.Equal(extra, pa.Extra);
             Assert.Equal(amount, pa.Amount);
             Assert.Equal(skill, pa.Skill);
         }
@@ -202,13 +204,13 @@ namespace ParseService.Tests
         [InlineData("[Tue May 17 19:39:23 2022] Boibaz`s warder bashes a Deep Orc guard for 22 points of damage.", "Boibaz`s warder", "a Deep Orc guard", "bashes", 22, "damage", null)]
         [InlineData("[Tue May 17 19:39:22 2022] Stormfur`s pet crushes a Deep Orc guard for 99 points of damage. (Flurry)", "Stormfur`s pet", "a Deep Orc guard", "crushes", 99, "damage", "(Flurry)")]
         [InlineData("[Tue May 17 19:39:20 2022] Boibaz`s warder hit a Deep Orc guard for 200 points of chromatic damage by Wild Spirit Strike.", "Boibaz`s warder", "a Deep Orc guard", "hit", 200, "chromatic damage", null)]
-        [InlineData("[Tue Jun 07 19:36:02 2022] You have taken 231 damage from Nightmare's Embrace by a shaded steed.", "a shaded steed", "Anamorf", "Damage Over Time", 231, "damage", null)]
-        [InlineData("[Tue Jun 07 19:37:45 2022] You have taken 1001 damage from Screech of Pain by a screeching bat.", "a screeching bat", "Anamorf", "Damage Over Time", 1001, "damage", null)]
-        [InlineData("[Sun Jun 26 19:55:26 2022] Zi-Thuuli of the Granite Claw has taken 204 damage from Sylvan Embers by Galwod.", "Galwod", "Zi-Thuuli of the Granite Claw", "Damage Over Time", 204, "damage", null)]
+        [InlineData("[Sat Jun 25 17:42:54 2022] You have taken 60 damage from Thunder Blast.", null, "Anamorf", "Damage Over Time", 60, "damage", null)]
         public void Hits(string input, string actingActor, string target, string action, int amount, string type, string extra)
         {
             PlayerAction pa = actionParser.Parse(input);
 
+            Assert.NotEqual(ParseMatchTypes.ParseFailed, pa.ParseMatchType);
+            
             Assert.Equal(actingActor, pa.ActingActor);
             Assert.Equal(action, pa.Action);
             Assert.Equal(target, pa.TargetActor);
@@ -378,6 +380,7 @@ namespace ParseService.Tests
 
         [Theory]
         [InlineData("[Tue May 17 19:38:55 2022] A watchful gargoyle has been slain by Fybbs!", "Fybbs", "A watchful gargoyle")]
+        [InlineData("[Sat Jun 25 16:56:03 2022] You have slain a wyvern hatchling!", "Anamorf", "a wyvern hatchling")]
         public void Slain(string input, string actor, string target)
         {
             PlayerAction pa = actionParser.Parse(input);
@@ -391,6 +394,7 @@ namespace ParseService.Tests
         [InlineData("[Tue Jun 07 19:48:27 2022] You activate Innerflame Discipline.", "Anamorf", "Innerflame")]
         [InlineData("[Sat Jun 25 16:45:03 2022] Mycolo activates Crippling Strike.", "Mycolo", "Crippling Strike")]
         [InlineData("[Sat Jun 25 21:19:06 2022] You activate Fists of Wu.", "Anamorf", "Fists of Wu")]
+        [InlineData("[Sun Jun 26 19:57:27 2022] Benifax activates Destroyer's Volley.", "Benifax", "Destroyer's Volley")]
         public void ActivateDiscs(string input, string actor, string skill)
         {
             PlayerAction pa = actionParser.Parse(input);

@@ -10,59 +10,22 @@ namespace App
 {
     public class BaseOptions
     {
-        [
-            Option(
-                'p',
-                "player-name",
-                Required = true,
-                HelpText = "Name of player who was taking the log")
-        ]
+        [Option('p', "player-name", Required = true, HelpText = "Name of player who was taking the log")]
         public string PlayerName { get; set; }
 
-        [
-            Option(
-                's',
-                "server-name",
-                Required = true,
-                HelpText = "Name of server where log was gathered from")
-        ]
+        [Option('s', "server-name", Required = true, HelpText = "Name of server where log was gathered from")]
         public string ServerName { get; set; }
 
-        [
-            Option(
-                'r',
-                "root-directory",
-                Required = true,
-                HelpText = "The root directory of Everquest")
-        ]
+        [Option('r', "root-directory", Required = true, HelpText = "The root directory of Everquest")]
         public string RootDirectory { get; set; }
 
-        [
-            Option(
-                'o',
-                "output-directory",
-                Required = true,
-                HelpText = "The directory where parsed output will be written")
-        ]
+        [Option('o', "output-directory", Required = true, HelpText = "The directory where parsed output will be written")]
         public string OutputDirectory { get; set; }
 
-        [
-            Option(
-                't',
-                "output-directory",
-                Required = true,
-                HelpText = "Type of output, json or csv")
-        ]
+        [Option('t', "output-directory", Required = true, HelpText = "Type of output, json or csv")]
         public string TypeOfOutput { get; set; }
 
-        [
-            Option(
-                'c',
-                "combat-timeout-seconds",
-                Required = true,
-                HelpText =
-                    "Number of seconds before reappearing target should be considered new combat")
-        ]
+        [Option('c', "combat-timeout-seconds", Required = true, HelpText = "Number of seconds before reappearing target should be considered new combat")]
         public int CombatTimeoutSeconds { get; set; }
 
         public string LogFilePath
@@ -80,18 +43,15 @@ namespace App
     [Verb("tail", HelpText = "Tail the file, only looking for new events")]
     public class TailOptions : BaseOptions { }
 
-    [
-        Verb(
-            "full",
-            HelpText =
-                "Fully parse the file, extracting all the events and then exit")
-    ]
+    [Verb("full", HelpText = "Fully parse the file, extracting all the events and then exit")]
     public class FullOptions : BaseOptions { }
 
-    class Program
+    public class Program
     {
         static async Task<int> Main(string[] args)
         {
+            new Pipelines.Pipeline().Run();
+            return 0;
             return await CommandLine
                 .Parser
                 .Default
@@ -107,7 +67,7 @@ namespace App
                 {
                     await FullFileRunner.RunFullParse(opts);
                     return 0;
-                },
+                },               
                 async err => 1);
         }
     }

@@ -6,14 +6,12 @@ namespace Services
     public class PlayerAction
     {
         public ParseMatchTypes ParseMatchType { get; private set; }
-        public int ActionSequence { get; }
-
-        private static int COUNTER = 0;
+        public int ActionSequence { get; set; }
 
         public PlayerAction(ParseMatchTypes parseMatchType)
         {
             this.ParseMatchType = parseMatchType;
-            this.ActionSequence = Interlocked.Increment(ref COUNTER);
+            //this.ActionSequence = 
         }
 
         private PlayerAction() { }
@@ -23,27 +21,8 @@ namespace Services
             return new PlayerAction { ParseMatchType = ParseMatchTypes.ParseFailed, ParsedLine = line };
         }
 
-        //public static PlayerAction Unknown
-        //{
-        //    get
-        //    {
-        //        return new PlayerAction
-        //        {
-        //            ParseMatchType = ParseMatchTypes.ParseFailed,
-        //            ActingActor = "Unknown",
-        //            Action = "Unknown",
-        //            TargetActor = "Unknown",
-        //            Amount = -1,
-        //            Extra = "Unknown",
-        //            EventOccuredAt = DateTime.MinValue,
-        //            UnrealizedAmount = -1,
-        //            Skill = "Unknown",
-        //            Type = "Unkown",
-        //            What = "Unknown",
-        //            CombatId = Guid.Empty
-        //        };
-        //    }
-        //}
+        public static PlayerAction Unknown { get { return new PlayerAction { ParseMatchType = ParseMatchTypes.ParseFailed }; } }
+
         public string ActingActor { get; set; }
         public string Action { get; internal set; }
         public string TargetActor { get; internal set; }
@@ -54,7 +33,7 @@ namespace Services
         public int UnrealizedAmount { get; set; }
         public string Type { get; internal set; }
         public string What { get; internal set; }
-        public Guid CombatId { get; internal set; }
+        public Guid CombatId { get;  set; }
         public string ParsedLine { get; internal set; }
     }
 }
