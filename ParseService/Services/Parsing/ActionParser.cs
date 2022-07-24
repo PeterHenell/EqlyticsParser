@@ -30,8 +30,8 @@ namespace Services.Parsing
                         , {10, new BeginCastingParser() }
                         , {11, new InteruptedParser() }
                         , {12, new AffectedBySpellParser() }
-                        , {14, new ActivateDiscParser() }
-                        , {15, new UnknownParser() }
+                        , {13, new ActivateDiscParser() }
+                        , {14, new UnknownParser() }
                 };
             string Input;
             PlayerAction PlayerAction;
@@ -71,6 +71,14 @@ namespace Services.Parsing
             }
             public Fluent FindParser()
             {
+                //for (int i = 1; i < Parsers.Count + 1; i++)
+                //{
+                //    var parser = Parsers[i];
+                //    if (parser.CanParse(Input))
+                //    {
+                //        Parser = Parsers[i];
+                //    }
+                //}
                 Parser = Parsers.OrderBy(x => x.Key).Where(x => x.Value.CanParse(Input)).First().Value;
                 return this;
             }

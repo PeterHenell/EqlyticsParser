@@ -24,16 +24,16 @@ namespace Services
         public static PlayerAction Unknown { get { return new PlayerAction { ParseMatchType = ParseMatchTypes.ParseFailed }; } }
 
         public string ActingActor { get; set; }
-        public string Action { get; internal set; }
-        public string TargetActor { get; internal set; }
-        public int Amount { get; internal set; }
-        public string Extra { get; internal set; }
-        public DateTime EventOccuredAt { get; internal set; }
+        public string Action { get; set; }
+        public string TargetActor { get; set; }
+        public int Amount { get; set; }
+        public string Extra { get; set; }
+        public DateTime EventOccuredAt { get; set; }
         public string Skill { get; set; }
         public int UnrealizedAmount { get; set; }
-        public string Type { get; internal set; }
-        public string What { get; internal set; }
-        public Guid CombatId { get;  set; }
-        public string ParsedLine { get; internal set; }
+        public string Type { get; set; }
+        public string What { get; set; }
+        public Guid CombatId { get; set; }
+        public string ParsedLine { get; set; }
     }
 }

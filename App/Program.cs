@@ -50,8 +50,8 @@ namespace App
     {
         static async Task<int> Main(string[] args)
         {
-            new Pipelines.Pipeline().Run();
-            return 0;
+            
+            
             return await CommandLine
                 .Parser
                 .Default
@@ -65,7 +65,8 @@ namespace App
                 },
                 async (FullOptions opts) =>
                 {
-                    await FullFileRunner.RunFullParse(opts);
+                    await new Pipelines.Pipeline().RunAsync(opts);
+                    //await FullFileRunner.RunFullParse(opts);
                     return 0;
                 },               
                 async err => 1);
