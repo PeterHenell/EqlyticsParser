@@ -27,7 +27,7 @@ namespace App.Pipelines.Consumers
                        where row != null
                        select row;
 
-            var content = string.Join('\n', rows.ToArray());
+            var content = string.Join('\n', rows);
 
             string bucketName = "eqlogs";
             string objectName = $"EqEvents-{DateTime.Now.ToFileTime()}.json";
