@@ -18,13 +18,10 @@ namespace App
                     opts.TypeOfOutput == "json"
                         ? PlayerActionFormatter.GetJsonFormatter()
                         : PlayerActionFormatter.GetCsvFormatter();
-                string fileExtension =
-                    opts.TypeOfOutput == "json" ? "json" : "csv";
+                
                 FileConsumer fileConsumer =
-                    new FileConsumer(Path
-                            .Combine(opts.OutputDirectory,
-                            $"EqEvents-{DateTime.Now.ToFileTimeUtc()}.{fileExtension}"),
-                        formatter);
+                    new FileConsumer(opts.OutputFilePath, formatter);
+
                 CombatParser combatParser =
                     new CombatParser(opts.CombatTimeoutSeconds);
                 var ps =

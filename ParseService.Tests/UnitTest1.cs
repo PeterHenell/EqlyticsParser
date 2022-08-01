@@ -10,14 +10,14 @@ namespace ParseService.Tests
 {
     public class UnitTest1
     {
-        ActionParser actionParser = new ActionParser("Anamorf");
+        //ActionParser ActionParser = new ActionParser("Anamorf");
 
         [Fact]
         public void HitWithCritParsed()
         {
             var input = "[Mon Feb 07 21:36:36 2022] Quelthalis crushes Zun`Muram Mordl Delt for 256 points of damage. (Critical)";
 
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal("Quelthalis", pa.ActingActor);
             Assert.Equal("crushes", pa.Action);
             Assert.Equal(256, pa.Amount);
@@ -33,7 +33,7 @@ namespace ParseService.Tests
         [InlineData("[Thu Apr 28 20:28:28 2022] Mcale healed Dysire over time for 300 hit points by Ethereal Elixir.", "Mcale", "Dysire", "healed", 300, 0, null, "Ethereal Elixir", "Heal Over Time")]
         public void HealOverTime(string input, string actingActor, string target, string action, int amount, int unrealized, string extra, string skill, string type)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
 
             Assert.Equal(ParseMatchTypes.HealOverTime, pa.ParseMatchType);
             Assert.Equal(actingActor, pa.ActingActor);
@@ -50,7 +50,7 @@ namespace ParseService.Tests
         [InlineData("[Thu Apr 28 20:28:30 2022] Furrytoes healed itself for 5 hit points by Mark of the Blameless.", "Furrytoes", "healed", "Furrytoes", 5, "Mark of the Blameless")]
         public void ReverseDamageShield(string input, string ActingActor, string Action, string TargetActor, int Amount, string Skill)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(ActingActor, pa.ActingActor);
             Assert.Equal(Action, pa.Action);
             Assert.Equal(Amount, pa.Amount);
@@ -71,7 +71,7 @@ namespace ParseService.Tests
         [InlineData("[Sun Jun 26 19:55:26 2022] Zi-Thuuli of the Granite Claw has taken 204 damage from Sylvan Embers by Galwod.", "Galwod", "Zi-Thuuli of the Granite Claw", "Damage Over Time", 204,  "Sylvan Embers")]
         public void DamageOverTime(string input, string actor, string target, string action, int amount, string skill)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
 
             Assert.NotEqual(ParseMatchTypes.ParseFailed, pa.ParseMatchType);
 
@@ -87,7 +87,7 @@ namespace ParseService.Tests
         {
             var input = "[Mon Feb 07 21:36:36 2022] Quelthalis crushes Zun`Muram Mordl Delt for 256 points of damage.";
 
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal("Quelthalis", pa.ActingActor);
             Assert.Null(pa.Extra);
         }
@@ -101,7 +101,7 @@ namespace ParseService.Tests
         [InlineData("[Sun Jun 26 19:55:25 2022] Swann healed herself for 0 (157) hit points.", "Swann", "healed", "Swann", 0, 157, null, "Direct Heal")]
         public void HealWithoutCrit_Parsed(string input, string ActingActor, string Action, string TargetActor, int Amount, int UnrealizedAmount, string Skill, string Type)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(ActingActor, pa.ActingActor);
             Assert.Equal(Action, pa.Action);
             Assert.Equal(Amount, pa.Amount);
@@ -117,7 +117,7 @@ namespace ParseService.Tests
         {
             var input = "[Mon Feb 07 21:36:35 2022] Irma healed Sitama for 3412 (7601) hit points by Yoppa's Mending. (Critical)";
 
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             // Assert.Equal("Mon Feb 07 21:36:35 2022", pa.When);
             Assert.Equal("Irma", pa.ActingActor);
             Assert.Equal("healed", pa.Action);
@@ -132,7 +132,7 @@ namespace ParseService.Tests
         public void SkilledDamageIsParsed()
         {
             var input = "[Mon Feb 07 21:36:37 2022] You hit Zun`Muram Mordl Delt for 600 points of physical damage by Banestrike XV.";
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal("Banestrike XV", pa.Skill);
             Assert.Equal("Zun`Muram Mordl Delt", pa.TargetActor);
             Assert.Equal("hit", pa.Action);
@@ -148,7 +148,7 @@ namespace ParseService.Tests
         [InlineData("[Tue Jun 07 17:57:00 2022] Drake magus is pierced by YOUR thorns for 54 points of non-melee damage.", "Anamorf", "Drake magus", "Damage Shield", 54, "non-melee damage", "thorns")]
         public void DamageShield(string input, string ActingActor, string TargetActor, string Action, int Amount, string Type, string Skill)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(Skill, pa.Skill);
             Assert.Equal(TargetActor, pa.TargetActor);
             Assert.Equal("Damage Shield", pa.Action);
@@ -161,7 +161,7 @@ namespace ParseService.Tests
         public void HitWithSkill()
         {
             var input = "[Mon Feb 07 21:36:35 2022] Boibaz hit Zun`Muram Mordl Delt for 200 points of chromatic damage by Storm Blade Strike. (Critical)";
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal("Storm Blade Strike", pa.Skill);
             Assert.Equal("Zun`Muram Mordl Delt", pa.TargetActor);
             Assert.Equal("hit", pa.Action);
@@ -175,7 +175,7 @@ namespace ParseService.Tests
         public void ParseCompatSkillHitType()
         {
             var input = "[Mon Feb 07 19:34:21 2022] Kamp slashes a noc darklurch for 284 points of damage. (Critical)";
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
 
             Assert.Equal(19, pa.EventOccuredAt.Hour);
             Assert.Equal(34, pa.EventOccuredAt.Minute);
@@ -207,7 +207,7 @@ namespace ParseService.Tests
         [InlineData("[Sat Jun 25 17:42:54 2022] You have taken 60 damage from Thunder Blast.", null, "Anamorf", "Damage Over Time", 60, "damage", null)]
         public void Hits(string input, string actingActor, string target, string action, int amount, string type, string extra)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
 
             Assert.NotEqual(ParseMatchTypes.ParseFailed, pa.ParseMatchType);
             
@@ -223,7 +223,7 @@ namespace ParseService.Tests
         public void DistantStrikeI()
         {
             var input = "[Fri Feb 18 19:05:36 2022] You hit an elder shardwurm for 1 points of magic damage by Distant Strike I.";
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal("Distant Strike I", pa.Skill);
             Assert.Equal("an elder shardwurm", pa.TargetActor);
             Assert.Equal("hit", pa.Action);
@@ -237,7 +237,7 @@ namespace ParseService.Tests
         [InlineData("[Sun Feb 13 18:04:43 2022] --You have looted 2 Wurm Meat from an elder shardwurm's corpse.--", "Anamorf", "Wurm Meat", "an elder shardwurm's corpse", 2, ParseMatchTypes.Loot)]
         public void Looted(string input, string Actor, String what, string target, int amount, ParseMatchTypes matchTypes)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(Actor, pa.ActingActor);
             Assert.Equal(what, pa.What);
             Assert.Equal(target, pa.TargetActor);
@@ -266,7 +266,7 @@ namespace ParseService.Tests
         [InlineData("[Sun Jun 26 19:55:25 2022] Direkein tries to slash Zi-Thuuli of the Granite Claw, but misses!", "Direkein", "Zi-Thuuli of the Granite Claw", "slash", "misses")]
         public void Misses(string input, string actingActor, string targetActor, string triedTo, string butWhathappened)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(ParseMatchTypes.Miss, pa.ParseMatchType);
             Assert.Equal(actingActor, pa.ActingActor);
             Assert.Equal(targetActor, pa.TargetActor);
@@ -280,7 +280,7 @@ namespace ParseService.Tests
         [InlineData("[Tue Jun 07 19:48:17 2022] South Deathknell Watcher tries to hit Dannynine`s pet, but misses! (Wild Rampage)", "(Wild Rampage)")]
         public void MissedExtra(string input, string extra)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(ParseMatchTypes.Miss, pa.ParseMatchType);
             Assert.Equal(extra, pa.Extra);
         }
@@ -291,7 +291,7 @@ namespace ParseService.Tests
         [InlineData("[Thu Apr 21 19:34:39 2022] a Deep Orc guard hit Lalor`s pet for 1725 points of magic damage by Orc Frenzy.", "a Deep Orc guard", "hit", "Lalor`s pet", null, 1725)]
         public void PlayersGettingHit(string input, string who, string triedTo, string target, string butWhathappened, int howMuch)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(butWhathappened, pa.What);
             Assert.Equal(who, pa.ActingActor);
             Assert.Equal(target, pa.TargetActor);
@@ -306,7 +306,7 @@ namespace ParseService.Tests
         [InlineData("[Tue May 17 20:56:02 2022] Hatchet the Torturer slashes Vyskudra for 863 points of damage. (Wild Rampage)", 863, "(Wild Rampage)")]
         public void WildRampage(string input, int amount, string extra)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(extra, pa.Extra);
             Assert.Equal(amount, pa.Amount);
         }
@@ -316,7 +316,7 @@ namespace ParseService.Tests
         [InlineData("[Tue May 24 19:38:33 2022] Simonb hit a watchful gargoyle for 6103 points of cold damage by Cryomancy III. (Critical)", 6103, "(Critical)")]
         public void Spells(string input, int amount, string extra)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(ParseMatchTypes.Hit, pa.ParseMatchType);
             Assert.Equal(extra, pa.Extra);
             Assert.Equal(amount, pa.Amount);
@@ -333,7 +333,7 @@ namespace ParseService.Tests
         // [Fri Jun 03 20:11:31 2022] Deminisher begins casting Glyph of Ultimate Power II.
         public void BeginCastingSpells(string input)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(ParseMatchTypes.BeginCasting, pa.ParseMatchType);
         }
 
@@ -341,7 +341,7 @@ namespace ParseService.Tests
         [InlineData("[Fri Jun 03 20:11:31 2022] Deminisher is infused with ultimate power.", "Deminisher", "infused with ultimate power")]
         public void AffectedBySpell(string input, string target, string skill)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(ParseMatchTypes.AffectedBySpell, pa.ParseMatchType);
             Assert.Equal(target, pa.ActingActor);
             Assert.Equal(skill, pa.Skill);
@@ -361,7 +361,7 @@ namespace ParseService.Tests
         [InlineData("[Thu Jun 23 21:15:00 2022] Sullon Zek, Mistress of Rage resisted your Freezing Strike V!", "Anamorf", "Sullon Zek, Mistress of Rage", "Freezing Strike V")]
         public void SpellsResisted(string input, string actor, string target, string skill)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(ParseMatchTypes.Resisted, pa.ParseMatchType);
             Assert.Equal(target, pa.TargetActor);
             Assert.Equal(actor, pa.ActingActor);
@@ -374,7 +374,7 @@ namespace ParseService.Tests
         [InlineData("[Sat Jun 25 20:26:05 2022] Pinetree's Dawnstrike spell fizzles!")]
         public void Interupted(string input)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(ParseMatchTypes.InteruptedOrFizzled, pa.ParseMatchType);
         }
 
@@ -383,7 +383,7 @@ namespace ParseService.Tests
         [InlineData("[Sat Jun 25 16:56:03 2022] You have slain a wyvern hatchling!", "Anamorf", "a wyvern hatchling")]
         public void Slain(string input, string actor, string target)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(ParseMatchTypes.Slain, pa.ParseMatchType);
             Assert.Equal(actor, pa.ActingActor);
             Assert.Equal(target, pa.TargetActor);
@@ -397,7 +397,7 @@ namespace ParseService.Tests
         [InlineData("[Sun Jun 26 19:57:27 2022] Benifax activates Destroyer's Volley.", "Benifax", "Destroyer's Volley")]
         public void ActivateDiscs(string input, string actor, string skill)
         {
-            PlayerAction pa = actionParser.Parse(input);
+            PlayerAction pa = ActionParser.Parse(input);
             Assert.Equal(ParseMatchTypes.ActivateDiscs, pa.ParseMatchType);
             Assert.Equal(actor, pa.ActingActor);
             Assert.Equal(skill, pa.Skill);

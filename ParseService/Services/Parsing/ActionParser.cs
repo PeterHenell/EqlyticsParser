@@ -8,16 +8,12 @@ namespace Services.Parsing
 {
     public class ActionParser
     {
-        public string PlayerName { get; }
 
-        public ActionParser(string playerName)
+        public ActionParser()
         {
-            this.PlayerName = playerName;
         }
 
-        private class Fluent
-        {
-            static Dictionary<int,LogParserBase> Parsers = new() 
+        static Dictionary<int, LogParserBase> Parsers = new()
                 {         {1, new DamageParser() }
                         , {2, new HealParser() }
                         , {3, new DamageOverTimeParser() }
@@ -30,82 +26,26 @@ namespace Services.Parsing
                         , {10, new BeginCastingParser() }
                         , {11, new InteruptedParser() }
                         , {12, new AffectedBySpellParser() }
-                        , {13, new ActivateDiscParser() }
-                        , {14, new UnknownParser() }
+                        , {13, new ActivateDiscParser() } 
                 };
-            string Input;
-            PlayerAction PlayerAction;
-            LogParserBase Parser;
-            string PlayerName;
 
-            private PlayerAction FixActorAndTarget(PlayerAction pa)
-            {
-                if (pa.ActingActor is not null)
-                {
-                    if (pa.ActingActor.ToUpper() == "YOU")
-                        pa.ActingActor = PlayerName;
-                    if (pa.ActingActor.ToLower() == "your")
-                        pa.ActingActor = PlayerName;
-                }
-                
-                if (pa.TargetActor is not null)
-                {
-                    if (pa.TargetActor.ToUpper() == "YOU")
-                        pa.TargetActor = PlayerName;
-                    if (pa.TargetActor.ToLower() == "himself" || pa.TargetActor.ToLower() == "herself" || pa.TargetActor.ToLower() == "itself")
-                        pa.TargetActor = pa.ActingActor;
-                }
-                if (pa.Action == "frenzy" || pa.Action == "frenzies")
-                {
-                    pa.TargetActor = pa.TargetActor.Replace("on ", "");
-                }
-                if (pa.Extra is not null)
-                    pa.Extra = pa.Extra.Trim();
-                return pa;
-            }
+        private static readonly LogParserBase UnknownParser = new UnknownParser();
 
-            public Fluent(string input, string PlayerName)
+        public static LogParserBase FindParser(string input)
+        {
+            var parser = Parsers.OrderBy(x => x.Key).Where(x => x.Value.CanParse(input)).FirstOrDefault();
+            if (parser.Value != null)
             {
-                this.Input = input;
-                this.PlayerName = PlayerName;
+                return parser.Value;
             }
-            public Fluent FindParser()
-            {
-                //for (int i = 1; i < Parsers.Count + 1; i++)
-                //{
-                //    var parser = Parsers[i];
-                //    if (parser.CanParse(Input))
-                //    {
-                //        Parser = Parsers[i];
-                //    }
-                //}
-                Parser = Parsers.OrderBy(x => x.Key).Where(x => x.Value.CanParse(Input)).First().Value;
-                return this;
-            }
-
-            public Fluent Parse()
-            {
-                PlayerAction = Parser.Parse(Input);
-                return this;
-            }
-            public Fluent FixActorAndTarget()
-            {
-                PlayerAction = FixActorAndTarget(PlayerAction);
-                return this;
-            }
-            public PlayerAction Complete()
-            {
-                return this.PlayerAction;
-            }
+            return UnknownParser;
         }
 
-        public PlayerAction Parse(string input)
+
+        public static PlayerAction Parse(string input)
         {
-            return new Fluent(input, PlayerName)
-                .FindParser()
-                .Parse()
-                .FixActorAndTarget()
-                .Complete();
+            var parser = FindParser(input);
+            return parser.Parse(input);
         }
     }
 }

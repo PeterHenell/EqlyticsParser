@@ -14,7 +14,7 @@ namespace Services
         public ActionParseService(string PlayerName, IActionConsumer output, CombatParser combatParser)
         {
             this.output = output;
-            this.parser = new ActionParser(PlayerName);
+            //this.parser = new ActionParser();
             this.combatParser = combatParser;
         }
 
@@ -26,7 +26,7 @@ namespace Services
         private IEnumerable<PlayerAction> ToPlayerActions(IEnumerable<string> lines)
         {
             foreach (var line in lines)
-                yield return combatParser.Action(parser.Parse(line));
+                yield return combatParser.Action(ActionParser.Parse(line));
         }
     }
 }

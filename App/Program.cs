@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using App.Pipelines.Consumers;
+using App.Pipelines.Producers;
 using CommandLine;
 using Services;
 
@@ -32,10 +34,21 @@ namespace App
         {
             get
             {
-                return Path
-                    .Combine(RootDirectory,
-                    "Logs",
-                    $"eqlog_{PlayerName}_{ServerName}.txt");
+                return Path.Combine(RootDirectory, "Logs", $"eqlog_{PlayerName}_{ServerName}.txt");
+            }
+        }
+        public string FileExtension
+        {
+            get
+            {
+                return TypeOfOutput == "json" ? "json" : "csv";
+            }
+        }
+        public string OutputFilePath
+        {
+            get
+            {
+                return Path.Combine(OutputDirectory, $"EqEvents-{DateTime.Now.ToFileTimeUtc()}.{FileExtension}");
             }
         }
     }
@@ -50,8 +63,8 @@ namespace App
     {
         static async Task<int> Main(string[] args)
         {
-            
-            
+
+
             return await CommandLine
                 .Parser
                 .Default
@@ -65,10 +78,14 @@ namespace App
                 },
                 async (FullOptions opts) =>
                 {
-                    await new Pipelines.Pipeline().RunAsync(opts);
-                    //await FullFileRunner.RunFullParse(opts);
+                    var source = new EqLogSource(opts.LogFilePath);
+                    //var consumer = new FileAppendConsumer(opts.OutputFilePath);
+                    //var consumer = new BigQueryInsertConsumer();
+                    var consumer = new ObjectStorageConsumer();
+                    await new Pipelines.Pipeline().RunAsync(opts.PlayerName, source, consumer);
+
                     return 0;
-                },               
+                },
                 async err => 1);
         }
     }
