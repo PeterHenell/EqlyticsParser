@@ -1,3 +1,4 @@
+using Google.Api.Gax;
 using Google.Apis.Auth.OAuth2;
 using Google.Cloud.PubSub.V1;
 using Grpc.Core;
@@ -16,7 +17,22 @@ public class PubSubConsumer : IActionConsumer
     {
         TopicName topicName = TopicName.FromProjectTopic(projectId, topicId);
 
-        publisher = PublisherClient.Create(topicName);
+        var customSettings = new PublisherClient.Settings
+        {
+            BatchingSettings = new BatchingSettings(
+                elementCountThreshold: 50,
+                byteCountThreshold: 10240,
+                delayThreshold: TimeSpan.FromMilliseconds(500))
+        };
+
+        publisher = new PublisherClientBuilder
+        {
+            TopicName = topicName,
+            Settings = customSettings
+        }.Build();
+
+        //publisher = PublisherClient.Create(topicName);
+        
     }
 
     public async Task Consume(IEnumerable<PlayerAction> actions)
