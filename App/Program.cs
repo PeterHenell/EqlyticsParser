@@ -34,7 +34,15 @@ namespace App
         {
             get
             {
-                return Path.Combine(RootDirectory, "Logs", $"eqlog_{PlayerName}_{ServerName}.txt");
+                return Path.Combine(RootDirectory, "Logs", LogFileName);
+            }
+        }
+        public string LogFileName
+        {
+            get
+            {
+                return
+                    $"eqlog_{PlayerName}_{ServerName}.txt";
             }
         }
         public string FileExtension
@@ -78,11 +86,15 @@ namespace App
                 },
                 async (FullOptions opts) =>
                 {
-                    var source = new EqLogSource(opts.LogFilePath);
+                    //var source = new EqLogSource(opts.LogFilePath);
+                    var source = new EqLogStreamSource(opts.LogFilePath);
                     //var consumer = new FileAppendConsumer(opts.OutputFilePath);
                     //var consumer = new BigQueryInsertConsumer();
-                    var consumer = new ObjectStorageConsumer();
-                    await new Pipelines.Pipeline().RunAsync(opts.PlayerName, source, consumer);
+                    //var consumer = new ObjectStorageConsumer();
+                    var consumer = new ElasticsearchConsumer();
+                    await new Pipelines.Pipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, 20);
+                    //var backupFileName = Path.Combine(@"C:\Games\eqlogs backups\", $"{opts.LogFileName}.{DateTime.Now.ToFileTimeUtc()}.bak");
+                    //File.Move(opts.LogFilePath, backupFileName);
 
                     return 0;
                 },

@@ -26,11 +26,11 @@ namespace Services
         public string ActingActor { get; set; }
         public string Action { get; set; }
         public string TargetActor { get; set; }
-        public int Amount { get; set; }
+        public int? Amount { get; set; }
         public string Extra { get; set; }
         public DateTime EventOccuredAt { get; set; }
         public string Skill { get; set; }
-        public int UnrealizedAmount { get; set; }
+        public int? UnrealizedAmount { get; set; }
         public string Type { get; set; }
         public string What { get; set; }
         public Guid CombatId { get; set; }

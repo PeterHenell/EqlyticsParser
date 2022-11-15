@@ -16,6 +16,7 @@ namespace Services
         InteruptedOrFizzled,
         BeginCasting,
         AffectedBySpell,
-        ActivateDiscs
+        ActivateDiscs,
+        Cured
     }
 }

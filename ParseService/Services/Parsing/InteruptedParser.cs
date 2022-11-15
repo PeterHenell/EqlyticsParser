@@ -7,7 +7,7 @@ namespace Services.Parsing
 {
     public class InteruptedParser : LogParserBase
     {
-        private readonly static Regex interuptedRegexp = new Regex(@"^\[(.+)\] (?'actor'[a-zA-Z\s`]+?)'s (?'skill'[a-zA-Z\s]+?) spell (?'action'is interrupted.|fizzles!)$"
+        private readonly static Regex interuptedRegexp = new Regex(@"^\[(?'occuredAt'[a-zA-z0-9:\s]+)\] (?'actor'[a-zA-Z\s`]+?)'s (?'skill'[a-zA-Z\s]+?) spell (?'action'is interrupted.|fizzles!)$"
                          , RegexOptions.IgnoreCase | RegexOptions.Compiled
                          , TimeSpan.FromMilliseconds(200));
 
@@ -18,13 +18,8 @@ namespace Services.Parsing
 
         public override PlayerAction Parse(string input)
         {
-            var pa = new PlayerAction(ParseMatchTypes.InteruptedOrFizzled);
-
             var match = interuptedRegexp.Match(input);
-            pa.Action = match.Groups["action"].Captures[0].Value; 
-            pa.EventOccuredAt = ParseDate(match);
-            pa.ActingActor = match.Groups["actor"].Captures[0].Value;
-            pa.Skill = match.Groups["skill"].Captures[0].Value;
+            var pa = Match(match, ParseMatchTypes.InteruptedOrFizzled);
             return pa;
 
         }

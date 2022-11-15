@@ -8,11 +8,11 @@ namespace Services.Parsing
 {
     public class SlainParser : LogParserBase
     {
-        private readonly static Regex slainRegex = new Regex(@"^\[(.+)\] (?'target'[a-zA-Z\s'`:]+?) has been slain by (?'actor'[a-zA-Z'`:\s]+?)!$"
+        private readonly static Regex slainRegex = new Regex(@"^\[(?'occuredAt'[a-zA-z0-9:\s]+)\] (?'target'[a-zA-Z\s'`:]+?) has been slain by (?'actor'[a-zA-Z'`:\s]+?)!$"
                          , RegexOptions.IgnoreCase | RegexOptions.Compiled
                          , TimeSpan.FromMilliseconds(200));
         
-        private readonly static Regex youHaveSlainRegex = new Regex(@"^\[(.+)\] (?'actor'You) have slain (?'target'[a-zA-Z\s'`:]+?)!$"
+        private readonly static Regex youHaveSlainRegex = new Regex(@"^\[(?'occuredAt'[a-zA-z0-9:\s]+)\] (?'actor'You) have slain (?'target'[a-zA-Z\s'`:]+?)!$"
                          , RegexOptions.IgnoreCase | RegexOptions.Compiled
                          , TimeSpan.FromMilliseconds(200));
         

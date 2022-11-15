@@ -69,7 +69,6 @@ namespace Services
                             wh.WaitOne(1000);
 
                     }
-                    // wh.WaitOne(1000);
                 }
             }
         }

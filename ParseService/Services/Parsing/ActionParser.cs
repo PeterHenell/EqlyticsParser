@@ -13,30 +13,33 @@ namespace Services.Parsing
         {
         }
 
-        static Dictionary<int, LogParserBase> Parsers = new()
-                {         {1, new DamageParser() }
-                        , {2, new HealParser() }
-                        , {3, new DamageOverTimeParser() }
-                        , {4, new DamageOverTimeNoActorParser() }
-                        , {5, new DamageShieldParser() }
-                        , {6, new MissParser() }
-                        , {7, new LootParser() }
-                        , {8, new SlainParser() }
-                        , {9, new ResistedParser() }
-                        , {10, new BeginCastingParser() }
-                        , {11, new InteruptedParser() }
-                        , {12, new AffectedBySpellParser() }
-                        , {13, new ActivateDiscParser() } 
+        static readonly List<LogParserBase> Parsers = new()
+                {          new DamageParser()
+                        ,  new HealParser()
+                        ,  new DamageOverTimeParser()
+                        ,  new DamageOverTimeNoActorParser()
+                        ,  new DamageShieldParser()
+                        ,  new MissParser()
+                        ,  new CuredParser()
+                        ,  new LootParser()
+                        ,  new SlainParser()
+                        ,  new ResistedParser()
+                        ,  new BeginCastingParser()
+                        ,  new InteruptedParser()
+                        ,  new CuredParser()
+                        ,  new ActivateDiscParser()
                 };
 
         private static readonly LogParserBase UnknownParser = new UnknownParser();
 
         public static LogParserBase FindParser(string input)
         {
-            var parser = Parsers.OrderBy(x => x.Key).Where(x => x.Value.CanParse(input)).FirstOrDefault();
-            if (parser.Value != null)
+            for (int i = 0; i < Parsers.Count; i++)
             {
-                return parser.Value;
+                if (Parsers[i].CanParse(input))
+                {
+                    return Parsers[i];
+                }
             }
             return UnknownParser;
         }
