@@ -34,6 +34,7 @@ namespace Services.Parsing
                 var pa = Match(match, ParseMatchTypes.RaidAction);
                 pa.Action = "left";
                 pa.ActingActor = "You";
+                pa.Extra = "(Your raid was disbanded)";
                 return pa;
             }
 
