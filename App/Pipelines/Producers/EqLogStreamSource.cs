@@ -8,29 +8,32 @@ namespace App.Pipelines.Producers
 {
     internal class EqLogStreamSource : ILogSource
     {
-        private readonly string logFilePath;
+        private readonly string logFileName;
+        private readonly string logDirectory;
 
-        public EqLogStreamSource(string logFilePath)
+        public EqLogStreamSource(string logDirectory, string logFileName)
         {
-            this.logFilePath = logFilePath;
+            this.logFileName = logFileName;
+            this.logDirectory = logDirectory;
         }
 
         public IEnumerable<string> Read(bool ignore = false)
         {
             using (var wh = new AutoResetEvent(false))
             {
-                var fsw = new FileSystemWatcher(@"C:\Games\EverQuest\Logs", "eqlog_Anamorf_aradune.txt");
-                //fsw.Filter = logFilePath;
+                var fsw = new FileSystemWatcher(logDirectory, logFileName);
+                // loop will pause until watcher triggers "that the file have been modified"
                 fsw.Changed += (s, e) => wh.Set();
                 fsw.EnableRaisingEvents = true;
 
-                using (var fs = new FileStream(logFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (var fs = new FileStream(Path.Combine(logDirectory, logFileName), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 using (var bfs = new BufferedStream(fs))
                 using (var sr = new StreamReader(bfs))
                 {
-                    while (!sr.EndOfStream)
-                        sr.ReadLine();
-                    
+                    //while (!sr.EndOfStream)
+                    //    sr.ReadLine();
+
+                    fs.Seek(0, SeekOrigin.End);
                     string s = null;
                     while (true)
                     {
@@ -39,7 +42,7 @@ namespace App.Pipelines.Producers
                         if (s != null)
                             yield return s;
                         else
-                            wh.WaitOne(1000);
+                            wh.WaitOne(100);
                     }
                 }
             }

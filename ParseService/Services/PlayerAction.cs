@@ -35,5 +35,6 @@ namespace Services
         public string What { get; set; }
         public Guid CombatId { get; set; }
         public string ParsedLine { get; set; }
+        public Guid ActionId { get; internal set; }
     }
 }

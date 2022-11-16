@@ -16,19 +16,17 @@ namespace Services.Parsing
         public PlayerAction TryParse(string input)
         {
             if (CanParse(input))
-            {
                 return Parse(input);
-            }
             else
                 return null;
         }
         protected DateTime ParseDate(Match match)
         {
-            //DateTimeOffset do1 = new DateTimeOffset(2008, 8, 22, 1, 0, 0, new TimeSpan(-5, 0, 0));
             DateTime parsedDate;
             if (DateTime.TryParseExact(match.Groups["occuredAt"].Captures[0].Value, DateTimeParsePattern, provider,
                                DateTimeStyles.None, out parsedDate))
             {
+                // storing data in UTC
                 var dateTimeUnspec = DateTime.SpecifyKind(parsedDate, DateTimeKind.Unspecified);
                 var utcDateTime = TimeZoneInfo.ConvertTimeToUtc(dateTimeUnspec, TimeZoneInfo.Local);
                 return utcDateTime;
@@ -50,6 +48,7 @@ namespace Services.Parsing
             pa.Extra = GetStringFromGroup(match, "extra");
             pa.Type = GetStringFromGroup(match, "type");
             pa.What = GetStringFromGroup(match, "what");
+            pa.ActionId = Guid.NewGuid();
 
 
             if (pa.TargetActor is not null)
@@ -74,9 +73,6 @@ namespace Services.Parsing
 
             }
             return null;
-            //return match.Groups[group].Success ? int.Parse(match.Groups[group].Captures[0].Value.Trim()) : int.MinValue;
         }
     }
-
-
 }

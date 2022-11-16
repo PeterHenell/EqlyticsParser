@@ -5,45 +5,38 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
+using System.Linq;
 
 namespace App.Pipelines.Consumers
 {
     internal class ElasticsearchConsumer : IPlayerActionConsumer
     {
+        private const string IndexName = "playeractions";
         readonly ElasticsearchClient client;
         public ElasticsearchConsumer()
         {
             var settings = new ElasticsearchClientSettings()
                 .DefaultMappingFor<PlayerAction>(i => i
-                    .IndexName("playeractions")
-                    .IdProperty(p => p.CombatId)
-
+                    .IndexName(IndexName)
+                    .IdProperty(p => p.ActionId)
                 )
-                //.EnableDebugMode()
-                //.PrettyJson()
                 .RequestTimeout(TimeSpan.FromMinutes(2));
 
             client = new ElasticsearchClient(settings);
-            client.Indices.Delete("playeractions");
+            //truncate
+            client.DeleteByQuery<PlayerAction>(IndexName, dbqr => dbqr.Query(q => q.QueryString(qs => qs.Query("*"))));
         }
 
         public async void ConsumeBatch(IEnumerable<PlayerAction> lines)
         {
-            foreach (var item in lines)
+            //var nonfailed = lines.Where(pa => pa.ParseMatchType != ParseMatchTypes.ParseFailed);
+            var response = await client.IndexManyAsync(lines, null);
+            if (!response.IsValidResponse)
             {
-                if (item.ParseMatchType != ParseMatchTypes.ParseFailed)
-                {
-                    var response = await client.IndexAsync(item, request => request.Index("playeractions"));
-                    if (!response.IsValidResponse)
-                    {
-                        Console.WriteLine(response.ElasticsearchServerError);
-                        foreach (var w in response.ElasticsearchWarnings)
-                            Console.WriteLine(w.ToString());
-                    }
-                }
+                Console.WriteLine(response.ElasticsearchServerError);
+                foreach (var w in response.ElasticsearchWarnings)
+                    Console.WriteLine(w.ToString());
             }
-            
-            
         }
     }
 }

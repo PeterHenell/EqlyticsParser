@@ -87,7 +87,7 @@ namespace App
                 async (FullOptions opts) =>
                 {
                     //var source = new EqLogSource(opts.LogFilePath);
-                    var source = new EqLogStreamSource(opts.LogFilePath);
+                    var source = new EqLogStreamSource(Path.Combine(opts.RootDirectory, "Logs"), opts.LogFileName);
                     //var consumer = new FileAppendConsumer(opts.OutputFilePath);
                     //var consumer = new BigQueryInsertConsumer();
                     //var consumer = new ObjectStorageConsumer();
