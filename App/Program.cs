@@ -24,11 +24,14 @@ namespace App
         [Option('o', "output-directory", Required = true, HelpText = "The directory where parsed output will be written")]
         public string OutputDirectory { get; set; }
 
-        [Option('t', "output-directory", Required = true, HelpText = "Type of output, json or csv")]
+        [Option('t', "type", Required = true, HelpText = "Type of output, json or csv")]
         public string TypeOfOutput { get; set; }
 
         [Option('c', "combat-timeout-seconds", Required = true, HelpText = "Number of seconds before reappearing target should be considered new combat")]
         public int CombatTimeoutSeconds { get; set; }
+
+        [Option('b', "batch-size", Required = false, Default = 20, HelpText = "Size of batch which will be read and processed as a batch, prefer smaller number for streaming consumers, larger number for batched consumers")]
+        public int BatchSize { get; set; }
 
         public string LogFilePath
         {
@@ -92,7 +95,7 @@ namespace App
                     //var consumer = new BigQueryInsertConsumer();
                     //var consumer = new ObjectStorageConsumer();
                     var consumer = new ElasticsearchConsumer();
-                    await new Pipelines.Pipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, 20);
+                    await new Pipelines.Pipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, opts.BatchSize);
                     //var backupFileName = Path.Combine(@"C:\Games\eqlogs backups\", $"{opts.LogFileName}.{DateTime.Now.ToFileTimeUtc()}.bak");
                     //File.Move(opts.LogFilePath, backupFileName);
 

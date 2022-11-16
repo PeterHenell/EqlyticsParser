@@ -7,6 +7,6 @@ namespace App.Pipelines.Consumers
 {
     interface IPlayerActionConsumer
     {
-        public void ConsumeBatch(IEnumerable<PlayerAction> lines);
+        public void ConsumeBatch(IEnumerable<PlayerAction> actions);
     }
 }

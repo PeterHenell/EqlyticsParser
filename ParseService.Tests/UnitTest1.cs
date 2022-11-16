@@ -414,6 +414,21 @@ namespace ParseService.Tests
             Assert.Equal(target, pa.TargetActor);
             Assert.Equal(skill, pa.Skill);
         }
+
+        [Theory]
+        [InlineData("[Tue Nov 15 18:43:13 2022] You have joined the raid.", "You", "joined")]
+        [InlineData("[Tue Nov 15 18:43:24 2022] Fidel joined the raid.", "Fidel", "joined")]
+        [InlineData("[Tue Nov 15 19:27:36 2022] Mush has left the raid.", "Mush", "left")]
+        [InlineData("[Tue Nov 15 21:19:56 2022] Madlez has left the raid.", "Madlez", "left")]
+        [InlineData("[Tue Nov 15 15:14:51 2022] Your raid was disbanded.", "You", "left")]
+        public void JoiningAndLeavingRaid(string input, string actor, string action)
+        {
+            PlayerAction pa = ActionParser.Parse(input);
+            Assert.Equal(ParseMatchTypes.RaidAction, pa.ParseMatchType);
+            Assert.Equal(actor, pa.ActingActor);
+            Assert.Equal(action, pa.Action);
+        }
+
         //[Theory]
         //[InlineData("[Tue Sep 06 20:15:47 2022] Bullshot is cleansed of corruption.", "Bullshot", "cleansed of corruption")]
         // ^\[(?'occuredAt'[a - zA - z0 - 9:\s] +)\] (?'target'[a-zA-Z\s'`]+?) is cleansed of (?'skill'.*).$

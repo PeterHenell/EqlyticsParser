@@ -1,3 +1,4 @@
+using App.Pipelines.Consumers;
 using Google.Apis.Auth.OAuth2;
 using Google.Cloud.PubSub.V1;
 using Grpc.Core;
@@ -8,7 +9,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-public class PubSubConsumer : IActionConsumer
+public class PubSubConsumer : IPlayerActionConsumer
 {
     private PublisherClient publisher;
 
@@ -19,7 +20,7 @@ public class PubSubConsumer : IActionConsumer
         publisher = PublisherClient.Create(topicName);
     }
 
-    public async Task Consume(IEnumerable<PlayerAction> actions)
+    public async void ConsumeBatch(IEnumerable<PlayerAction> actions)
     {
         foreach (var action in actions)
         {
@@ -40,7 +41,6 @@ public class PubSubConsumer : IActionConsumer
                     }
             }
         }
-
     }
 
     private async Task Publish(PlayerAction action)

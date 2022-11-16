@@ -28,6 +28,7 @@ namespace Services.Parsing
                         ,  new InteruptedParser()
                         ,  new CuredParser()
                         ,  new ActivateDiscParser()
+                        ,  new RaidParser()
                 };
 
         private static readonly LogParserBase UnknownParser = new UnknownParser();

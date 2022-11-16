@@ -17,6 +17,7 @@ namespace Services
         BeginCasting,
         AffectedBySpell,
         ActivateDiscs,
-        Cured
+        Cured,
+        RaidAction
     }
 }
