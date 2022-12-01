@@ -1,4 +1,4 @@
-namespace Services
+namespace ParseService.Model
 {
     public enum ParseMatchTypes
     {

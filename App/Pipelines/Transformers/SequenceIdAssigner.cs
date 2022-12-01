@@ -1,4 +1,4 @@
-﻿using Services;
+﻿using ParseService.Model;
 using System;
 using System.Threading;
 

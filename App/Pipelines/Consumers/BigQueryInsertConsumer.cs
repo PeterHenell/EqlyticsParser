@@ -3,8 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Linq;
-using Services;
 using App.Pipelines.Transformers;
+using ParseService.Model;
 
 namespace App.Pipelines.Consumers
 {

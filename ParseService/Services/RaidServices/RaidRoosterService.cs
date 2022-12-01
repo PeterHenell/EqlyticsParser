@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Model;
 
-namespace Services
+namespace ParseService.Services.RaidServices
 {
     public class RaidRoosterService //: ParserBase
     {
@@ -58,10 +58,10 @@ namespace Services
             if (Regex.IsMatch(line, pattern))
             {
                 var match = Regex.Match(line, pattern);
-                
+
                 foreach (Group g in match.Groups)
                 {
-                    foreach(var c in g.Captures)
+                    foreach (var c in g.Captures)
                     {
                         captures.Add(c.ToString());
                     }

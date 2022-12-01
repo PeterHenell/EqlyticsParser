@@ -3,7 +3,7 @@ using App.Pipelines.Transformers;
 using Google.Apis.Auth.OAuth2;
 using Google.Cloud.PubSub.V1;
 using Grpc.Core;
-using Services;
+using ParseService.Model;
 using System;
 using System.Collections.Generic;
 using System.Linq;

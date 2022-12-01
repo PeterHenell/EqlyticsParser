@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 
-namespace Services
+namespace ParseService.Model
 {
     public class PlayerAction
     {
@@ -10,7 +10,7 @@ namespace Services
 
         public PlayerAction(ParseMatchTypes parseMatchType)
         {
-            this.ParseMatchType = parseMatchType;
+            ParseMatchType = parseMatchType;
             //this.ActionSequence = 
         }
 
@@ -36,6 +36,6 @@ namespace Services
         public Guid CombatId { get; set; }
         public string ParsedLine { get; set; }
         public Guid ActionId { get; internal set; }
-        
+
     }
 }

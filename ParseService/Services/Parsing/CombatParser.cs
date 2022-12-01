@@ -1,13 +1,15 @@
+using ParseService.Model;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Services
+namespace ParseService.Services.Parsing
 {
     public class CombatParser
     {
-        class Combat {
+        class Combat
+        {
             public string TargetActor;
             public DateTime eventTime;
             public Guid CombatId;
@@ -18,14 +20,14 @@ namespace Services
         public CombatParser(int combatTimeoutSeconds)
         {
             combats = new Dictionary<string, Combat>();
-            this.compatTimeoutSeconds = combatTimeoutSeconds;
+            compatTimeoutSeconds = combatTimeoutSeconds;
         }
 
         public PlayerAction Action(PlayerAction pa)
         {
-            if(pa.ParseMatchType == ParseMatchTypes.ParseFailed)
+            if (pa.ParseMatchType == ParseMatchTypes.ParseFailed)
                 return pa;
-            if(pa.TargetActor == null)
+            if (pa.TargetActor == null)
                 return pa;
 
             if (!combats.ContainsKey(pa.TargetActor))
@@ -47,8 +49,8 @@ namespace Services
         }
         private void NewCombat(PlayerAction pa)
         {
-            Combat c = new Combat {TargetActor = pa.TargetActor, CombatId = Guid.NewGuid(), eventTime = pa.EventOccuredAt};
-            
+            Combat c = new Combat { TargetActor = pa.TargetActor, CombatId = Guid.NewGuid(), eventTime = pa.EventOccuredAt };
+
             combats.Add(pa.TargetActor, c);
         }
     }

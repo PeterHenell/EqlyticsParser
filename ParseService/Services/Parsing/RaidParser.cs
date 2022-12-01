@@ -1,4 +1,4 @@
-﻿using Services;
+﻿using ParseService.Model;
 using Services.Parsing;
 using System;
 using System.Collections.Generic;

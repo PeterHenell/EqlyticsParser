@@ -1,11 +1,11 @@
 ﻿using Elastic.Clients.Elasticsearch;
 using Elastic.Transport;
-using Services;
 using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
 using System.Linq;
+using ParseService.Model;
 
 namespace App.Pipelines.Consumers
 {

@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Services;
 using Xunit;
 using System.Linq;
 using Services.Parsing;
+using ParseService.Model;
 
 namespace ParseService.Tests
 {

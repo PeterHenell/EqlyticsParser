@@ -5,8 +5,8 @@ using System.IO;
 using System.Text;
 using System.Linq;
 using System.Threading;
-using Services;
 using App.Pipelines.Transformers;
+using ParseService.Model;
 
 namespace App.Pipelines.Consumers
 {

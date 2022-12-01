@@ -7,7 +7,7 @@ using App.Pipelines.Consumers;
 using App.Pipelines.MiddleLayer;
 using App.Pipelines.Producers;
 using App.Pipelines.Transformers;
-using Services;
+using ParseService.Model;
 using Services.Parsing;
 
 namespace App.Pipelines

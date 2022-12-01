@@ -1,7 +1,7 @@
 ﻿using System;
 using Newtonsoft;
 using Newtonsoft.Json;
-using Services;
+using ParseService.Model;
 
 namespace App.Pipelines.Transformers
 {
