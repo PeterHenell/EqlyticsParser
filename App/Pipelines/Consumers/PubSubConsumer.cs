@@ -1,4 +1,5 @@
 using App.Pipelines.Consumers;
+using App.Pipelines.Transformers;
 using Google.Apis.Auth.OAuth2;
 using Google.Cloud.PubSub.V1;
 using Grpc.Core;
@@ -36,7 +37,7 @@ public class PubSubConsumer : IPlayerActionConsumer
                     }
                 case ParseMatchTypes.ParseFailed:
                     {
-                        System.Console.WriteLine("Failed to parse" + PlayerActionFormatter.FormatCsv(action));
+                        System.Console.WriteLine("Failed to parse" + JsonTransformer.Transform(action));
                         break;
                     }
             }
@@ -47,7 +48,7 @@ public class PubSubConsumer : IPlayerActionConsumer
     {
         try
         {
-            string message = await publisher.PublishAsync(PlayerActionFormatter.FormatJson(action));
+            string message = await publisher.PublishAsync(JsonTransformer.Transform(action));
         }
         catch (System.Exception ex)
         {

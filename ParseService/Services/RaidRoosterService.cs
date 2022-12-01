@@ -7,7 +7,7 @@ using Model;
 
 namespace Services
 {
-    public class RaidRoosterService : ParserBase
+    public class RaidRoosterService //: ParserBase
     {
         private string eqRootPath;
         private static string pattern = "Outputfile Complete: (.*)";

@@ -1,11 +1,11 @@
-using System.Collections.Generic;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
+//using System.Collections.Generic;
+//using System.Text.RegularExpressions;
+//using System.Threading.Tasks;
 
-namespace Services{
+//namespace Services{
 
-    public interface ParserBase
-    {
-        public Task Parse(IEnumerable<string> lines);
-    }
-}
+//    public interface ParserBase
+//    {
+//        public Task Parse(IEnumerable<string> lines);
+//    }
+//}

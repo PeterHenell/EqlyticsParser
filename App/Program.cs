@@ -84,7 +84,7 @@ namespace App
                     TailOptions opts
                 ) =>
                 {
-                    await TailRunner.RunWithTail(opts);
+                    //await TailRunner.RunWithTail(opts);
                     return 0;
                 },
                 async (FullOptions opts) =>

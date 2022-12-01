@@ -3,7 +3,7 @@ using Newtonsoft;
 using Newtonsoft.Json;
 using Services;
 
-namespace App.Pipelines
+namespace App.Pipelines.Transformers
 {
     internal class JsonTransformer
     {

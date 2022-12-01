@@ -29,8 +29,7 @@ namespace App.Pipelines.Consumers
 
         public async void ConsumeBatch(IEnumerable<PlayerAction> lines)
         {
-            //var nonfailed = lines.Where(pa => pa.ParseMatchType != ParseMatchTypes.ParseFailed);
-            var response = await client.IndexManyAsync(lines, null);
+            var response = await client.IndexManyAsync(lines);
             if (!response.IsValidResponse)
             {
                 Console.WriteLine(response.ElasticsearchServerError);

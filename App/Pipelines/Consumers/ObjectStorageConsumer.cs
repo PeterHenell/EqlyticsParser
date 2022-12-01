@@ -6,6 +6,7 @@ using System.Text;
 using System.Linq;
 using System.Threading;
 using Services;
+using App.Pipelines.Transformers;
 
 namespace App.Pipelines.Consumers
 {

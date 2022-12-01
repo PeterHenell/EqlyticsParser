@@ -441,20 +441,20 @@ namespace ParseService.Tests
         //    Assert.Equal(skill, pa.Skill);
         //}
 
-        private class MockOutput : IActionConsumer
-        {
-            public Dictionary<int, PlayerAction> events = new Dictionary<int, PlayerAction>();
+        //private class MockOutput //: IActionConsumer
+        //{
+        //    public Dictionary<int, PlayerAction> events = new Dictionary<int, PlayerAction>();
 
-            public int eventCount = 0;
+        //    public int eventCount = 0;
 
-            public Task Consume(IEnumerable<PlayerAction> actions)
-            {
-                foreach (var action in actions)
-                {
-                    events[eventCount++] = action;
-                }
-                return null;
-            }
-        }
+        //    public Task Consume(IEnumerable<PlayerAction> actions)
+        //    {
+        //        foreach (var action in actions)
+        //        {
+        //            events[eventCount++] = action;
+        //        }
+        //        return null;
+        //    }
+        //}
     }
 }

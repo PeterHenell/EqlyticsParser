@@ -3,13 +3,13 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace App.Pipelines
+namespace App.Pipelines.Transformers
 {
     internal class FixActors
     {
         public FixActors(string playerName)
         {
-            this.PlayerName = playerName;
+            PlayerName = playerName;
         }
 
         public string PlayerName { get; }
