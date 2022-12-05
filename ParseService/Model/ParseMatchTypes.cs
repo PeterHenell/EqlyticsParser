@@ -1,4 +1,4 @@
-namespace Services
+namespace ParseService.Model
 {
     public enum ParseMatchTypes
     {
@@ -16,6 +16,8 @@ namespace Services
         InteruptedOrFizzled,
         BeginCasting,
         AffectedBySpell,
-        ActivateDiscs
+        ActivateDiscs,
+        Cured,
+        RaidAction
     }
 }

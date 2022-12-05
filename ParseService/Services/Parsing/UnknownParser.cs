@@ -1,3 +1,4 @@
+using ParseService.Model;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -5,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace Services.Parsing
 {
-    public class UnknownParser : LogParser
+    public class UnknownParser : LogParserBase
     {
         public override bool CanParse(string line)
         {

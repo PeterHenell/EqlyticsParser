@@ -1,14 +1,16 @@
+using App.Pipelines.Consumers;
+using App.Pipelines.Transformers;
 using Google.Apis.Auth.OAuth2;
 using Google.Cloud.PubSub.V1;
 using Grpc.Core;
-using Services;
+using ParseService.Model;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-public class PubSubConsumer : IActionConsumer
+public class PubSubConsumer : IPlayerActionConsumer
 {
     private PublisherClient publisher;
 
@@ -19,7 +21,7 @@ public class PubSubConsumer : IActionConsumer
         publisher = PublisherClient.Create(topicName);
     }
 
-    public async Task Consume(IEnumerable<PlayerAction> actions)
+    public async void ConsumeBatch(IEnumerable<PlayerAction> actions)
     {
         foreach (var action in actions)
         {
@@ -35,19 +37,18 @@ public class PubSubConsumer : IActionConsumer
                     }
                 case ParseMatchTypes.ParseFailed:
                     {
-                        System.Console.WriteLine("Failed to parse" + PlayerActionFormatter.FormatCsv(action));
+                        System.Console.WriteLine("Failed to parse" + JsonTransformer.Transform(action));
                         break;
                     }
             }
         }
-
     }
 
     private async Task Publish(PlayerAction action)
     {
         try
         {
-            string message = await publisher.PublishAsync(PlayerActionFormatter.FormatJson(action));
+            string message = await publisher.PublishAsync(JsonTransformer.Transform(action));
         }
         catch (System.Exception ex)
         {

@@ -1,3 +1,4 @@
+using ParseService.Model;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -5,9 +6,9 @@ using System.Text.RegularExpressions;
 
 namespace Services.Parsing
 {
-    public class HealParser : LogParser
+    public class HealParser : LogParserBase
     {
-        private readonly static Regex healRegex = new Regex(@"^\[(.+)\] (?'actor'[a-zA-Z\s`'\-:]+?) (?'healedOrHeal'has been healed|healed) (?'target'.*?) (?'hotOrNot'over time for|for) (?'amount'\d+)(\s\()?(?'unrealizedAmount'\d+)?(\))? hit points( by |)(?'skill'[a-zA-Z\:\s']+)?\.(?'extra'\s\([a-zA-Z]+?\))?$"
+        private readonly static Regex healRegex = new Regex(@"^\[(?'occuredAt'[a-zA-z0-9:\s]+)\] (?'actor'[a-zA-Z\s`'\-:]+?) (?'healedOrHeal'has been healed|healed) (?'target'.*?) (?'hotOrNot'over time for|for) (?'amount'\d+)(\s\()?(?'unrealizedAmount'\d+)?(\))? hit points( by |)(?'skill'[a-zA-Z\:\s']+)?\.(?'extra'\s\([a-zA-Z]+?\))?$"
           , RegexOptions.IgnoreCase | RegexOptions.Compiled
           , TimeSpan.FromMilliseconds(200));
 
