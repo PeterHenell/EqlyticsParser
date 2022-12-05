@@ -36,6 +36,7 @@ namespace ParseService.Model
         public Guid CombatId { get; set; }
         public string ParsedLine { get; set; }
         public Guid ActionId { get; internal set; }
-
+        public bool ActingActorIsPlayer { get; set; }
+        public bool TargetActorIsPlayer { get; set; }
     }
 }

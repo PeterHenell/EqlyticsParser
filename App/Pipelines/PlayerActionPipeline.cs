@@ -12,7 +12,7 @@ using Services.Parsing;
 
 namespace App.Pipelines
 {
-    internal class Pipeline
+    internal class PlayerActionPipeline
     {
         public async Task RunAsPlayerConsumerAsync(string playerName, ILogSource source, IPlayerActionConsumer consumer, int batchSize)
         {
@@ -28,6 +28,7 @@ namespace App.Pipelines
 
             var actorFixer = new FixActors(playerName);
             var afkmeasurer = new AFKMeasure();
+            var markPlayerActions = new MarkPlayerActions(null);
 
             var linkOptions = new DataflowLinkOptions { PropagateCompletion = true };
             var dataflowBlockOptions = new ExecutionDataflowBlockOptions { MaxDegreeOfParallelism = 4, BoundedCapacity = DataflowBlockOptions.Unbounded };
@@ -35,6 +36,7 @@ namespace App.Pipelines
             var readLines = new TransformManyBlock<bool, string>(source.Read, dataflowBlockOptions);
             var actionParserBlock = new TransformBlock<string, PlayerAction>(ActionParser.Parse, dataflowBlockOptions);
             var fixActorsBlock = new TransformBlock<PlayerAction, PlayerAction>(actorFixer.FixActorAndTarget, dataflowBlockOptions);
+            var markActorsBlock = new TransformBlock<PlayerAction, PlayerAction>(markPlayerActions.MarkIsPlayer, dataflowBlockOptions);
             var secondsSinceLastActionBlock = new TransformBlock<PlayerAction, PlayerAction>(afkmeasurer.Update, dataflowBlockOptions);
             //var updateRaidRoosterBlock = new TransformBlock<PlayerAction, PlayerAction>(RaidRooster.Update, dataflowBlockOptions);
             var assignSequenceID = new TransformBlock<PlayerAction, PlayerAction>(SequenceIdAssigner.Assign, dataflowBlockOptions);
@@ -57,7 +59,8 @@ namespace App.Pipelines
             // failed parses get sunk into /dev/nul
             actionParserBlock.LinkTo(DataflowBlock.NullTarget<PlayerAction>(), linkOptions);
             
-            fixActorsBlock.LinkTo(secondsSinceLastActionBlock, linkOptions);
+            fixActorsBlock.LinkTo(markActorsBlock, linkOptions);
+            markActorsBlock.LinkTo(secondsSinceLastActionBlock, linkOptions);
             secondsSinceLastActionBlock.LinkTo(assignCombatId, linkOptions);
             assignCombatId.LinkTo(assignSequenceID, linkOptions);
             assignSequenceID.LinkTo(batchActions, linkOptions);

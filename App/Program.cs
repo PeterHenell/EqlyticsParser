@@ -95,7 +95,7 @@ namespace App
                     //var consumer = new BigQueryInsertConsumer();
                     //var consumer = new ObjectStorageConsumer();
                     var consumer = new ElasticsearchConsumer();
-                    await new Pipelines.Pipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, opts.BatchSize);
+                    await new Pipelines.PlayerActionPipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, opts.BatchSize);
                     //var backupFileName = Path.Combine(@"C:\Games\eqlogs backups\", $"{opts.LogFileName}.{DateTime.Now.ToFileTimeUtc()}.bak");
                     //File.Move(opts.LogFilePath, backupFileName);
 

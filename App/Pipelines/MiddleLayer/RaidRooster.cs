@@ -1,4 +1,5 @@
-﻿using ParseService.Services.RaidServices;
+﻿using ParseService.Model;
+using ParseService.Services.RaidServices;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -12,6 +13,11 @@ namespace App.Pipelines.MiddleLayer
         public RaidRooster()
         {
             //service = new RaidRoosterService();
+        }
+
+        public PlayerAction Update(PlayerAction pa)
+        {
+            return pa;
         }
     }
 }
