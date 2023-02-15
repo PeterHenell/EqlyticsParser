@@ -7,7 +7,7 @@ using App.Pipelines.Transformers;
 
 namespace App.Pipelines.Consumers
 {
-    internal class ConsoleOutputConsumer : IPlayerActionConsumer
+    internal class StdOutConsumer : IPlayerActionConsumer
     {
         public void ConsumeBatch(IEnumerable<PlayerAction> actions)
         {

@@ -143,7 +143,7 @@ namespace App
                     return new ObjectStorageConsumer();
                 case Consumers.ConsoleOutputConsumer:
                 default:
-                    return new ConsoleOutputConsumer();
+                    return new StdOutConsumer();
             }
         }
 

@@ -12,7 +12,7 @@ namespace App.Pipelines.Consumers
 {
     internal class ObjectStorageConsumer : IPlayerActionConsumer
     {
-        private StorageClient _storage;
+        private readonly StorageClient _storage;
 
         public ObjectStorageConsumer()
         {
