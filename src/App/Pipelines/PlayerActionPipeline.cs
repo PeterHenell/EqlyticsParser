@@ -16,16 +16,6 @@ namespace App.Pipelines
     {
         public async Task RunAsPlayerConsumerAsync(string playerName, ILogSource source, IPlayerActionConsumer consumer, int batchSize)
         {
-            ///*
-            //    read line from log TransformManyBlock
-            //    assign sequenceid TransformBlock
-            //    broadcast to parsers and parse TransformBlock
-            //    join and fix target and actor
-            //    assign combat TransformBlock
-            //    send to consumer ActionBlock
-
-            // */
-
             var actorFixer = new FixActors(playerName);
             var afkmeasurer = new AFKMeasure();
             var markPlayerActions = new MarkPlayerActions(null);
@@ -42,7 +32,7 @@ namespace App.Pipelines
             var assignSequenceID = new TransformBlock<PlayerAction, PlayerAction>(SequenceIdAssigner.Assign, dataflowBlockOptions);
             var assignCombatId = new TransformBlock<PlayerAction, PlayerAction>(CompatParser.AssignCombatID, dataflowBlockOptions);
             var batchActions = new BatchBlock<PlayerAction>(batchSize, new GroupingDataflowBlockOptions { BoundedCapacity = DataflowBlockOptions.Unbounded });
-            var fileConsumer = new ActionBlock<PlayerAction[]>(consumer.ConsumeBatch, dataflowBlockOptions);
+            var playerActionConsumer = new ActionBlock<PlayerAction[]>(consumer.ConsumeBatch, dataflowBlockOptions);
 
             // lägg till en transformer som har en tråd som triggar varje sekund som rapporterar till annat index. 
             // när events kommer kan transformern uppdatera saker i <state> som sedan blir publiserat varje sekund
@@ -65,13 +55,13 @@ namespace App.Pipelines
             assignCombatId.LinkTo(assignSequenceID, linkOptions);
             assignSequenceID.LinkTo(batchActions, linkOptions);
             //jsonTransform.LinkTo(batchActions, linkOptions);
-            batchActions.LinkTo(fileConsumer, linkOptions);
+            batchActions.LinkTo(playerActionConsumer, linkOptions);
 
             await readLines.SendAsync(true);
 
             readLines.Complete();
 
-            await fileConsumer.Completion;
+            await playerActionConsumer.Completion;
         }
     }
 }

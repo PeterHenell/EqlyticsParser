@@ -1,0 +1,12 @@
+{
+  "type": "service_account",
+  "project_id": "eqlogalytics",
+  "private_key_id": "4e511cceee94ba69afc8b14cc1ae97a1d3f56c6b",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCki+Nn9wCDSXvy\nTzmxi9jFPgjw0F9IGKQdzshHl8y1a/718JpF7hV2L/bwYSSCDN99eyFqZ0FZ83D9\n2oA48MpKMkP7p9ugp2AmimTHBmbfVUdaMCbc6/pDtfVPe5g4MaxpjyP5LBZxYCzm\nq9d1keOF5oZoMPJfEmISsKdm416t4gxgPNzW/6GQ83RN6GotAAkBl/gfyhGzKtpb\niFe8sGS7NdjnzmqqapE8g+ix4gFtL/4DWGRLdG3aSZeJXYEYAgk7RC6KphJj3nVa\ntkqyFEHm8iNQvqirqkH3JtqT8S8krRIaZaKPFL9F0FGiqjC2MDvUwVpXzqa4gY5w\nDmdxi69TAgMBAAECggEADwz2k3td0iRmEG9btRg4Dy6R7cj5diQ+2rUfz6CcalnC\n++byjYPt9Z4Ehc804ipgRN9+2ncwXJRuWOHkCZFIx4mae0nKxoKYwl21QxkcTsBD\nowW1gE6bWRcrJYaGEVnFze/4V+HG+b7UzJKaRhg+ifBgieY0PSr2yoPbBAe3EMtv\nQ0DXVDGeLSdTuGMKS08uzfYk2uBMP3y1HJKRZm7GS4THruX92xHilWiJjOh3PbkT\nT+MEbWotTkI5mLwOJl2rVdws+67vW4C8ef5DbO08rp6/MT0zIw2GXVY6R9MDd0Yk\n4EB/RYIV2IgtkXWHjFBqgtigTLkYrYPLSXyWtxdQ8QKBgQDX3mTQs2MLAUr6UOqh\n+wGJWH9ZevAYGAR8o4gJcs7rTVM+DOvlocx7LpSJefyGJqowgfM7WuikOWwoej0r\nGAhkWB+2TFPElZiHy665FJ03dQP5PSjvFkj05teRSzhDCFxeFmZE+wgYuhal6GwI\nKEei00SsNFl7Z4QeI9c3nCdbMQKBgQDDIvfx9X3d6TZJW8mAmvzDpFungSoLCgmU\nAdptSwFHyuUuE2COFazbFiaXopMo4021CWC0gVB1ttX3a6RYM97WbL14UELtl5sQ\nGRDcXQ7FGM5rrFkhdGIH0ne+uQwkv2H4pfb5DHF2wMPPJWir94APsgbpp860yBkD\ng5bGcwSJwwKBgDe/km+ndDOaYN+mWAH/DdWHilP0gN7oDPiXTwGJqdBwxsemlKFY\nGLPTQr8CRunqQFeIp+UzRBNtVPZbI0Lm0PwBGid9LMD/FUY0nunjXfq9eIo8dj7Q\nlYTRvOgj8eK13QzbYgv8fInOPR0ZmhS9OkrdnsWOO3G4ORGDlgghhrRxAoGAIEOj\n42nHye1JgI+gnZcCvAZs8SE2JmUeeE5mIzQHnis6AYhKqrOCxSbAcsn6swQCUTCf\nwLiw6QW2ExbFMaBB9Ao+uanrpwUuKlc6pnTsgEI9vyfcBOANZWWzTuGh1GGgfVBT\nqZIZIJ12wsVYrTZbAj1ZT0DjuJhtKluTjnRuB6kCgYEAkjKoVfhprmiVWVg0fQBR\ntZkTI5qQaRZMfpiDnv3Br7GSsosSRQaDeOYH2nXS1ohJm38/wV3F0RLz3OvXrraL\nEoeKlQTsvhTx0oYRtGayN9kcYpVPI9YzZkYPcRfekFOsT9aNYVs8Or3x3Uk+4JFE\nQ22T3W5EAUGaaxzIaT4uWBk=\n-----END PRIVATE KEY-----\n",
+  "client_email": "sa-eqlogeventproducer@eqlogalytics.iam.gserviceaccount.com",
+  "client_id": "109882658242456110371",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/sa-eqlogeventproducer%40eqlogalytics.iam.gserviceaccount.com"
+}

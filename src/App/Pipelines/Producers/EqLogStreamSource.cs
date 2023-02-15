@@ -30,9 +30,6 @@ namespace App.Pipelines.Producers
                 using (var bfs = new BufferedStream(fs))
                 using (var sr = new StreamReader(bfs))
                 {
-                    //while (!sr.EndOfStream)
-                    //    sr.ReadLine();
-
                     fs.Seek(0, SeekOrigin.End);
                     string s = null;
                     while (true)

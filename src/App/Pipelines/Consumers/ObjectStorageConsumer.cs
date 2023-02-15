@@ -12,13 +12,12 @@ namespace App.Pipelines.Consumers
 {
     internal class ObjectStorageConsumer : IPlayerActionConsumer
     {
-        private StorageClient _storage;
+        private readonly StorageClient _storage;
 
         public ObjectStorageConsumer()
         {
             var builder = new StorageClientBuilder
             {
-                CredentialsPath = @"C:\Users\Mrm\Documents\eqlogalytics.json"
             };
 
             _storage = builder.Build();
