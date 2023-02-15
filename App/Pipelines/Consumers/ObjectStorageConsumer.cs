@@ -18,7 +18,6 @@ namespace App.Pipelines.Consumers
         {
             var builder = new StorageClientBuilder
             {
-                CredentialsPath = @"C:\Users\Mrm\Documents\eqlogalytics.json"
             };
 
             _storage = builder.Build();
