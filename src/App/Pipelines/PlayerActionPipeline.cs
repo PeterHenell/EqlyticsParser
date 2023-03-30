@@ -1,6 +1,8 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using System.Threading.Tasks.Dataflow;
 using App.Pipelines.Consumers;
@@ -47,6 +49,9 @@ namespace App.Pipelines
             // filter only to include succeded parses
             actionParserBlock.LinkTo(fixActorsBlock, linkOptions, p => p == null || p.ParseMatchType != ParseMatchTypes.ParseFailed);
             // failed parses get sunk into /dev/nul
+            //var errorBlock = new TransformBlock<PlayerAction, PlayerAction>(x => { Console.Error.WriteLine(JsonTransformer.Transform(x)); return x; }); ;
+            //actionParserBlock.LinkTo(errorBlock, linkOptions);
+            //errorBlock.LinkTo(DataflowBlock.NullTarget<PlayerAction>(), linkOptions);
             actionParserBlock.LinkTo(DataflowBlock.NullTarget<PlayerAction>(), linkOptions);
             
             fixActorsBlock.LinkTo(markActorsBlock, linkOptions);

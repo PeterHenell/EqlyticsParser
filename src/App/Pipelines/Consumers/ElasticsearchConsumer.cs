@@ -34,7 +34,7 @@ namespace App.Pipelines.Consumers
             {
                 Console.WriteLine(response.ElasticsearchServerError);
                 foreach (var w in response.ElasticsearchWarnings)
-                    Console.WriteLine(w.ToString());
+                    Console.Error.WriteLine(w.ToString());
             }
         }
     }

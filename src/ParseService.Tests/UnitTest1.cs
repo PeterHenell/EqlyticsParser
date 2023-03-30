@@ -31,6 +31,7 @@ namespace ParseService.Tests
         [InlineData("[Thu Apr 28 19:00:42 2022] Angrylizzie has been healed over time for 2 (300) hit points by Ethereal Elixir.", null, "Angrylizzie", "was healed", 2, 300, null, "Ethereal Elixir", "Heal Over Time")]
         [InlineData("[Thu Apr 28 19:01:24 2022] Lunch healed Orenthal over time for 485 (666) hit points by Ancestral Aid III. (Critical)", "Lunch", "Orenthal", "healed", 485, 666, "(Critical)", "Ancestral Aid III", "Heal Over Time")]
         [InlineData("[Thu Apr 28 20:28:28 2022] Mcale healed Dysire over time for 300 hit points by Ethereal Elixir.", "Mcale", "Dysire", "healed", 300, null, null, "Ethereal Elixir", "Heal Over Time")]
+        [InlineData("[Tue Mar 28 18:08:09 2023] Othmir Shaman healed Kaiam over time for 0 (1502) hit points by Elixir of Expiation Rk. II.", "Othmir Shaman", "Kaiam", "healed", 0, 1502, null, "Elixir of Expiation Rk. II", "Heal Over Time")]
         public void HealOverTime(string input, string actingActor, string target, string action, int amount, int? unrealized, string extra, string skill, string type)
         {
             PlayerAction pa = ActionParser.Parse(input);
@@ -47,6 +48,8 @@ namespace ParseService.Tests
         }
         [Theory]
         [InlineData("[Sun Mar 19 22:08:54 2023] Wuwu healed Isabelsebub for 17565 (17685) hit points by Antecedent's Intervention. (Critical)", "Wuwu")]
+        //
+        [InlineData("[Tue Mar 28 18:06:20 2023] Othmir Shaman healed Mycell for 0 (9742) hit points by Word of Recovery Rk. II.", "Othmir Shaman")]
         public void Heal(string input, string actingActor)
         {
             PlayerAction pa = ActionParser.Parse(input);
