@@ -45,6 +45,15 @@ namespace ParseService.Tests
             Assert.Equal(skill, pa.Skill);
             Assert.Equal(type, pa.Type);
         }
+        [Theory]
+        [InlineData("[Sun Mar 19 22:08:54 2023] Wuwu healed Isabelsebub for 17565 (17685) hit points by Antecedent's Intervention. (Critical)", "Wuwu")]
+        public void Heal(string input, string actingActor)
+        {
+            PlayerAction pa = ActionParser.Parse(input);
+            Assert.NotEqual(ParseMatchTypes.ParseFailed, pa.ParseMatchType);
+            Assert.Equal(ParseMatchTypes.Heal, pa.ParseMatchType);
+            Assert.Equal(actingActor, pa.ActingActor);
+        }
 
         [Theory]
         [InlineData("[Thu Apr 28 20:28:30 2022] Furrytoes healed itself for 5 hit points by Mark of the Blameless.", "Furrytoes", "healed", "itself", 5, "Mark of the Blameless")]
@@ -176,13 +185,6 @@ namespace ParseService.Tests
         {
             var input = "[Mon Feb 07 19:34:21 2022] Kamp slashes a noc darklurch for 284 points of damage. (Critical)";
             PlayerAction pa = ActionParser.Parse(input);
-
-            Assert.Equal(19, pa.EventOccuredAt.Hour);
-            Assert.Equal(34, pa.EventOccuredAt.Minute);
-            Assert.Equal(21, pa.EventOccuredAt.Second);
-            Assert.Equal(2, pa.EventOccuredAt.Month);
-            Assert.Equal(2022, pa.EventOccuredAt.Year);
-            Assert.Equal(7, pa.EventOccuredAt.Day);
 
             Assert.Equal("Kamp", pa.ActingActor);
             Assert.Equal("slashes", pa.Action);

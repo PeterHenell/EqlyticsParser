@@ -15,7 +15,7 @@ namespace App.Pipelines.Consumers
         readonly ElasticsearchClient client;
         public ElasticsearchConsumer()
         {
-            var settings = new ElasticsearchClientSettings()
+            var settings = new ElasticsearchClientSettings(new Uri("http://elastic:changeme@localhost:9200"))
                 .DefaultMappingFor<PlayerAction>(i => i
                     .IndexName(IndexName)
                     .IdProperty(p => p.ActionId)

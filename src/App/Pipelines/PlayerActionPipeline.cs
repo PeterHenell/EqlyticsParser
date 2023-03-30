@@ -54,7 +54,7 @@ namespace App.Pipelines
             secondsSinceLastActionBlock.LinkTo(assignCombatId, linkOptions);
             assignCombatId.LinkTo(assignSequenceID, linkOptions);
             assignSequenceID.LinkTo(batchActions, linkOptions);
-            //jsonTransform.LinkTo(batchActions, linkOptions);
+            
             batchActions.LinkTo(playerActionConsumer, linkOptions);
 
             await readLines.SendAsync(true);
