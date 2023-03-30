@@ -8,7 +8,7 @@ namespace Services.Parsing
 {
     public class InteruptedParser : LogParserBase
     {
-        private readonly static Regex interuptedRegexp = new Regex(@"^\[(?'occuredAt'[a-zA-z0-9:\s]+)\] (?'actor'[a-zA-Z\s`]+?)'s (?'skill'[a-zA-Z\s]+?) spell (?'action'is interrupted.|fizzles!)$"
+        private readonly static Regex interuptedRegexp = new Regex(@"^\[(?'occuredAt'[a-zA-z0-9:\s]+)\] (?'actor'[a-zA-Z\s`]+?)'s (?'skill'[a-zA-Z\s\.]+?) spell (?'action'is interrupted.|fizzles!)$"
                          , RegexOptions.IgnoreCase | RegexOptions.Compiled
                          , TimeSpan.FromMilliseconds(200));
 

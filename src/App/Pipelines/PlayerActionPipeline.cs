@@ -47,7 +47,7 @@ namespace App.Pipelines
 
             readLines.LinkTo(actionParserBlock, linkOptions);
             // filter only to include succeded parses
-            actionParserBlock.LinkTo(fixActorsBlock, linkOptions, p => p == null || p.ParseMatchType != ParseMatchTypes.ParseFailed);
+            actionParserBlock.LinkTo(fixActorsBlock, linkOptions, p => p != null || p.ParseMatchType != ParseMatchTypes.ParseFailed);
             // failed parses get sunk into /dev/nul
             //var errorBlock = new TransformBlock<PlayerAction, PlayerAction>(x => { Console.Error.WriteLine(JsonTransformer.Transform(x)); return x; }); ;
             //actionParserBlock.LinkTo(errorBlock, linkOptions);

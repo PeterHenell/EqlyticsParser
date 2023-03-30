@@ -9,11 +9,7 @@ namespace App.Pipelines.Transformers
         static int i = 0;
         public static Func<PlayerAction, PlayerAction> Assign = (s) =>
         {
-            if (s == null)
-            {
-                Console.WriteLine(s);
-            }
-            s.ActionSequence = Interlocked.Increment(ref i);
+           s.ActionSequence = Interlocked.Increment(ref i);
             return s;
         };
     }

@@ -5,12 +5,10 @@ namespace App.Pipelines.Transformers
 {
     internal class CompatParser
     {
-        public static Func<PlayerAction, PlayerAction> AssignCombatID = (s) =>
+        public static Func<PlayerAction, PlayerAction> AssignCombatID = (pa) =>
         {
-            if (s == null)
-                Console.WriteLine("null");
-            s.CombatId = Guid.NewGuid();
-            return s;
+            pa.CombatId = Guid.NewGuid();
+            return pa;
         };
     }
 }

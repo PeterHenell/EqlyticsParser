@@ -45,7 +45,7 @@ namespace Services.Parsing
 
             pa.Type = hotOrNot ? "Heal Over Time" : "Direct Heal";
             pa.Action = healedOther ? "healed" : "was healed";
-
+            
             return pa;
         }
     }

@@ -15,7 +15,7 @@ namespace Services.Parsing
 
         public override PlayerAction Parse(string line)
         {
-            
+            Console.Error.WriteLine(line);
             return PlayerAction.FailedParse(line);
         }
     }
