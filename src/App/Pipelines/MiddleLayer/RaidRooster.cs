@@ -8,7 +8,7 @@ namespace App.Pipelines.MiddleLayer
 {
     internal class RaidRooster : IPipelineMiddleLayer
     {
-        private readonly RaidRoosterService service;
+        private readonly RoosterService service;
 
         public RaidRooster()
         {

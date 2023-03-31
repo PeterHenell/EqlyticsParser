@@ -13,13 +13,14 @@ namespace App.Pipelines.Consumers
         {
             foreach (var pa in actions)
             {
-                if (pa != null)
+                if (pa == null)
                 {
-                    var content = JsonTransformer.Transform(pa);
-
-                    Console.Out.Write(content);
-                    Console.Out.Write("\n");
+                    throw new InvalidOperationException("pa is null in consumer");
                 }
+                var content = JsonTransformer.Transform(pa);
+
+                Console.Out.Write(content);
+                Console.Out.Write("\n");
             }
         }
     }

@@ -7,12 +7,22 @@ namespace Model
     public class RaidRooster
     {
         public DateTime TakenAt { get; set; }
-        public string RaidRoosterFile { get; set; }
-        public List<Player> AttendingMembers { get; set; }
+        //public string RaidRoosterFile { get; set; }
+        public Dictionary<string, Player> AttendingMembers { get; set; }
 
         public RaidRooster()
         {
-            AttendingMembers = new List<Player>();
+            AttendingMembers = new Dictionary<string, Player>();
+        }
+
+        public bool MemberIsInRooster(string actorName)
+        {
+            return AttendingMembers.ContainsKey(actorName);
+        }
+
+        internal void Add(Player player)
+        {
+            AttendingMembers.Add(player.Name, player);
         }
     }
 }

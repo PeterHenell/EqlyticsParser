@@ -1,6 +1,7 @@
 ﻿using App.Pipelines.Consumers;
 using App.Pipelines.Producers;
 using CommandLine;
+using ParseService.Services.RaidServices;
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -88,7 +89,7 @@ namespace App
     {
         static async Task<int> Main(string[] args)
         {
-
+            var roosterService = RoosterService.FromFile("Rampage World Tour_aradune-20230331-181949.txt");
 
             return await CommandLine
                 .Parser
@@ -99,14 +100,14 @@ namespace App
                 {
                     var source = new EqLogStreamSource(opts.LogFileDirectory, opts.LogFileName);
                     var consumer = GetConsumer(opts);
-                    await new Pipelines.PlayerActionPipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, opts.BatchSize);
+                    await new Pipelines.PlayerActionPipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, opts.BatchSize, roosterService);
                     return 0;
                 },
                 async (FullOptions opts) =>
                 {
                     var source = new EqLogSource(opts.LogFilePath);
                     var consumer = GetConsumer(opts);
-                    await new Pipelines.PlayerActionPipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, opts.BatchSize);
+                    await new Pipelines.PlayerActionPipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, opts.BatchSize, roosterService);
 
                     return 0;
                 },
@@ -114,7 +115,7 @@ namespace App
                 {
                     var source = new StdinProducer();
                     var consumer = GetConsumer(opts);
-                    await new Pipelines.PlayerActionPipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, opts.BatchSize);
+                    await new Pipelines.PlayerActionPipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, opts.BatchSize, roosterService);
 
                     return 0;
                 },

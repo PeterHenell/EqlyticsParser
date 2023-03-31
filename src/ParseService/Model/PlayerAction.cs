@@ -1,3 +1,4 @@
+
 using System;
 using System.Threading;
 
@@ -5,16 +6,18 @@ namespace ParseService.Model
 {
     public class PlayerAction
     {
+       
         public ParseMatchTypes ParseMatchType { get; private set; }
         public int ActionSequence { get; set; }
 
         public PlayerAction(ParseMatchTypes parseMatchType)
         {
             ParseMatchType = parseMatchType;
-            //this.ActionSequence = 
+            ActionId = Guid.NewGuid();
         }
 
-        private PlayerAction() { }
+        private PlayerAction() {
+        }
 
         public static PlayerAction FailedParse(string line)
         {
@@ -37,6 +40,6 @@ namespace ParseService.Model
         public string ParsedLine { get; set; }
         public Guid ActionId { get; internal set; }
         public bool ActingActorIsPlayer { get; set; }
-        public bool TargetActorIsPlayer { get; set; }
+        public bool TargetActorIsPlayer { get; set; } = false;
     }
 }

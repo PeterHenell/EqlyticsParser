@@ -18,10 +18,6 @@ namespace App.Pipelines.Transformers
 
         public static Func<PlayerAction, string> Transform = (s) =>
         {
-            //if (s.ParseMatchType == ParseMatchTypes.ParseFailed)
-            //{
-            //    return null;
-            //}
             return JsonConvert.SerializeObject(s, settings);
         };
     }

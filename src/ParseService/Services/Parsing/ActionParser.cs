@@ -50,7 +50,8 @@ namespace Services.Parsing
         public static PlayerAction Parse(string input)
         {
             var parser = FindParser(input);
-            return parser.Parse(input);
+            var pa = parser.Parse(input);
+            return pa;
         }
     }
 }

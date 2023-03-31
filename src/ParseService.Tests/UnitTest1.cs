@@ -81,6 +81,8 @@ namespace ParseService.Tests
         [InlineData("[Tue Jun 07 19:36:02 2022] You have taken 231 damage from Nightmare's Embrace by a shaded steed.", "a shaded steed", "You", "Damage Over Time", 231,  "Nightmare's Embrace")]
         [InlineData("[Tue Jun 07 19:37:45 2022] You have taken 1001 damage from Screech of Pain by a screeching bat.", "a screeching bat", "You", "Damage Over Time", 1001,  "Screech of Pain")]
         [InlineData("[Sun Jun 26 19:55:26 2022] Zi-Thuuli of the Granite Claw has taken 204 damage from Sylvan Embers by Galwod.", "Galwod", "Zi-Thuuli of the Granite Claw", "Damage Over Time", 204,  "Sylvan Embers")]
+        [InlineData("[Thu Mar 30 20:01:53 2023] Venom Lord Ksathrax has taken 133 damage from your Splart Rk. II.", "YOU", "Venom Lord Ksathrax", "Damage Over Time", 133, "Splart Rk. II")]
+        [InlineData("[Sat Jun 25 17:42:54 2022] You have taken 60 damage from Thunder Blast.", null, "You", "Damage Over Time", 60, "Thunder Blast")]
         public void DamageOverTime(string input, string actor, string target, string action, int amount, string skill)
         {
             PlayerAction pa = ActionParser.Parse(input);
@@ -157,7 +159,7 @@ namespace ParseService.Tests
         [InlineData("[Thu Apr 28 19:44:58 2022] A screecher bat is tormented by Balzar's frost for 136 points of non-melee damage.", "Balzar", "A screecher bat", "Damage Shield", 136, "non-melee damage", "frost")]
         [InlineData("[Thu Apr 28 19:44:48 2022] A screecher bat is pierced by Flixer's thorns for 59 points of non-melee damage.", "Flixer", "A screecher bat", "Damage Shield", 59, "non-melee damage", "thorns")]
         [InlineData("[Tue May 17 19:38:43 2022] A frothing shadowmane was chilled to the bone for 45 points of non-melee damage.", "unknown", "A frothing shadowmane", "Damage Shield", 45, "non-melee damage", "chilled to the bone")]
-        [InlineData("[Tue Jun 07 17:57:00 2022] Drake magus is pierced by YOUR thorns for 54 points of non-melee damage.", "You", "Drake magus", "Damage Shield", 54, "non-melee damage", "thorns")]
+        [InlineData("[Tue Jun 07 17:57:00 2022] Drake magus is pierced by YOUR thorns for 54 points of non-melee damage.", "YOUR", "Drake magus", "Damage Shield", 54, "non-melee damage", "thorns")]
         public void DamageShield(string input, string ActingActor, string TargetActor, string Action, int Amount, string Type, string Skill)
         {
             PlayerAction pa = ActionParser.Parse(input);
@@ -209,7 +211,7 @@ namespace ParseService.Tests
         [InlineData("[Tue May 17 19:39:23 2022] Boibaz`s warder bashes a Deep Orc guard for 22 points of damage.", "Boibaz`s warder", "a Deep Orc guard", "bashes", 22, "damage", null)]
         [InlineData("[Tue May 17 19:39:22 2022] Stormfur`s pet crushes a Deep Orc guard for 99 points of damage. (Flurry)", "Stormfur`s pet", "a Deep Orc guard", "crushes", 99, "damage", "(Flurry)")]
         [InlineData("[Tue May 17 19:39:20 2022] Boibaz`s warder hit a Deep Orc guard for 200 points of chromatic damage by Wild Spirit Strike.", "Boibaz`s warder", "a Deep Orc guard", "hit", 200, "chromatic damage", null)]
-        [InlineData("[Sat Jun 25 17:42:54 2022] You have taken 60 damage from Thunder Blast.", null, "You", "Damage Over Time", 60, "damage", null)]
+        
         public void Hits(string input, string actingActor, string target, string action, int amount, string type, string extra)
         {
             PlayerAction pa = ActionParser.Parse(input);

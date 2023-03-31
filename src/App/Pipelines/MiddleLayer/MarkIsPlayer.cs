@@ -8,17 +8,20 @@ namespace App.Pipelines.MiddleLayer
 {
     public class MarkPlayerActions
     {
-        private readonly RaidRoosterService roosterService;
+        private readonly RoosterService roosterService;
 
-        public MarkPlayerActions(RaidRoosterService roosterService)
+        public MarkPlayerActions(RoosterService roosterService)
         {
             this.roosterService = roosterService;
         }
 
         public PlayerAction MarkIsPlayer(PlayerAction pa)
         {
-            pa.ActingActorIsPlayer = false;
-            pa.TargetActorIsPlayer = false;
+            if (pa.ActingActor != null && roosterService.IsPlayer(pa.ActingActor))
+                pa.ActingActorIsPlayer = true;
+            if (pa.TargetActor != null && roosterService.IsPlayer(pa.TargetActor))
+                pa.TargetActorIsPlayer = true;
+
             return pa;
         }
     }
