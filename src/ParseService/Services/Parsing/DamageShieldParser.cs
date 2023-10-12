@@ -10,7 +10,7 @@ namespace Services.Parsing
     {
         private static readonly Regex
             damageShieldDamage =
-                new Regex(@"^\[(?'occuredAt'[a-zA-z0-9:\s]+)\] (?'target'[a-zA-Z\s]+?) is (?'type'[a-zA-Z]+?) by (?'actor'[a-zA-Z]+?)('s|) (?'skill'[a-zA-Z]+?) for (?'amount'[\d]+) points of non-melee damage.$",
+                new Regex(@"^\[(?'occuredAt'[a-zA-z0-9:\s]+)\] (?'target'[a-zA-Z\s]+?) is (?'type'[a-zA-Z]+?) by (?'actor'[a-zA-Z]+?)('s|) (?'skill'[a-zA-Z\.]+?) for (?'amount'[\d]+) points of non-melee damage.$",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled,
                     TimeSpan.FromMilliseconds(200));
 

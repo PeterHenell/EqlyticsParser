@@ -8,7 +8,7 @@ namespace Services.Parsing
 {
     public class DamageOverTimeNoActorParser : LogParserBase
     {
-        private readonly static Regex damageOverTimeRegexNoActor = new Regex(@"^\[(?'occuredAt'[a-zA-z0-9:\s]+)\] (?'target'[a-zA-Z\s'`]+?) has taken (?'amount'\d+) (?'type'.+?) by (?'skill'[a-zA-Z\s']+)( by)?\.(\s\(?'extra'[a-zA-Z]+?\))?$"
+        private readonly static Regex damageOverTimeRegexNoActor = new Regex(@"^\[(?'occuredAt'[a-zA-z0-9:\s]+)\] (?'target'[a-zA-Z\s'`]+?) has taken (?'amount'\d+) (?'type'.+?) by (?'skill'[a-zA-Z\s'\.]+)( by)?\.(\s\(?'extra'[a-zA-Z]+?\))?$"
                , RegexOptions.IgnoreCase | RegexOptions.Compiled
                , TimeSpan.FromMilliseconds(200));
         public override bool CanParse(string input)

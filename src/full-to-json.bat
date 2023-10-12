@@ -1,0 +1,1 @@
+.\App\bin\Release\netcoreapp3.1\App.exe full -p Anamorf -s Aradune -t json -c 10 -r "C:\Games\EverQuest" -m FileAppendConsumer --output-directory .

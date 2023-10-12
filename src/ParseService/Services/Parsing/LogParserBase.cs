@@ -24,8 +24,9 @@ namespace Services.Parsing
         protected DateTime ParseDate(Match match)
         {
             DateTime parsedDate;
-            if (DateTime.TryParseExact(match.Groups["occuredAt"].Captures[0].Value, DateTimeParsePattern, provider,
-                               DateTimeStyles.None, out parsedDate))
+            if (DateTime.TryParseExact(match.Groups["occuredAt"].Captures[0].Value, 
+                DateTimeParsePattern, provider,
+                DateTimeStyles.None, out parsedDate))
             {
                 // storing data in UTC
                 var dateTimeUnspec = DateTime.SpecifyKind(parsedDate, DateTimeKind.Unspecified);
@@ -49,7 +50,7 @@ namespace Services.Parsing
             pa.Extra = GetStringFromGroup(match, "extra");
             pa.Type = GetStringFromGroup(match, "type");
             pa.What = GetStringFromGroup(match, "what");
-            pa.ActionId = Guid.NewGuid();
+            
 
 
             if (pa.TargetActor is not null)

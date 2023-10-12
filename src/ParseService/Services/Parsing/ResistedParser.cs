@@ -9,7 +9,7 @@ namespace Services.Parsing
 {
     public class ResistedParser : LogParserBase
     {
-        private readonly static Regex regex = new Regex(@"^\[(?'occuredAt'[a-zA-z0-9:\s]+)\] (?'target'[a-zA-Z\,\s'`\(\)]+?) (resisted|resist) (?'actor'[a-zA-Z\,\s'`\(\)]+?'s|your) (?'skill'[a-zA-Z\s'`]+?)!$"
+        private readonly static Regex regex = new Regex(@"^\[(?'occuredAt'[a-zA-z0-9:\s]+)\] (?'target'[a-zA-Z\,\s'`\(\)]+?) (resisted|resist) (?'actor'[a-zA-Z\,\s'`\(\)]+?'s|your) (?'skill'[a-zA-Z\s'`\.]+?)!$"
             , RegexOptions.IgnoreCase | RegexOptions.Compiled
             , TimeSpan.FromMilliseconds(200));
 
