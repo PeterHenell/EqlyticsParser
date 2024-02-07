@@ -22,10 +22,10 @@ namespace App.Pipelines.Consumers
                     .IndexName(IndexName)
                     .IdProperty(p => p.ActionId)
                 )
-                .RequestTimeout(TimeSpan.FromMinutes(2));
+                .RequestTimeout(TimeSpan.FromSeconds(2));
 
             client = new ElasticsearchClient(settings);
-            var response = client.Indices.DeleteAsync(IndexName);
+            //var response = client.Indices.DeleteAsync(IndexName);
 
             client.Indices.Create<PlayerAction>(i =>
                 i.Mappings(
@@ -38,6 +38,11 @@ namespace App.Pipelines.Consumers
                     .Keyword(s => s.Extra)
                     .Keyword(s => s.Type)
                     .Keyword(s => s.What)
+                    .Keyword(s => s.CombatId)
+                    .Keyword(s => s.ActionSequence) 
+                    .Keyword(s => s.ActingActorIsPlayer)
+                    .Keyword(s => s.TargetActorIsPlayer)
+                    .Date(s => s.EventOccuredAt)
             )));
 
             ////truncate

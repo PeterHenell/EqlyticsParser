@@ -1,5 +1,6 @@
 ﻿using ParseService.Model;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 
 namespace App.Pipelines.Transformers
@@ -15,7 +16,7 @@ namespace App.Pipelines.Transformers
             public Guid CombatId { get; set; } = Guid.NewGuid();
         }
 
-        static readonly Dictionary<string, Combat> combats = new Dictionary<string, Combat>();
+        static readonly ConcurrentDictionary<string, Combat> combats = new ConcurrentDictionary<string, Combat>();
 
         public static Func<PlayerAction, PlayerAction> AssignCombatID = (pa) =>
         {
@@ -52,7 +53,7 @@ namespace App.Pipelines.Transformers
             if (!found)
             {
                 var newcombat = new Combat { LastSeen = pa.EventOccuredAt, StartedAt = pa.EventOccuredAt, TargetActor = pa.TargetActor };
-                combats.Add(pa.TargetActor, newcombat);
+                combats.TryAdd(pa.TargetActor, newcombat);
                 foundcombat = newcombat;
             }
 
