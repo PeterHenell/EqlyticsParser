@@ -11,7 +11,7 @@ using App.Pipelines.Transformers;
 
 namespace App.Pipelines.Consumers
 {
-    internal class ElasticsearchConsumer : IPlayerActionConsumer
+    public class ElasticsearchConsumer : IPlayerActionConsumer
     {
         private const string IndexName = "playeractions";
         readonly ElasticsearchClient client;

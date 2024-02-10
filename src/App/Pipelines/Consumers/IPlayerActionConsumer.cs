@@ -5,7 +5,7 @@ using System.Text;
 
 namespace App.Pipelines.Consumers
 {
-    interface IPlayerActionConsumer
+    public interface IPlayerActionConsumer
     {
         public void ConsumeBatch(IEnumerable<PlayerAction> actions);
     }

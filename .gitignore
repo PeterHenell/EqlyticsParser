@@ -10,3 +10,16 @@
 /ParseService.Tests/obj
 
 /src/Rampage World Tour_aradune-20230331-181949.txt
+/v2/LogParserService/.vs
+/v2/LogParserService/ConsoleApp/.vs/ConsoleApp
+/v2/LogParserService/ConsoleApp/ConsoleApp/bin/Debug/net8.0
+/v2/LogParserService/ConsoleApp/ConsoleApp/obj
+/v2/LogParserService/LogParserService/.vs/LogParserService
+/v2/LogParserService/LogParserService/LogParserService/bin/Debug/net8.0
+/v2/LogParserService/LogParserService/LogParserService/obj
+/v2/LogParserService/LogParserService/ParseService/bin
+/v2/LogParserService/LogParserService/ParseService/obj
+/v2/LogParserService/LogParserService/ParseService.Tests/bin
+/v2/LogParserService/LogParserService/ParseService.Tests/obj
+/v2/LogParserService/LogParserService/Pipelines/bin/Debug/net8.0
+/v2/LogParserService/LogParserService/Pipelines/obj

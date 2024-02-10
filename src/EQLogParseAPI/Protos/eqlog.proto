@@ -1,0 +1,28 @@
+syntax = "proto3";
+import "google/protobuf/empty.proto";
+
+option csharp_namespace = "EQLogParseAPI";
+
+package EQLogParseAPI;
+
+// The greeting service definition.
+service EqLogParserService {
+  // Sends a greeting
+  rpc ParseLine (stream LogRequest) returns (google.protobuf.Empty);
+}
+
+// The request message
+message LogLine {
+  string line = 1;
+}
+message Player {
+  string name = 1;
+  int32 batchSize = 2;
+}
+
+message LogRequest {
+  oneof RequestType {
+    Player player = 1;
+    LogLine logline = 2;
+  }
+}

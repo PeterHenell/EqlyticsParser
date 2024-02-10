@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM mcr.microsoft.com/dotnet/sdk:6.0 AS build-env
+FROM mcr.microsoft.com/dotnet/sdk:8.0-jammy AS build-env
 WORKDIR /app
 
 # Copy csproj and restore as distinct layers
@@ -16,16 +16,7 @@ RUN dotnet publish ./App.sln -c Release -o out
 #RUN dotnet publish -o /publish -r linux-x64 --self-contained true --no-restore /p:PublishTrimmed=true /p:PublishReadyToRun=true /p:PublishSingleFile=true
  
 # Build runtime image
-FROM mcr.microsoft.com/dotnet/runtime:3.1-alpine
-RUN apk add --update \
-    python3 \
-    py-pip \
-    py-cffi \
-    py-cryptography \
-  && pip install --upgrade pip \
-  && pip install gsutil \
-  && rm -rf /var/cache/apk/*
-
+FROM mcr.microsoft.com/dotnet/runtime-deps:8.0-jammy
 ENV DOTNET_EnableDiagnostics=0
 
 WORKDIR /app

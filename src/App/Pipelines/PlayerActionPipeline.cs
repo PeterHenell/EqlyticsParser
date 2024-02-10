@@ -15,7 +15,7 @@ using Services.Parsing;
 
 namespace App.Pipelines
 {
-    internal class PlayerActionPipeline
+    public class PlayerActionPipeline
     {
         public async Task RunAsPlayerConsumerAsync(string playerName, ILogSource source, IPlayerActionConsumer consumer, int batchSize, RoosterService roosterService)
         {
