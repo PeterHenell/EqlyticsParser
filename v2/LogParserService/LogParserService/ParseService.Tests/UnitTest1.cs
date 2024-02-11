@@ -1,10 +1,7 @@
+using EqParseModels.Models;
+using LogParserService.Components.Parsing;
 using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Xunit;
-using System.Linq;
-using Services.Parsing;
-using ParseService.Model;
 
 namespace ParseService.Tests
 {

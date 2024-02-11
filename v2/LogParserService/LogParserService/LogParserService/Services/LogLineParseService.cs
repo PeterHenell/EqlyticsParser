@@ -1,11 +1,10 @@
-using App.Pipelines.Consumers;
-using App.Pipelines.Producers;
+using EqParseModels.Models;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
-using LogParserService;
-using Microsoft.AspNetCore.Identity.Data;
-using ParseService.Model;
-using ParseService.Services.RaidServices;
+using LogParserService.Components;
+using LogParserService.Components.Consumers;
+using LogParserService.Components.Producers;
+using LogParserService.Components.RaidServices;
 
 namespace LogParserService.Services
 {
@@ -22,10 +21,10 @@ namespace LogParserService.Services
             _logger.LogInformation("hi");
 
             ILogSource source = new RpcSource(requestStream);
-            var roosterService = RoosterService.FromFile("Rampage World Tour_aradune-20230331-181949.txt");
+            RoosterService roosterService = RoosterService.FromFile("Rampage World Tour_aradune-20230331-181949.txt");
             IPlayerActionConsumer consumer = new RpcResponse(responseStream);
 
-            await new App.Pipelines.PlayerActionPipeline().RunAsPlayerConsumerAsync("Anamorf", source, consumer, 10, roosterService);
+            await new PlayerActionPipeline().RunAsPlayerConsumerAsync("Anamorf", source, consumer, 10, roosterService);
         }
 
 

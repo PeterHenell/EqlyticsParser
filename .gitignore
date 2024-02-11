@@ -30,3 +30,7 @@
 /v2/ElasticWriterService/ElasticWriterService/ElasticWriterService/obj
 /v2/ElasticWriterService/ElasticWriterService/obj
 *.v2
+/v2/LogParserService/LogParserService/EqParseModels/bin/Debug/net8.0
+/v2/LogParserService/LogParserService/EqParseModels/obj
+/v2/TailApp/EqLogTailApp/.vs/EqLogTailApp
+/v2/TailApp/EqLogTailApp/EqLogTailApp/obj

@@ -19,11 +19,11 @@
   <ItemGroup>
     <PackageReference Include="Grpc.AspNetCore" Version="2.57.0" />
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.19.5" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ParseService\ParseService.csproj" />
-    <ProjectReference Include="..\Pipelines\Pipelines.csproj" />
+    <ProjectReference Include="..\EqParseModels\EqParseModels.csproj" />
   </ItemGroup>
 
   <ItemGroup>
