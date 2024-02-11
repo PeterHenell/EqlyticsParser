@@ -40,4 +40,5 @@ message ParseReply {
     google.protobuf.StringValue  ActionId = 13;
     google.protobuf.BoolValue  ActingActorIsPlayer = 14;
     google.protobuf.BoolValue  TargetActorIsPlayer = 15;
+    google.protobuf.StringValue ParseMatchType = 16;
 }

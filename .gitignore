@@ -24,3 +24,9 @@
 /v2/LogParserService/LogParserService/Pipelines/bin/Debug/net8.0
 /v2/LogParserService/LogParserService/Pipelines/obj
 /v2/LogParserService/ConsoleApp/.vs/ProjectEvaluation
+/v2/ElasticWriterService/ElasticWriterService/.vs/ElasticWriterService/FileContentIndex
+/v2/ElasticWriterService/ElasticWriterService/bin/Debug
+/v2/ElasticWriterService/ElasticWriterService/ElasticWriterService/bin/Debug/net8.0
+/v2/ElasticWriterService/ElasticWriterService/ElasticWriterService/obj
+/v2/ElasticWriterService/ElasticWriterService/obj
+*.v2

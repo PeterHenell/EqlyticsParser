@@ -62,7 +62,8 @@ namespace LogParserService.Services
                     TargetActorIsPlayer = action.TargetActorIsPlayer,
                     Type = action.Type,
                     UnrealizedAmount = action.UnrealizedAmount,
-                    What = action.What
+                    What = action.What,
+                    ParseMatchType = action.ParseMatchType.ToString()
                 };
             }
         }
@@ -70,7 +71,7 @@ namespace LogParserService.Services
 
         class RpcSource : ILogSource
         {
-            private IAsyncStreamReader<ParseRequest> stream;
+            private readonly IAsyncStreamReader<ParseRequest> stream;
 
             public RpcSource(IAsyncStreamReader<ParseRequest> requestStream)
             {
