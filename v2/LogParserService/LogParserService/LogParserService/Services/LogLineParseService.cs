@@ -27,16 +27,27 @@ namespace LogParserService.Services
             var roosterService = RoosterService.FromFile("Rampage World Tour_aradune-20230331-181949.txt");
             var pipeline = new LogParserPipeline("Anamorf", roosterService);
 
+            var lines = new List<string>();
+            int c = 0;
             while (await requestStream.MoveNext())
             {
+                c++;
                 var logline = requestStream.Current.Logline;
-                var action = pipeline.ProcessLine(logline);
+                lines.Add(logline);
 
-                if (action != null && action.ParseMatchType != ParseMatchTypes.ParseFailed)
+                if (c > 1000)
                 {
-                    await responseStream.WriteAsync(FromPlayerAction(action));
+                    foreach (var action in pipeline.ProcessMany(lines))
+                    {
+                        await responseStream.WriteAsync(FromPlayerAction(action));
+                    }
+
+                    lines = new List<string>();
+                    c = 0;
                 }
             }
+            foreach (var action in pipeline.ProcessMany(lines))
+                await responseStream.WriteAsync(FromPlayerAction(action));
         }
 
         private ParseReply FromPlayerAction(PlayerAction action)

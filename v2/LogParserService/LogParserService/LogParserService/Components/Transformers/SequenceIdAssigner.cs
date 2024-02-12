@@ -6,7 +6,7 @@ namespace LogParserService.Components.Transformers
 {
     internal class SequenceIdAssigner
     {
-        static int i = 0;
+        static long i = 0;
         public static Func<PlayerAction, PlayerAction> Assign = (pa) =>
         {
             pa.ActionSequence = Interlocked.Increment(ref i);

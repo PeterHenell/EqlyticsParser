@@ -12,16 +12,7 @@ service EqLogParseService {
 }
 
 message ParseRequest {
-    google.protobuf.StringValue  logline = 1;
-}
-
-message LogLine {
-  google.protobuf.StringValue  line = 1;
-}
-
-message ParseOptions {
-  google.protobuf.StringValue  playerName = 1;
-  google.protobuf.Int32Value batchSize = 2;
+   google.protobuf.StringValue  logline = 1;
 }
 
 message ParseReply {

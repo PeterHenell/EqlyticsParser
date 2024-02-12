@@ -19,7 +19,7 @@ namespace LogParserService.Components.Parsing
             if (CanParse(input))
                 return Parse(input);
             else
-                return null;
+                return PlayerAction.FailedParse(input);
         }
         protected DateTime ParseDate(Match match)
         {
