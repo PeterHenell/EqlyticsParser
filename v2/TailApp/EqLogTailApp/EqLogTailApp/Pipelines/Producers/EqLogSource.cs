@@ -5,7 +5,7 @@ using System.Text;
 
 namespace App.Pipelines.Producers
 {
-    internal class EqLogSource : TextReaderSource, ILogSource
+    internal class EqLogSource : TextReaderSource
     {
         public EqLogSource(string sourcePath) 
             : base(File.OpenText(sourcePath))

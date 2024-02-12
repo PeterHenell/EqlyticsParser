@@ -6,7 +6,7 @@ using System.Threading;
 
 namespace App.Pipelines.Producers
 {
-    internal class EqLogStreamSource : ILogSource
+    internal class EqLogStreamSource 
     {
         private readonly string logFileName;
         private readonly string logDirectory;
@@ -17,7 +17,7 @@ namespace App.Pipelines.Producers
             this.logDirectory = logDirectory;
         }
 
-        public async IAsyncEnumerable<string> Read(bool ignore = false)
+        public IEnumerable<string> Read(bool ignore = false)
         {
             using (var wh = new AutoResetEvent(false))
             {

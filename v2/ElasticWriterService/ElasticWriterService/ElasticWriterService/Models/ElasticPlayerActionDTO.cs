@@ -2,7 +2,7 @@
 
 namespace ElasticWriterService.Models
 {
-    public class EqLogAction
+    public class ElasticPlayerActionDTO
     {
         public long ActionSequence { get; private set; }
         public string? ActingActor { get; private set; }
@@ -21,9 +21,9 @@ namespace ElasticWriterService.Models
         public bool? TargetActorIsPlayer { get; private set; }
         public string? ParseMatchType { get; private set; }
 
-        public static EqLogAction LogLineRequest(LogLineRequest request)
+        public static ElasticPlayerActionDTO FromLogLineRequest(LogLineRequest request)
         {
-            return new EqLogAction
+            return new ElasticPlayerActionDTO
             {
                 ActionSequence = request.ActionSequence.Value,
                 ActingActor = request.ActingActor,

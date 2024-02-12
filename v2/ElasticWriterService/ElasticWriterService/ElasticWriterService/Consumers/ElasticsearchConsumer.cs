@@ -11,7 +11,7 @@ namespace App.Pipelines.Consumers
         public ElasticsearchConsumer()
         {
             var settings = new ElasticsearchClientSettings(new Uri("http://elastic:changeme@elasticsearch:9200"))
-                .DefaultMappingFor<EqLogAction>(i => i
+                .DefaultMappingFor<ElasticPlayerActionDTO>(i => i
                     .IndexName(IndexName)
                     .IdProperty(p => p.ActionId)
                     
@@ -22,7 +22,7 @@ namespace App.Pipelines.Consumers
 
             client.Indices.DeleteAsync(IndexName).Wait();
 
-            client.Indices.Create<LogLineRequest>(i =>
+            client.Indices.Create<ElasticPlayerActionDTO>(i =>
                 i.Mappings(
                     m => m.Properties(p => p
                     .Keyword(s => s.ParseMatchType)
@@ -44,7 +44,7 @@ namespace App.Pipelines.Consumers
 
         public async void Consume(LogLineRequest line)
         {
-            var response = await client.IndexAsync(line);
+            var response = await client.IndexAsync(ElasticPlayerActionDTO.FromLogLineRequest(line));
 
             if (!response.IsValidResponse)
             {

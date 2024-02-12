@@ -5,7 +5,7 @@ using System.Text;
 
 namespace App.Pipelines.Producers
 {
-    internal class StdinProducer : TextReaderSource, ILogSource
+    internal class StdinProducer : TextReaderSource
     {
         public StdinProducer() : base(Console.In)
         {

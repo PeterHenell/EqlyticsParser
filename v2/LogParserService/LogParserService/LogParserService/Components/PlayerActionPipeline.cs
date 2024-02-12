@@ -13,14 +13,18 @@ namespace LogParserService.Components
 {
     public class PlayerActionPipeline
     {
+
         public async Task RunAsPlayerConsumerAsync(string playerName, ILogSource source, IPlayerActionConsumer consumer, int batchSize, RoosterService roosterService)
         {
+            var processResults = new List<PlayerAction>();
+
             var actorFixer = new FixActors(playerName);
             var afkmeasurer = new AFKMeasure();
             var markPlayerActions = new MarkPlayerActions(roosterService);
 
             var linkOptions = new DataflowLinkOptions { PropagateCompletion = true };
             var dataflowBlockOptions = new ExecutionDataflowBlockOptions { MaxDegreeOfParallelism = 16, BoundedCapacity = DataflowBlockOptions.Unbounded };
+            
 
             var readLines = new TransformManyBlock<bool, string>(source.Read, dataflowBlockOptions);
             var actionParserBlock = new TransformBlock<string, PlayerAction>(ActionParser.Parse, dataflowBlockOptions);
@@ -30,7 +34,9 @@ namespace LogParserService.Components
             var assignSequenceID = new TransformBlock<PlayerAction, PlayerAction>(SequenceIdAssigner.Assign, dataflowBlockOptions);
             var assignCombatId = new TransformBlock<PlayerAction, PlayerAction>(CompatParser.AssignCombatID, dataflowBlockOptions);
             var batchActions = new BatchBlock<PlayerAction>(batchSize, new GroupingDataflowBlockOptions { BoundedCapacity = DataflowBlockOptions.Unbounded });
-            var playerActionConsumer = new ActionBlock<PlayerAction[]>(consumer.ConsumeBatch, dataflowBlockOptions);
+
+            //var consumptionOptions = new ExecutionDataflowBlockOptions { MaxDegreeOfParallelism = 1, BoundedCapacity = DataflowBlockOptions.Unbounded };
+            var playerActionConsumer = new ActionBlock<PlayerAction[]>( b => processResults.AddRange(b) , dataflowBlockOptions);
 
 
             readLines.LinkTo(actionParserBlock, linkOptions);
@@ -52,6 +58,8 @@ namespace LogParserService.Components
             readLines.Complete();
 
             await playerActionConsumer.Completion;
+
+            consumer.ConsumeBatch(processResults);
         }
     }
 }

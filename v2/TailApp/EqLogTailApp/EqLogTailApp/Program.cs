@@ -64,44 +64,65 @@ namespace App
                 .Parser
                 .Default
                 .ParseArguments<TailOptions>(args)
-                .MapResult<TailOptions, Task<int>>(
+                .MapResult(
                 async (TailOptions opts) =>
                 {
-                    try
+                    return await TailFIle(opts);
+                },
+                async err => 1);
+        }
+
+        private static async Task<int> TailFIle(TailOptions opts)
+        {
+            try
+            {
+                //var source = new EqLogStreamSource(opts.LogFileDirectory, opts.LogFileName);
+
+                // The port number must match the port of the gRPC server.
+                using var parseChannel = GrpcChannel.ForAddress("http://localhost:8181");
+                using var consumerChannel = GrpcChannel.ForAddress("http://localhost:61587");
+
+                var elasticClient = new ElasticService.ElasticService.ElasticServiceClient(consumerChannel);
+                var parseClient = new LogParserService.EqLogParseService.EqLogParseServiceClient(parseChannel);
+
+                var cancellationToken = new CancellationTokenSource();
+
+                using var streamingCall = parseClient.ParseLine(null, cancellationToken: cancellationToken.Token);
+
+
+
+                Task task = Task.WhenAll(new[]
+                {
+
+                    Task.Run(async () =>
                     {
-                        var source = new EqLogStreamSource(opts.LogFileDirectory, opts.LogFileName);
-
-                        // The port number must match the port of the gRPC server.
-                        using var parseChannel = GrpcChannel.ForAddress("http://localhost:8181");
-                        using var consumerChannel = GrpcChannel.ForAddress("http://localhost:8080");
-
-                        var elasticClient = new ElasticService.ElasticService.ElasticServiceClient(consumerChannel);
-                        var parseClient = new LogParserService.EqLogParseService.EqLogParseServiceClient(parseChannel);
-
-                        var cancellationToken = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-
-                        using var streamingCall = parseClient.ParseLine(null, cancellationToken: cancellationToken.Token);
-
-                        EqLogStreamSource reader = new EqLogStreamSource(opts.LogFileDirectory, opts.LogFileName);
-
-                        Task task = Task.WhenAll(new[]
+                        //EqLogStreamSource reader = new EqLogStreamSource(opts.LogFileDirectory, opts.LogFileName);
+                                
+                        try
                         {
-
-                        Task.Run(async () =>
-                        {
-                            await foreach (var line in reader.Read(false))
+                            TextReaderSource reader = new TextReaderSource(File.OpenText(Path.Combine(opts.LogFileDirectory, opts.LogFileName)));
+                            foreach (var line in reader.Read(false))
                             {
                                 await streamingCall.RequestStream.WriteAsync(new ParseRequest { Logline = line });
                             }
-                        }),
+                            await streamingCall.RequestStream.CompleteAsync();
+                        }
 
-                        Task.Run(async () =>
+                        catch (Exception e)
+                        {
+                            await Console.Out.WriteLineAsync(e.ToString());
+                        }
+                    }),
+
+                    Task.Run(async () =>
+                    {
+                        try
                         {
                             var elasticCall = elasticClient.WriteLog(null, cancellationToken: cancellationToken.Token);
 
-                            await foreach (var result in streamingCall.ResponseStream.ReadAllAsync(cancellationToken: cancellationToken.Token))
+                            while (!cancellationToken.IsCancellationRequested && await streamingCall.ResponseStream.MoveNext())
                             {
-                                //Console.WriteLine(result);
+                                var result = streamingCall.ResponseStream.Current;
                                 var log = new LogLineRequest
                                 {
                                     ActingActor = result.ActingActor,
@@ -123,28 +144,30 @@ namespace App
                                 };
                                 await elasticCall.RequestStream.WriteAsync(log);
                             }
-                        })
-                    });
-
-                        try
-                        {
-                            task.Wait(cancellationToken.Token);
                         }
-                        catch (OperationCanceledException e)
+                        catch (Exception e)
                         {
-                            await streamingCall.RequestStream.CompleteAsync();
-                            Thread.Sleep(6000);
+                            await Console.Out.WriteLineAsync(e.ToString());
+                            throw;
                         }
-                    }
-                    catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
-                    {
-                        Console.WriteLine("Stream cancelled.");
-                    }
+                    })
+                });
 
-                    return 0;
-                },
-                async err => 1);
+                try
+                {
+                    task.Wait(cancellationToken.Token);
+                }
+                catch (OperationCanceledException e)
+                {
+                    await streamingCall.RequestStream.CompleteAsync();
+                }
+            }
+            catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
+            {
+                Console.WriteLine("Stream cancelled.");
+            }
+
+            return 0;
         }
-
     }
 }
