@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="Protos\logparse.proto" />
+    <None Remove="Protos\elastic.proto" />
   </ItemGroup>
 
   <ItemGroup>
@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="Protos\logparse.proto" GrpcServices="Server" />
+    <Protobuf Include="Protos\elastic.proto" GrpcServices="Server" />
   </ItemGroup>
 
 </Project>

@@ -8,13 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="Protos\elastic.proto" />
-    <None Remove="Protos\logparse.proto" />
-  </ItemGroup>
-
-  <ItemGroup>
+    <PackageReference Include="CommandLineParser" Version="2.9.1" />
     <PackageReference Include="Google.Protobuf" Version="3.25.2" />
     <PackageReference Include="Grpc.Net.Client" Version="2.60.0" />
+    <PackageReference Include="Grpc.Net.ClientFactory" Version="2.49.0" />
     <PackageReference Include="Grpc.Tools" Version="2.61.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -22,8 +19,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="Protos\elastic.proto" GrpcServices="Client" />
-    <Protobuf Include="Protos\logparse.proto" GrpcServices="Client" />
+    <Folder Include="Protos\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="..\..\..\ElasticWriterService\ElasticWriterService\ElasticWriterService\Protos\elastic.proto" GrpcServices="Client">
+      <Link>Protos\elastic.proto</Link>
+    </Protobuf>
+    <Protobuf Include="..\..\..\LogParserService\LogParserService\LogParserService\Protos\logparse.proto" GrpcServices="Client">
+      <Link>Protos\logparse.proto</Link>
+    </Protobuf>
   </ItemGroup>
 
 </Project>
