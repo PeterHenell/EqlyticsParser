@@ -8,7 +8,7 @@ namespace EqParseModels.Models
     {
        
         public ParseMatchTypes ParseMatchType { get; private set; }
-        public int ActionSequence { get; set; }
+        public long ActionSequence { get; set; }
 
         public PlayerAction(ParseMatchTypes parseMatchType)
         {
