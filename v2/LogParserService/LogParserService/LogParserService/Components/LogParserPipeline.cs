@@ -47,15 +47,19 @@ namespace LogParserService.Components
         /// </summary>
         /// <param name="lines"></param>
         /// <returns></returns>
-        public List<PlayerAction> ProcessMany(IEnumerable<string> lines)
+        public List<PlayerAction> ProcessMany(List<string> lines)
         {
             var list = new List<PlayerAction>();
             Parallel.ForEach(lines, l =>
             {
                 var pa = ProcessLine(l);
-                if (pa.ParseMatchType != ParseMatchTypes.ParseFailed)
+                if (pa != null && pa.ParseMatchType != ParseMatchTypes.ParseFailed)
                 {
                     list.Add(pa);
+                }
+                else
+                {
+                    Console.WriteLine($"failed to parse {l}");
                 }
             });
             return list;

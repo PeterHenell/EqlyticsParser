@@ -9,7 +9,7 @@ namespace LogParserService.Components.Transformers
         static long i = 0;
         public static Func<PlayerAction, PlayerAction> Assign = (pa) =>
         {
-            pa.ActionSequence = Interlocked.Increment(ref i);
+            pa.ActionSequence = DateTime.UtcNow.Ticks; //Interlocked.Increment(ref i);
             return pa;
         };
     }

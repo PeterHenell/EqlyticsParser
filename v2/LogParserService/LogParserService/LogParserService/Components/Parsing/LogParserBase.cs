@@ -14,13 +14,14 @@ namespace LogParserService.Components.Parsing
         public abstract bool CanParse(string input);
         public abstract PlayerAction Parse(string input);
 
-        public PlayerAction TryParse(string input)
-        {
-            if (CanParse(input))
-                return Parse(input);
-            else
-                return PlayerAction.FailedParse(input);
-        }
+        //public PlayerAction TryParse(string input)
+        //{
+        //    if (CanParse(input))
+        //        return Parse(input);
+        //    else
+        //        return PlayerAction.FailedParse(input);
+        //}
+
         protected DateTime ParseDate(Match match)
         {
             DateTime parsedDate;

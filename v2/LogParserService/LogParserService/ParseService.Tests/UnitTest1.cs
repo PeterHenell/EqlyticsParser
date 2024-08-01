@@ -208,7 +208,7 @@ namespace ParseService.Tests
         [InlineData("[Tue May 17 19:39:23 2022] Boibaz`s warder bashes a Deep Orc guard for 22 points of damage.", "Boibaz`s warder", "a Deep Orc guard", "bashes", 22, "damage", null)]
         [InlineData("[Tue May 17 19:39:22 2022] Stormfur`s pet crushes a Deep Orc guard for 99 points of damage. (Flurry)", "Stormfur`s pet", "a Deep Orc guard", "crushes", 99, "damage", "(Flurry)")]
         [InlineData("[Tue May 17 19:39:20 2022] Boibaz`s warder hit a Deep Orc guard for 200 points of chromatic damage by Wild Spirit Strike.", "Boibaz`s warder", "a Deep Orc guard", "hit", 200, "chromatic damage", null)]
-        
+        [InlineData("[Mon Feb 12 21:54:27 2024] Truffles hits Combat Dummy Dena for 399 points of damage.", "Truffles", "Combat Dummy Dena", "hits", 399, "damage", null)]
         public void Hits(string input, string actingActor, string target, string action, int amount, string type, string extra)
         {
             PlayerAction pa = ActionParser.Parse(input);

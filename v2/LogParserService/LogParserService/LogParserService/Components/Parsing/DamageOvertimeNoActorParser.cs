@@ -18,15 +18,6 @@ namespace LogParserService.Components.Parsing
 
         public override PlayerAction Parse(string input)
         {
-            //var pa = new PlayerAction(ParseMatchTypes.DamageOverTime);
-            //var match = damageOverTimeRegexNoActor.Match(input);
-
-            //pa.EventOccuredAt = ParseDate(match);
-            //pa.TargetActor = match.Groups["target"].Captures[0].Value;
-            //pa.Amount = int.Parse(match.Groups["amount"].Captures[0].Value);
-            //pa.Type = match.Groups["type"].Captures[0].Value;
-            //pa.Skill = match.Groups["skill"].Captures[0].Value;
-
             var match = damageOverTimeRegexNoActor.Match(input);
             var pa = Match(match, ParseMatchTypes.DamageOverTime);
 

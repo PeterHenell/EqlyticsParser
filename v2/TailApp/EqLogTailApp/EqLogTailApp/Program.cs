@@ -96,11 +96,10 @@ namespace App
 
                     Task.Run(async () =>
                     {
-                        //EqLogStreamSource reader = new EqLogStreamSource(opts.LogFileDirectory, opts.LogFileName);
-                                
                         try
                         {
                             TextReaderSource reader = new TextReaderSource(File.OpenText(Path.Combine(opts.LogFileDirectory, opts.LogFileName)));
+                            //EqLogStreamSource reader = new EqLogStreamSource(opts.LogFileDirectory, opts.LogFileName);
                             foreach (var line in reader.Read(false))
                             {
                                 await streamingCall.RequestStream.WriteAsync(new ParseRequest { Logline = line });

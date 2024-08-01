@@ -20,13 +20,13 @@ namespace App.Pipelines.Consumers
 
             client = new ElasticsearchClient(settings);
 
-            client.Indices.DeleteAsync(IndexName).Wait();
+           // client.Indices.DeleteAsync(IndexName).Wait();
 
             client.Indices.Create<ElasticPlayerActionDTO>(i =>
                 i.Mappings(
                     m => m.Properties(p => p
                     .Keyword(s => s.ParseMatchType)
-                    .UnsignedLongNumber(s => s.Amount)
+                    //.UnsignedLongNumber(s => s.Amount)
                     .Keyword(s => s.ActingActor)
                     .Keyword(s => s.TargetActor)
                     .Keyword(s => s.Skill)
@@ -35,9 +35,9 @@ namespace App.Pipelines.Consumers
                     .Keyword(s => s.Type)
                     .Keyword(s => s.What)
                     .Keyword(s => s.CombatId)
-                    .UnsignedLongNumber(s => s.ActionSequence) 
-                    .Boolean(s => s.ActingActorIsPlayer)
-                    .Boolean(s => s.TargetActorIsPlayer)
+                    //.UnsignedLongNumber(s => s.ActionSequence) 
+                    //.Boolean(s => s.ActingActorIsPlayer)
+                    //.Boolean(s => s.TargetActorIsPlayer)
                     .Date(s => s.EventOccuredAt)
             )));
         }

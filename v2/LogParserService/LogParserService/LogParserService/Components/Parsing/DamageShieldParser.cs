@@ -28,41 +28,16 @@ namespace LogParserService.Components.Parsing
 
         public override PlayerAction Parse(string input)
         {
-            //var pa = new PlayerAction(ParseMatchTypes.DamageShield);
             if (damageShieldDamage.IsMatch(input))
             {
                 var match = damageShieldDamage.Match(input);
                 var pa = Match(match, ParseMatchTypes.DamageShield);
-
-                //var match = damageShieldDamage.Match(input);
-
-                //pa.EventOccuredAt = ParseDate(match);
-                //pa.ActingActor = match.Groups["actor"].Captures[0].Value;
-                //pa.TargetActor = match.Groups["target"].Captures[0].Value;
                 pa.Type = "non-melee damage";
                 pa.Action = "Damage Shield";
-                //pa.Skill = match.Groups["skill"].Captures[0].Value;
-                //int amount;
-                //if (
-                //    int
-                //        .TryParse(match.Groups["amount"].Captures[0].Value,
-                //        out amount)
-                //) pa.Amount = amount;
                 return pa;
             }
             else
             {
-                //    var match = damageShieldDamageNoActor.Match(input);
-                //    pa.EventOccuredAt = ParseDate(match);
-                //    pa.TargetActor = match.Groups["target"].Captures[0].Value;
-                //    pa.Skill = match.Groups["skill"].Captures[0].Value;
-                //    int amount;
-                //    if (
-                //        int
-                //            .TryParse(match.Groups["amount"].Captures[0].Value,
-                //            out amount)
-                //    ) pa.Amount = amount;
-
                 var match = damageShieldDamageNoActor.Match(input);
                 var pa = Match(match, ParseMatchTypes.DamageShield);
                 pa.ActingActor = "unknown";

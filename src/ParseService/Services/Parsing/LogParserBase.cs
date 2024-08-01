@@ -14,13 +14,13 @@ namespace Services.Parsing
         public abstract bool CanParse(string input);
         public abstract PlayerAction Parse(string input);
 
-        public PlayerAction TryParse(string input)
-        {
-            if (CanParse(input))
-                return Parse(input);
-            else
-                return null;
-        }
+        //public PlayerAction TryParse(string input)
+        //{
+        //    if (CanParse(input))
+        //        return Parse(input);
+        //    else
+        //        return null;
+        //}
         protected DateTime ParseDate(Match match)
         {
             DateTime parsedDate;

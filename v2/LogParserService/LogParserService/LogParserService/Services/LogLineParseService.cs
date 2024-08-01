@@ -39,7 +39,8 @@ namespace LogParserService.Services
                 {
                     foreach (var action in pipeline.ProcessMany(lines))
                     {
-                        await responseStream.WriteAsync(FromPlayerAction(action));
+                        if (action != null)
+                            await responseStream.WriteAsync(FromPlayerAction(action));
                     }
 
                     lines = new List<string>();
@@ -47,7 +48,11 @@ namespace LogParserService.Services
                 }
             }
             foreach (var action in pipeline.ProcessMany(lines))
-                await responseStream.WriteAsync(FromPlayerAction(action));
+            {
+                if (action != null)
+                    await responseStream.WriteAsync(FromPlayerAction(action));
+            }
+
         }
 
         private ParseReply FromPlayerAction(PlayerAction action)

@@ -19,12 +19,6 @@ namespace LogParserService.Components.Parsing
 
         public override PlayerAction Parse(string input)
         {
-            //var pa = new PlayerAction(ParseMatchTypes.AffectedBySpell);
-            //var match = damageRegex.Match(input);
-
-            //pa.EventOccuredAt = ParseDate(match);
-            //pa.ActingActor = match.Groups["actor"].Captures[0].Value;
-            //pa.Skill = match.Groups["skill"].Captures[0].Value;
             var match = damageRegex.Match(input);
             var pa = Match(match, ParseMatchTypes.AffectedBySpell);
 
