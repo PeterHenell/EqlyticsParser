@@ -9,8 +9,6 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ParseService", "ParseServic
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ParseService.Tests", "ParseService.Tests\ParseService.Tests.csproj", "{D2D4AB7D-D690-4C10-9CDF-80310F3378E0}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EQLogParseAPI", "EQLogParseAPI\EQLogParseAPI.csproj", "{55313F3A-45E5-4EC8-BF02-635EEFD92EF7}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU

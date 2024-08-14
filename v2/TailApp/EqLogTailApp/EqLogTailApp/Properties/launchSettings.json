@@ -1,8 +1,0 @@
-{
-  "profiles": {
-    "EqLogTailApp": {
-      "commandName": "Project",
-      "commandLineArgs": "-p Anamorf -s Aradune -r C:\\Games\\EverQuest tail"
-    }
-  }
-}

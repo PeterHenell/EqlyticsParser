@@ -29,6 +29,7 @@ namespace Services.Parsing
                         ,  new InteruptedParser()
                         ,  new CuredParser()
                         ,  new ActivateDiscParser()
+                        ,  new AffectedBySpellParser()
                         ,  new RaidParser()
                 };
 
