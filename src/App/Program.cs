@@ -13,26 +13,19 @@ namespace App
         [Option('p', "player-name", Required = true, HelpText = "Name of player who was taking the log")]
         public string PlayerName { get; set; }
 
-        [Option('s', "server-name",Default = "Aradune", Required = true, HelpText = "Name of server where log was gathered from")]
+        [Option('s', "server-name", Default = "Aradune", Required = true, HelpText = "Name of server where log was gathered from")]
         public string ServerName { get; set; }
 
         [Option('r', "root-directory", Default = ".", Required = false, HelpText = "The root directory of Everquest")]
         public string RootDirectory { get; set; }
 
-        [Option('o', "output-directory", Default = ".", Required = false, HelpText = "The directory where parsed output will be written")]
-        public string OutputDirectory { get; set; }
-
-        [Option('t', "type", Default = "json", Required = true, HelpText = "Type of output, json or csv")]
-        public string TypeOfOutput { get; set; }
-
-        [Option('c', "combat-timeout-seconds", Required = true, Default = 10, HelpText = "Number of seconds before reappearing target should be considered new combat")]
+        [Option('c', "combat-timeout-seconds", Required = false, Default = 10, HelpText = "Number of seconds before reappearing target should be considered new combat")]
         public int CombatTimeoutSeconds { get; set; }
 
         [Option('b', "batch-size", Required = false, Default = 20, HelpText = "Size of batch which will be read and processed as a batch, prefer smaller number for streaming consumers, larger number for batched consumers")]
         public int BatchSize { get; set; }
 
-        [Option('m', "consumer", Required = false, Default = Consumers.ConsoleOutputConsumer, HelpText = "The Consumer which will be used to consumed parsed data. (ie the target)")]
-        public Consumers Consumer { get; set; }
+        
         public string LogFilePath
         {
             get
@@ -48,20 +41,7 @@ namespace App
                     $"eqlog_{PlayerName}_{ServerName}.txt";
             }
         }
-        public string OutputFileExtension
-        {
-            get
-            {
-                return TypeOfOutput == "json" ? "json" : "csv";
-            }
-        }
-        public string OutputFilePath
-        {
-            get
-            {
-                return Path.Combine(OutputDirectory, $"EqEvents-{DateTime.Now.ToFileTimeUtc()}.{OutputFileExtension}");
-            }
-        }
+       
         public string LogFileDirectory
         {
             get
@@ -129,29 +109,9 @@ namespace App
         /// <returns></returns>
         private static IPlayerActionConsumer GetConsumer(BaseOptions opts)
         {
-            switch (opts.Consumer)
-            {
-                case Consumers.ElasticsearchConsumer:
-                    return new ElasticsearchConsumer();
-
-                case Consumers.FileAppendConsumer:
-                    return new FileAppendConsumer(opts.OutputFilePath);
-
-                case Consumers.ObjectStorageConsumer:
-                    return new ObjectStorageConsumer();
-                case Consumers.ConsoleOutputConsumer:
-                default:
-                    return new StdOutConsumer();
-            }
+            return new StdOutConsumer();
         }
 
 
-    }
-    public enum Consumers
-    {
-        ElasticsearchConsumer,
-        FileAppendConsumer,
-        ObjectStorageConsumer,
-        ConsoleOutputConsumer
     }
 }
