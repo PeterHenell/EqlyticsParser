@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace App.Pipelines.Producers
 {
@@ -19,13 +20,15 @@ namespace App.Pipelines.Producers
 
         public async IAsyncEnumerable<string> Read(bool ignore = false)
         {
+            await Task.Yield();
+        
             using (var wh = new AutoResetEvent(false))
             {
                 var fsw = new FileSystemWatcher(logDirectory, logFileName);
                 // loop will pause until watcher triggers "that the file have been modified"
                 fsw.Changed += (s, e) => wh.Set();
                 fsw.EnableRaisingEvents = true;
-
+        
                 using (var fs = new FileStream(Path.Combine(logDirectory, logFileName), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 using (var bfs = new BufferedStream(fs))
                 using (var sr = new StreamReader(bfs))

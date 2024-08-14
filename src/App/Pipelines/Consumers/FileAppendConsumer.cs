@@ -14,15 +14,15 @@ namespace App.Pipelines.Consumers
             this.outputFilePath = outputFilePath;
         }
 
-        private object _outputLock = new object();
-        private string outputFilePath;
+        private object _outputLock = new();
+        private readonly string outputFilePath;
 
         public void ConsumeBatch(IEnumerable<PlayerAction> lines)
         {
             lock (_outputLock)
             {
                 using (Stream stream = new FileStream(outputFilePath, FileMode.OpenOrCreate))
-                using (StreamWriter writer = new StreamWriter(stream))
+                using (StreamWriter writer = new(stream))
                 {
                     stream.Seek(0, SeekOrigin.End);
                     foreach (var line in lines)

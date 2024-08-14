@@ -15,6 +15,13 @@
 	//			"protocol": "https"
 	//		}
 	// }
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-dotnettools.csdevkit"
+			]
+		}
+	},
 	"mounts": [
     	"source=${localEnv:HOME}/.ssh/id_rsa,target=/root/.ssh/id_rsa,type=bind,consistency=cached"
   	],

@@ -137,9 +137,6 @@ namespace App
                 case Consumers.FileAppendConsumer:
                     return new FileAppendConsumer(opts.OutputFilePath);
 
-                case Consumers.BigQueryInsertConsumer:
-                    return new BigQueryInsertConsumer();
-
                 case Consumers.ObjectStorageConsumer:
                     return new ObjectStorageConsumer();
                 case Consumers.ConsoleOutputConsumer:
@@ -154,7 +151,6 @@ namespace App
     {
         ElasticsearchConsumer,
         FileAppendConsumer,
-        BigQueryInsertConsumer,
         ObjectStorageConsumer,
         ConsoleOutputConsumer
     }

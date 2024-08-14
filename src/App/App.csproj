@@ -8,11 +8,10 @@
 
   <ItemGroup>
     <PackageReference Include="CommandLineParser" Version="2.9.1" />
+    <PackageReference Include="DuckDB.NET.Data.Full" Version="1.0.2" />
     <PackageReference Include="Elastic.Clients.Elasticsearch" Version="8.0.8" />
-    <PackageReference Include="Google.Apis.Storage.v1" Version="1.57.0.2742" />
-    <PackageReference Include="Google.Cloud.BigQuery.V2" Version="3.0.0" />
-    <PackageReference Include="Google.Cloud.PubSub.V1" Version="3.0.0" />
-    <PackageReference Include="Google.Cloud.Storage.V1" Version="4.1.0" />
+    <PackageReference Include="Google.Cloud.Storage.V1" Version="4.10.0" />
+    
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 
