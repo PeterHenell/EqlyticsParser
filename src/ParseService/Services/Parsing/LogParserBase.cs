@@ -22,9 +22,11 @@ namespace Services.Parsing
                 DateTimeStyles.None, out parsedDate))
             {
                 // storing data in UTC
-                var dateTimeUnspec = DateTime.SpecifyKind(parsedDate, DateTimeKind.Unspecified);
-                var utcDateTime = TimeZoneInfo.ConvertTimeToUtc(dateTimeUnspec, TimeZoneInfo.Local);
-                return utcDateTime;
+                //var dateTimeUnspec = DateTime.SpecifyKind(parsedDate, DateTimeKind.Unspecified);
+                //var utcDateTime = TimeZoneInfo.ConvertTimeToUtc(dateTimeUnspec, TimeZoneInfo.Local);
+                //return utcDateTime;
+                
+                return parsedDate;
             }
             else
                 throw new Exception("Could not parse " + match.Groups[1].Captures[0].Value);

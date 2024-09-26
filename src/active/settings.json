@@ -1,0 +1,6 @@
+{
+  "logfile_path": "C:\\Games\\EverQuest\\Logs\\eqlog_Anamorf_teek.txt",
+  "batch_size": 10,
+  "seconds_between_combats": 15,
+  "output_folder": "output"
+}

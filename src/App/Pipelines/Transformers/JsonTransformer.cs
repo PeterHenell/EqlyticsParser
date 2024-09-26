@@ -13,6 +13,7 @@ namespace App.Pipelines.Transformers
         {
             settings = new JsonSerializerSettings();
             settings.Converters.Add(new Newtonsoft.Json.Converters.StringEnumConverter());
+            settings.DateTimeZoneHandling = DateTimeZoneHandling.Local;
             settings.NullValueHandling = NullValueHandling.Ignore;
         }
 

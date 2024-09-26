@@ -11,17 +11,20 @@ namespace App.Pipelines.Consumers
     {
         public FileAppendConsumer(string outputFolder)
         {
-            this.outputFilePath = Path.Combine(outputFolder, "ParsedLogEvents-" + DateTime.Now.ToString("yyyy-dd-MM--HH-mm-ss") +".json");
             Directory.CreateDirectory(outputFolder);
+            Console.WriteLine($"outputing to {outputFolder}");
+            this._outputFolder = outputFolder;
         }
 
         private readonly object _outputLock = new();
-        private readonly string outputFilePath;
+
+        private readonly string _outputFolder;
 
         public void ConsumeBatch(IEnumerable<PlayerAction> lines)
         {
             lock (_outputLock)
             {
+                string outputFilePath = Path.Combine(_outputFolder, "ParsedLogEvents-" + DateTime.Now.ToString("yyyy-dd-MM--HH-mm-ss") + ".json");
                 using (Stream stream = new FileStream(outputFilePath, FileMode.OpenOrCreate))
                 using (StreamWriter writer = new(stream))
                 {
