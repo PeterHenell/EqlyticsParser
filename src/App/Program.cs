@@ -31,12 +31,9 @@ namespace App
             string server = components[2];
             string playername = components[1];
 
-
-            // C:\Games\EverQuest\Logs\eqlog_Anamorf_teek.txt
-
             var roosterService = RoosterService.FromFile("Rampage World Tour_aradune-20230331-181949.txt");
             var source = new EqLogStreamSource(logfolder, logfileName);
-            var consumer = new StdOutConsumer();
+            var consumer = new FileAppendConsumer(manager.Config.output_folder);
             Pipelines.PlayerActionPipeline.RunAsPlayerConsumer(playername, source, consumer, manager.Config.batch_size, roosterService);
         } 
     }

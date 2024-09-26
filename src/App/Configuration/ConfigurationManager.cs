@@ -34,7 +34,7 @@ namespace App.Configuration
                 return state;
             }
             
-            return new Config { batch_size = 1000, logfile_path = "", seconds_between_combats = 15 };
+            return new Config { batch_size = 1000, logfile_path = "", seconds_between_combats = 15, output_folder = "output" };
         }
         public void SaveState()
         {
@@ -47,5 +47,7 @@ namespace App.Configuration
         public string logfile_path { get; set; }
         public int batch_size { get; set; }
         public int seconds_between_combats { get; set; }
+
+        public string output_folder { get; set; }
     }
 }

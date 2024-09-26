@@ -1,0 +1,41 @@
+﻿using App.Pipelines.Transformers;
+using ParseService.Model;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+
+namespace App.Pipelines.Consumers
+{
+    public class FileAppendConsumer : IPlayerActionConsumer
+    {
+        public FileAppendConsumer(string outputFolder)
+        {
+            this.outputFilePath = Path.Combine(outputFolder, "ParsedLogEvents-" + DateTime.Now.ToString("yyyy-dd-MM--HH-mm-ss") +".json");
+            Directory.CreateDirectory(outputFolder);
+        }
+
+        private readonly object _outputLock = new();
+        private readonly string outputFilePath;
+
+        public void ConsumeBatch(IEnumerable<PlayerAction> lines)
+        {
+            lock (_outputLock)
+            {
+                using (Stream stream = new FileStream(outputFilePath, FileMode.OpenOrCreate))
+                using (StreamWriter writer = new(stream))
+                {
+                    stream.Seek(0, SeekOrigin.End);
+                    foreach (var line in lines)
+                    {
+                        if (line != null)
+                        {
+                            writer.WriteLine(JsonTransformer.Transform(line));
+                        }
+
+                    }
+                }
+            }
+        }
+    }
+}
