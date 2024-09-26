@@ -1,12 +1,10 @@
-﻿using App.CommandLineModels;
+﻿using App.Configuration;
 using App.Pipelines.Consumers;
 using App.Pipelines.Producers;
 using ParseService.Services.RaidServices;
 using Sharprompt;
-using System;
+using Sharprompt.Fluent;
 using System.IO;
-using System.Threading.Tasks;
-
 
 namespace App
 {
@@ -14,44 +12,34 @@ namespace App
     {
         static void Main(string[] args)
         {
-            var result = Prompt.Bind<CommandLineModel>();
+            var manager =  ConfigurationManager.FromFilePath("settings.json");
+
+            string logFilePath = Prompt.Input<string>(o => o.WithMessage("Enter path to eq log file")
+                                                            .WithDefaultValue(manager.Config.logfile_path));
+            manager.Config.logfile_path = logFilePath;
+            manager.SaveState();
+
+            var logfolder = Path.GetDirectoryName(logFilePath);
+            var logfileName = Path.GetFileName(logFilePath);
+            string[] components = logfileName.Replace(".txt", "").Split("_");
+
+            if (components.Length != 3)
+            {
+                throw new System.ArgumentException("Log file name must be standard pattern of eqlog_CharacterName_server.txt", logfileName);
+            }
+
+            string server = components[2];
+            string playername = components[1];
+
+
+            // C:\Games\EverQuest\Logs\eqlog_Anamorf_teek.txt
+
             var roosterService = RoosterService.FromFile("Rampage World Tour_aradune-20230331-181949.txt");
-            var source = new EqLogStreamSource(result.EqRootDirectory, result.LogFileName);
+            var source = new EqLogStreamSource(logfolder, logfileName);
             var consumer = new StdOutConsumer();
-            Pipelines.PlayerActionPipeline.RunAsPlayerConsumer(result.PlayerName, source, consumer, result.BatchSize, roosterService);
-        }
-        // return await CommandLine
-        //     .Parser
-        //     .Default
-        //     .ParseArguments<TailOptions, FullOptions, StdInOptions>(args)
-        //     .MapResult<TailOptions, FullOptions, StdInOptions, Task<int>>(
-        //     async (TailOptions opts) =>
-        //     {
-        //         var source = new EqLogStreamSource(opts.LogFileDirectory, opts.LogFileName);
-        //         var consumer = GetConsumer(opts);
-        //         await new Pipelines.PlayerActionPipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, opts.BatchSize, roosterService);
-        //         return 0;
-        //     },
-        //     async (FullOptions opts) =>
-        //     {
-        //         var source = new EqLogSource(opts.LogFilePath);
-        //         var consumer = GetConsumer(opts);
-        //         await new Pipelines.PlayerActionPipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, opts.BatchSize, roosterService);
-
-        //         return 0;
-        //     },
-        //     async (StdInOptions opts) =>
-        //     {
-        //         var source = new StdinProducer();
-        //         var consumer = GetConsumer(opts);
-        //         await new Pipelines.PlayerActionPipeline().RunAsPlayerConsumerAsync(opts.PlayerName, source, consumer, opts.BatchSize, roosterService);
-
-        //         return 0;
-        //     },
-        //     async err => 1);
+            Pipelines.PlayerActionPipeline.RunAsPlayerConsumer(playername, source, consumer, manager.Config.batch_size, roosterService);
+        } 
     }
-
-    
 }
 
 

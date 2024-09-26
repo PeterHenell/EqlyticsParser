@@ -21,6 +21,7 @@ namespace App.Pipelines.Consumers
 
                 Console.Out.Write(content);
                 Console.Out.Write("\n");
+                Console.WriteLine(content);
             }
         }
     }

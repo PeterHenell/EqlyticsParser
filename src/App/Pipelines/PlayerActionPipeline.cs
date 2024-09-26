@@ -65,7 +65,7 @@ namespace App.Pipelines
 
             readLines.Post(true);
 
-            readLines.Complete();
+            //readLines.Complete();
 
             playerActionConsumer.Completion.Wait();
         }

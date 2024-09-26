@@ -33,7 +33,7 @@ namespace ParseService.Services.RaidServices
             {
                 var player = Player.Parse(line);
                 rooster.Add(player);
-                Console.WriteLine(player.Name);
+                //Console.WriteLine(player.Name);
             }
             return new RoosterService(rooster);
         }
