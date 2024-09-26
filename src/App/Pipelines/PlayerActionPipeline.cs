@@ -17,7 +17,7 @@ namespace App.Pipelines
 {
     public class PlayerActionPipeline
     {
-        public async Task RunAsPlayerConsumerAsync(string playerName, ILogSource source, IPlayerActionConsumer consumer, int batchSize, RoosterService roosterService)
+        public static void RunAsPlayerConsumer(string playerName, ILogSource source, IPlayerActionConsumer consumer, int batchSize, RoosterService roosterService)
         {
             var actorFixer = new FixActors(playerName);
             var afkmeasurer = new AFKMeasure();
@@ -63,11 +63,11 @@ namespace App.Pipelines
             
             batchActions.LinkTo(playerActionConsumer, linkOptions);
 
-            await readLines.SendAsync(true);
+            readLines.Post(true);
 
             readLines.Complete();
 
-            await playerActionConsumer.Completion;
+            playerActionConsumer.Completion.Wait();
         }
     }
 }
