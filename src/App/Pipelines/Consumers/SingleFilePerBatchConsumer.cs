@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading;
 
 namespace App.Pipelines.Consumers
 {
@@ -16,15 +17,19 @@ namespace App.Pipelines.Consumers
             this._outputFolder = outputFolder;
         }
 
+
+
         private readonly object _outputLock = new();
 
         private readonly string _outputFolder;
+        private static int i = 0;
 
         public void ConsumeBatch(IEnumerable<PlayerAction> lines)
         {
             lock (_outputLock)
             {
-                string outputFilePath = Path.Combine(_outputFolder, "ParsedLogEvents-" + DateTime.Now.ToString("yyyy-dd-MM--HH-mm-ss") + ".json");
+                var filenumber = Interlocked.Increment(ref i);
+                string outputFilePath = Path.Combine(_outputFolder, $"ParsedLogEvents-{filenumber}-" + DateTime.Now.ToString("yyyy-dd-MM--HH-mm-ss") + ".json");
                 using (Stream stream = new FileStream(outputFilePath, FileMode.CreateNew))
                 using (StreamWriter writer = new(stream))
                 {
