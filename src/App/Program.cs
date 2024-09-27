@@ -33,7 +33,7 @@ namespace App
 
             var roosterService = RoosterService.FromFile("Rampage World Tour_aradune-20230331-181949.txt");
             var source = new EqLogStreamSource(logfolder, logfileName);
-            var consumer = new FileAppendConsumer(manager.Config.output_folder);
+            var consumer = new SingleFilePerBatchConsumer(manager.Config.output_folder);
             Pipelines.PlayerActionPipeline.RunAsPlayerConsumer(playername, source, consumer, manager.Config.batch_size, roosterService);
         } 
     }

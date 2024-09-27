@@ -7,9 +7,9 @@ using System.Text;
 
 namespace App.Pipelines.Consumers
 {
-    public class FileAppendConsumer : IPlayerActionConsumer
+    public class SingleFilePerBatchConsumer : IPlayerActionConsumer
     {
-        public FileAppendConsumer(string outputFolder)
+        public SingleFilePerBatchConsumer(string outputFolder)
         {
             Directory.CreateDirectory(outputFolder);
             Console.WriteLine($"outputing to {outputFolder}");
@@ -25,10 +25,10 @@ namespace App.Pipelines.Consumers
             lock (_outputLock)
             {
                 string outputFilePath = Path.Combine(_outputFolder, "ParsedLogEvents-" + DateTime.Now.ToString("yyyy-dd-MM--HH-mm-ss") + ".json");
-                using (Stream stream = new FileStream(outputFilePath, FileMode.OpenOrCreate))
+                using (Stream stream = new FileStream(outputFilePath, FileMode.CreateNew))
                 using (StreamWriter writer = new(stream))
                 {
-                    stream.Seek(0, SeekOrigin.End);
+                    //stream.Seek(0, SeekOrigin.End);
                     foreach (var line in lines)
                     {
                         if (line != null)
