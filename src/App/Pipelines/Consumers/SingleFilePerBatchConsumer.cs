@@ -17,10 +17,7 @@ namespace App.Pipelines.Consumers
             this._outputFolder = outputFolder;
         }
 
-
-
         private readonly object _outputLock = new();
-
         private readonly string _outputFolder;
         private static int i = 0;
 
@@ -33,7 +30,6 @@ namespace App.Pipelines.Consumers
                 using (Stream stream = new FileStream(outputFilePath, FileMode.CreateNew))
                 using (StreamWriter writer = new(stream))
                 {
-                    //stream.Seek(0, SeekOrigin.End);
                     foreach (var line in lines)
                     {
                         if (line != null)
