@@ -1,0 +1,441 @@
+Aammer	85	Cleric	Raider		03/31/23	Guild Hall			on	off	1500	12/10/22		
+Actionking	85	Ranger	Raider		03/31/23				off	off	0			
+Adam	69	Magician	Member		01/18/23				off	off	0			
+Adonhiram	70	Magician	Member		03/18/23				on	off	7150	04/07/22		
+Aeryka	85	Shaman	Alt	A	03/26/23		Alt - Sinnistor		off	off	33634	03/08/23	Alt - Sinnistor	
+Aesilaria	80	Magician	Alt	A	03/18/23		Alt - Sinnistor		off	off	0		Alt - Sinnistor	
+Aeth	73	Wizard	Alt	A	12/18/22		Alt - Aethe		on	off	0		Alt - Aethe	
+Aethe	85	Enchanter	Leadership		03/31/23				off	off	0			
+Agurak	85	Berserker	Alt	A	03/30/23		Alt - Balzar		on	off	12017	02/11/22	Alt - Balzar	
+Alcor	80	Magician	Alt	A	12/26/22		Alt - Casilda		off	off	2567	11/27/22	Alt - Casilda	
+Alexandros	70	Shadow Knight	Member		05/22/22				on	off	1910	03/01/22		
+Alexsine	85	Cleric	Raider		03/31/23	Korascian Warrens			on	off	261298	03/31/23		
+Algore	76	Druid	Alt	A	02/04/23		Alt - Clintonious		on	off	0		Alt - Clintonious	
+Altyria	80	Ranger	Member		01/18/23				off	off	197427	10/15/22		
+Alyssa	85	Magician	Alt	A	03/30/23		Alt - Gerran		off	off	0		Alt - Gerran	
+Alystranne	75	Monk	Member		03/19/23				off	off	0			
+Ambow	85	Ranger	Alt	A	03/31/23	Guild Hall	Alt - Aammer		off	off	0		Alt - Aammer	
+Anamorf	85	Monk	Alt	A	03/30/23		Alt - Mycell		on	off	104177	03/11/23	Alt - Mycell	
+Ardenya	85	Enchanter	Raider		03/31/23	City of Dranik			on	off	0			
+Ariahna	78	Cleric	Alt	A	03/03/23		Alt - Sinnistor		off	off	0		Alt - Sinnistor	
+Arkhenthus	85	Cleric	Officer		03/31/23		Officer - DKP		off	off	3067	03/30/23	Officer - DKP	
+Atle	85	Rogue	Alt	A	03/31/23	The Plane of Knowledge	Alt - Catle		off	off	0		Alt - Catle	
+Atleto	52	Cleric	Alt	A	01/04/23		Alt - Catle		off	off	0		Alt - Catle	
+Avrora	85	Monk	Alt	A	03/30/23		Alt - Krasava		off	off	0		Alt - Krasava	
+Axolotls	77	Cleric	Alt	A	03/26/23		Alt - Neeltje		off	off	0		Alt - Neeltje	
+Aynedra	85	Magician	Alt	A	03/31/23		Alt - Ardenya		off	off	0		Alt - Ardenya	
+Ayrmyd	70	Shaman	Member		03/24/23				off	off	0			
+Azhrarn	85	Bard	Alt	A	03/30/23		Alt - Direkein		off	off	1704	03/05/23	Alt - Direkein	
+Babaa	71	Shaman	Alt	A	03/08/23		Alt - Actionking		off	off	0		Alt - Actionking	
+Badlinoax	76	Ranger	Member		03/03/23				off	off	0			
+Ballista	70	Ranger	Member		06/13/22				off	off	0			
+Ballshot	85	Paladin	Raider		03/31/23	Korafax, Home of the Riders			on	off	519433	03/02/23		
+Balzar	85	Shadow Knight	Raider		03/30/23				on	off	44825	03/29/23		
+Bani	75	Enchanter	Member	A	03/30/23		Alt - Widdie		off	off	0		Alt - Widdie	
+Barbriana	65	Shaman	Member		03/11/22				off	off	0			
+Barred	85	Bard	Alt	A	03/31/23		Alt - Bonerol		off	off	0		Alt - Bonerol	
+Bate	85	Monk	Raider		03/31/23				off	off	0			
+Bauma	80	Shaman	Alt	A	03/04/23		Alt - Marci		off	off	0		Alt - Marci	
+Bauski	72	Monk	Alt	A	03/02/23		Alt - Takamura		off	off	0		Alt - Takamura	
+Bavette	73	Wizard	Member		03/02/23				off	off	0			
+Bdog	75	Warrior	Alt	A	12/09/22		Alt - Zzer		off	off	0		Alt - Zzer	
+Beatzhealin	81	Cleric	Alt	A	03/27/23		Alt - Gerran		off	off	0		Alt - Gerran	
+Bellman	71	Bard	Alt	A	03/29/23		Alt - Catle		off	off	0		Alt - Catle	
+Benifax	85	Necromancer	Raider		03/30/23				on	off	0			
+Bigbada	65	Magician	Member		05/05/22				off	off	0			
+Bios	80	Magician	Alt	A	02/26/23		Alt - Kampp		off	off	0		Alt - Kampp	
+Blackballs	70	Enchanter	Alt	A	03/31/23		Alt - Zyrtex		off	off	0		Alt - Zyrtex	
+Bobobi	75	Monk	Alt	A	03/26/23		Alt - Wawa		off	off	0		Alt - Wawa	
+Boibaz	85	Beastlord	Raider		03/31/23				on	off	1035	12/27/22		
+Bonerok	85	Shadow Knight	Alt	A	03/31/23		Alt - Bonerol		off	off	0		Alt - Bonerol	
+Bonerol	85	Shaman	Raider		03/31/23				on	off	33574	10/01/22		
+Bonifax	70	Berserker	Member		01/23/23				on	off	100	02/13/22		
+Boruin	85	Magician	Alt	A	03/30/23		Alt - Benifax		on	off	0		Alt - Benifax	
+Boubaz	65	Enchanter	Member		04/07/22				off	off	0			
+Bowboy	54	Ranger	Alt	A	03/25/23		Alt - Tankzilla		off	off	0		Alt - Tankzilla	
+Brynden	70	Ranger	Member		04/11/22				off	off	0			
+Bugly	85	Bard	Alt	A	03/31/23	Jaggedpine Forest	Alt - Widget		off	off	0		Alt - Widget	
+Bullshot	85	Bard	Alt	A	03/31/23	Korafax, Home of the Riders	Alt - Ballshot		off	off	0		Alt - Ballshot	
+Cairndearg	85	Necromancer	Raider	A	03/31/23	The Plane of Knowledge	Alt - Cairnmor		on	off	0		Alt - Cairnmor	
+Cairnmor	85	Warrior	Raider		03/30/23				on	off	0			
+Carabella	84	Druid	Alt	A	03/31/23		Alt - Chipsa		off	off	0		Alt - Chipsa	
+Casilda	80	Paladin	Member		12/27/22				on	off	16427	12/14/22		
+Catle	85	Berserker	Raider		03/31/23	The Plane of Knowledge			on	off	0			
+Catweasel	70	Berserker	Member		07/26/22				on	off	0			
+Chispa	85	Bard	Raider		03/31/23				off	off	7112	03/13/23		
+Cixx	69	Magician	Alt	A	02/27/23		Alt - Takamura		off	off	0		Alt - Takamura	
+Clerixxen	75	Cleric	Alt	A	01/29/23		Alt - Splixxen		off	off	0		Alt - Splixxen	
+Clintonious	75	Warrior	Member		01/16/23				on	off	0			
+Clovs	75	Warrior	Member		09/19/22				off	off	0			
+Codie	85	Wizard	Officer		03/31/23		Officer - Disputes		on	off	5080	03/23/23	Officer - Disputes	
+Coldeyes	50	Shaman	Alt	A	03/31/23	The Plane of Knowledge	Alt - Catle		off	off	0		Alt - Catle	
+Coneheadmatters	84	Necromancer	Member		03/31/23				off	off	0			
+Coni	70	Enchanter	Member		04/04/22				off	off	0			
+Cpncook	70	Ranger	Member		10/17/22				off	off	0			
+Cranq	85	Berserker	Alt	A	03/26/23		Alt - Sarkus		off	off	0		Alt - Sarkus	
+Crazydane	83	Beastlord	Member		03/31/23	Korascian Warrens	Weaman's friend		off	off	0		Weaman's friend	
+Cuddlemuff	82	Necromancer	Member		03/27/23				off	off	0			
+Curiosity	70	Rogue	Member		06/07/22				off	off	0			
+Daize	82	Magician	Alt	A	03/31/23	Kurn's Tower	Alt - Swann		on	off	6792	03/31/23	Alt - Swann	
+Danco	70	Cleric	Member		10/01/22				off	off	0			
+Danklebiter	70	Magician	Member		07/15/22				off	off	0			
+Dannynine	85	Magician	Raider		03/31/23				on	off	4002731	03/02/23		
+Dariel	85	Wizard	Alt	A	03/31/23		Alt - Wurzl		off	off	0		Alt - Wurzl	
+Daroen	79	Berserker	Alt	A	03/31/23		Alt - Repsoo		off	off	0		Alt - Repsoo	
+Dartaniun	80	Beastlord	Member		01/16/23				off	off	220757	12/20/22		
+Dartiel	62	Cleric	Member		05/02/22				off	off	0			
+Deekaypee	70	Beastlord	Member		07/13/22				off	off	0			
+Delita	70	Warrior	Member		04/09/22				off	off	0			
+Delsaran	70	Cleric	Member		08/21/22				off	off	0			
+Deminisher	85	Berserker	Raider		03/31/23				on	off	622732	03/12/23		
+Desse	85	Shaman	Alt	A	03/31/23	Old Bloodfields	Alt - Xenvo		off	off	0		Alt - Xenvo	
+Dhal	70	Cleric	Member		08/14/22				off	off	0			
+Dionysos	78	Rogue	Alt	A	03/31/23		Alt - Horkins		off	off	0		Alt - Horkins	
+Direkein	85	Warrior	Raid Leader		03/30/23		Assistant - Raid Leader		on	off	2250	02/09/23	Assistant - Raid Leader	
+Divo	73	Bard	Alt	A	02/06/23		Alt - Kampp		off	off	0		Alt - Kampp	
+Docteur	81	Cleric	Alt	A	03/31/23		Alt - Ikarus		off	off	0		Alt - Ikarus	
+Donaar	77	Shaman	Alt	A	03/25/23		Alt - Shioban		off	off	0		Alt - Shioban	
+Dralor	85	Druid	Alt	A	03/31/23		Alt - Lalor		off	off	0		Alt - Lalor	
+Drayadin	65	Paladin	Member		10/21/22				off	off	0			
+Drugov	70	Druid	Member		06/05/22				off	off	0			
+Druisa	85	Druid	Officer		03/31/23		Officer - Recruitment		on	off	0		Officer - Recruitment	
+Dudebroccoli	75	Warrior	Member		11/25/22				on	off	15421	11/14/22		
+Dyngrak	85	Wizard	Alt	A	03/31/23	ANONYMOUS	Alt - Ballshot		off	off	0		Alt - Ballshot	
+Dysire	85	Enchanter	Raider		03/27/23				on	off	23038	03/08/23		
+Dysireheadshot	85	Ranger	Alt	A	03/23/23		Alt - Dysire		off	off	17987	03/13/23	Alt - Dysire	
+Dysireheals	80	Cleric	Alt	A	03/09/23		Alt - Dysire		off	off	0		Alt - Dysire	
+Eaglespirit	75	Ranger	Alt	A	03/18/23		Alt - Neeltje		off	off	0		Alt - Neeltje	
+Easiette	73	Necromancer	Alt	A	01/13/23		Alt - Deminisher		off	off	0		Alt - Deminisher	
+Eldersongs	76	Bard	Member		12/25/22				on	off	0			
+Emalia	76	Ranger	Member		01/17/23				off	off	0			
+Erlaria	77	Shadow Knight	Alt	A	03/26/23		Alt - Gerran		off	off	0		Alt - Gerran	
+Escarcha	75	Shaman	Member		09/17/22				off	off	1321	08/11/22		
+Faberge	65	Enchanter	Member		05/07/22				off	off	0			
+Facetank	70	Warrior	Member		05/25/22				on	off	0			
+Fafnyr	85	Shaman	Member		03/29/23				off	off	0			
+Fakyr	70	Shaman	Member		06/18/22		Raider trial started 19/04		off	off	0		Raider trial started 19/04	
+Fickle	70	Wizard	Member		04/12/22				off	off	0			
+Fidel	85	Shaman	Raider		03/31/23	The Plane of Knowledge			on	off	900	03/05/23		
+Fislibuk	85	Necromancer	Raider		03/30/23				on	off	161236	12/29/22		
+Fivebelly	85	Beastlord	Member		03/30/23				off	off	0			
+Fizzlefizle	85	Enchanter	Alt	A	03/31/23		Alt - Codie		off	off	7809	03/30/23	Alt - Codie	
+Flixeh	72	Warrior	Alt	A	01/29/23		Alt - Flixer		off	off	0		Alt - Flixer	
+Flixer	85	Shadow Knight	Member		03/27/23				on	off	0			
+Flode	79	Bard	Alt	A	03/29/23		Alt - Sveis		off	off	0		Alt - Sveis	
+Fractured	85	Bard	Alt	A	03/31/23	Korascian Warrens	Alt - Alexsine		off	off	3434	03/31/23	Alt - Alexsine	
+Fuse	79	Magician	Alt	A	03/25/23		Alt - Kampp		off	off	0		Alt - Kampp	
+Fybbs	85	Berserker	Raider		03/31/23				on	off	172761	03/27/23		
+Galabad	71	Warrior	Alt	A	03/03/23		Alt - Galwod		off	off	0		Alt - Galwod	
+Galasmall	80	Cleric	Alt	A	03/20/23		Alt - Galwod		on	off	2224	02/25/23	Alt - Galwod	
+Galatakes	81	Rogue	Alt	A	03/13/23		Alt - Galwod		on	off	1461	03/05/23	Alt - Galwod	
+Galima	59	Beastlord	Alt	A	03/08/23		Alt - Rangenut		off	off	0		Alt - Rangenut	
+Galwod	85	Druid	Raider		03/30/23				on	off	6001	03/08/23		
+Gamedor	70	Shadow Knight	Member		11/05/22				off	off	0			
+Gamflok	80	Shaman	Alt	A	01/29/23		Alt - Deminisher		off	off	5160	11/13/22	Alt - Deminisher	
+Gerran	85	Enchanter	Raider		03/30/23				off	off	1450	12/15/22		
+Gingie	75	Rogue	Alt	A	03/15/23		Alt - Sitama		on	off	72203	04/14/22	Alt - Sitama	
+Gnos	85	Bard	Alt	A	03/31/23		Alt - Zzer		off	off	0		Alt - Zzer	
+Goarulskul	82	Necromancer	Raider		03/30/23				off	off	0			
+Goobs	70	Berserker	Member		04/20/22				off	off	0			
+Grenen	80	Necromancer	Alt	A	03/14/23		Alt - Bullshot		off	off	0		Alt - Bullshot	
+Gusta	70	Enchanter	Member		08/18/22				off	off	0			
+Haen	85	Druid	Alt	A	03/31/23		Alt - Zzer		off	off	0		Alt - Zzer	
+Haylis	83	Beastlord	Alt	A	03/27/23		Alt - Janny		off	off	0		Alt - Janny	
+Hematoma	80	Monk	Alt	A	03/18/23		Alt - Maib		off	off	71817	12/28/22	Alt - Maib	
+Hetfield	70	Bard	Member		03/28/22				off	off	0			
+Hexellent	85	Shaman	Raider		03/31/23				on	off	332587	03/31/23		
+Hicks	75	Warrior	Member		03/21/23				on	off	104752	06/30/22		
+Hickss	85	Druid	Member		03/31/23				off	off	0			
+Hiphopanomis	80	Shadow Knight	Alt	A	03/16/23		Alt - Dysire		off	off	0		Alt - Dysire	
+Hitgud	70	Warrior	Member		09/13/22				off	off	0			
+Hodiku	66	Enchanter	Member		11/25/22				off	off	0			
+Holako	83	Shaman	Alt	A	03/31/23		Alt - Taka's Slower		off	off	0		Alt - Taka's Slower	
+Hopping	70	Paladin	Member		05/31/22				on	off	0			
+Horkins	83	Magician	Member		03/31/23				off	off	0			
+Hottshot	85	Ranger	Alt	A	03/30/23		Alt - Tinymonk		off	off	0		Alt - Tinymonk	
+Hvostik	85	Cleric	Alt	A	03/31/23	Nagafen's Lair 27832	Alt - Vred		off	off	0		Alt - Vred	
+Ierno	85	Paladin	Alt	A	03/31/23		Alt - Codie		on	off	10010	03/30/23	Alt - Codie	
+Ikarus	85	Ranger	Raider		03/31/23	Guild Hall			on	off	85170	03/30/23		
+Ilahn	85	Magician	Raider		03/31/23				on	off	107585	03/30/23		
+Imans	70	Magician	Member		03/31/22				off	off	300	03/16/22		
+Impulsive	75	Rogue	Alt	A	03/29/23		Alt - Stormfur		off	off	306	07/06/22	Alt - Stormfur	
+Inessa	75	Rogue	Member		10/03/22				off	off	0			
+Irma	76	Shaman	Alt	A	03/08/23		Alt - Kampvogn		off	off	0		Alt - Kampvogn	
+Isabelsebub	85	Bard	Alt	A	03/31/23		Alt - Wawa		on	off	0		Alt - Wawa	
+Ixolotl	85	Rogue	Raider		03/31/23	Guild Hall			on	off	13534	03/23/23		
+Jaikan	85	Rogue	Alt	A	03/31/23		Alt - Taka's Rigfht hand		off	off	0		Alt - Taka's Rigfht hand	
+Janny	85	Cleric	Raider		03/30/23				on	off	421251	12/09/22		
+Jenni	60	Bard	Member		01/25/23				off	off	0			
+Jhylven	75	Wizard	Member		08/09/22				off	off	0			
+Jodiel	70	Cleric	Member		06/21/22				off	off	0			
+Jone	68	Cleric	Alt	A	02/17/23		Alt - Kastlin		off	off	0		Alt - Kastlin	
+Julliette	85	Monk	Raider		03/31/23	The Steam Factory			on	off	1920	04/13/22		
+Kaiam	85	Rogue	Elite Ninja Strikeforce		03/30/23				on	off	29	02/04/22		
+Kalda	70	Beastlord	Member		03/25/22				off	off	0			
+Kaldaron	67	Enchanter	Member		02/26/22				off	off	0			
+Kamp	70	Warrior	Alt	A	03/27/23		Alt - Kampp		off	off	0		Alt - Kampp	
+Kampp	80	Beastlord	Raider		03/30/23				on	off	0			
+Kampvogn	85	Shadow Knight	Raider		03/31/23				on	off	0			
+Kampx	84	Cleric	Alt	A	03/29/23		Alt - Kampp		off	off	0		Alt - Kampp	
+Kanibal	79	Shaman	Alt	A	03/30/23		Alt - Khaos		off	off	0		Alt - Khaos	
+Karadok	85	Paladin	Raider		03/31/23				off	off	11365	03/24/23		
+Karen	75	Enchanter	Alt	A	01/22/23		Alt - Luis		off	off	4487	09/18/22	Alt - Luis	
+Karette	85	Warrior	Raider		03/31/23				off	off	0			
+Karunga	85	Shaman	Raider		03/31/23	City of Dranik			on	off	170023	03/25/23		
+Kastlin	85	Wizard	Raider		03/24/23				off	off	19877	03/10/23		
+Kekais	65	Shaman	Member		10/25/22				off	off	0			
+Kelador	72	Shaman	Alt	A	03/29/23		Alt - Gerran		off	off	0		Alt - Gerran	
+Kellem	73	Druid	Alt	A	03/12/23		Alt - Kastlin		off	off	0		Alt - Kastlin	
+Kelpso	75	Magician	Member		12/11/22				off	off	12990	11/26/22		
+Kesulos	75	Wizard	Member		02/17/23				off	off	0			
+Kezia	82	Enchanter	Member		03/23/23				on	off	15897	04/06/22		
+Khalshazar	85	Druid	Raider		03/31/23	Dragonscale Hills			on	off	0			
+Khaos	85	Monk	Raider		03/31/23				off	off	0			
+Khorban	61	Wizard	Member		06/03/22				off	off	0			
+Kitley	85	Cleric	Member		03/28/23				off	off	0			
+Klaiam	2	Druid	Alt	A	03/16/23		Alt - Splixxen		off	off	0		Alt - Splixxen	
+Klaim	85	Monk	Raider		03/31/23				on	off	198346	03/27/23		
+Knul	85	Shadow Knight	Alt	A	03/31/23		Alt - Zzer		on	off	0		Alt - Zzer	
+Kolovrat	85	Shaman	Raider		03/31/23	The Field of Bone			on	off	87780	02/14/22		
+Korafax	85	Necromancer	Alt	A	03/31/23		Alt - Arkhenthus		off	off	0		Alt - Arkhenthus	
+Kpoxa	70	Necromancer	Member		06/22/22				off	off	0			
+Krasava	85	Warrior	Raider		03/30/23				on	off	65358	03/04/23		
+Kuripoka	70	Monk	Alt	A	03/27/23		Alt - Kolovrat		off	off	0		Alt - Kolovrat	
+Kurway	65	Monk	Member		08/15/22				off	off	0			
+Lalor	85	Beastlord	Raider		03/31/23				on	off	0			
+Laloram	85	Magician	Alt	A	03/31/23		Alt - Lalor		off	off	0		Alt - Lalor	
+Laloric	77	Cleric	Alt	A	03/26/23		Alt - Lalor		off	off	0		Alt - Lalor	
+Laska	85	Cleric	Alt	A	03/30/23		Alt - Krasava		on	off	2714	03/13/23	Alt - Krasava	
+Lefegil	85	Cleric	Alt	A	03/31/23	ANONYMOUS	Alt - Balllshot		off	off	0		Alt - Balllshot	
+Leggylass	80	Ranger	Alt	A	03/30/23		Alt - Gerran		off	off	0		Alt - Gerran	
+Leica	82	Shaman	Alt	A	03/31/23		Alt - Sveis		off	off	0		Alt - Sveis	
+Liabard	85	Bard	Alt	A	03/31/23		Alt - Ardenya		off	off	0		Alt - Ardenya	
+Liathano	80	Cleric	Alt	A	03/01/23		Alt - Ardenya		off	off	0		Alt - Ardenya	
+Lili	75	Monk	Alt	A	02/27/23		Alt - Dudebroccoli		off	off	0		Alt - Dudebroccoli	
+Lothica	85	Cleric	Raider		03/31/23				off	off	0			
+Lotka	80	Ranger	Alt	A	03/03/23		Alt - Raqal		off	off	0		Alt - Raqal	
+Lthar	75	Ranger	Alt	A	02/16/23		Alt - Zzer		off	off	0		Alt - Zzer	
+Luis	80	Shadow Knight	Member		01/22/23				on	off	77936	01/19/23		
+Lulita	85	Bard	Alt	A	03/30/23		Alt - Deminisher		on	off	26828	02/12/22	Alt - Deminisher	
+Lummox	71	Shaman	Alt	A	01/23/23		Alt - Benifax		off	off	0		Alt - Benifax	
+Luula	81	Druid	Alt	A	03/31/23		Alt - Catle		off	off	0		Alt - Catle	
+Luulu	78	Enchanter	Alt	A	03/20/23		Alt - Catle 		off	off	0		Alt - Catle 	
+Madlez	85	Paladin	Raid Leader		03/29/23		Assistant - Raid Leader		on	off	11543	03/10/23	Assistant - Raid Leader	
+Magsa	77	Magician	Member		03/13/23				on	off	0			
+Maib	84	Shaman	Raider		03/26/23				on	off	64794	01/14/23		
+Malevolence	85	Berserker	Raider		03/16/23				on	off	0			
+Marci	80	Ranger	Alt	A	03/27/23		Alt - Marcy		off	off	23428	11/15/22	Alt - Marcy	
+Marcy	85	Enchanter	Raider		03/30/23				off	off	0			
+Maximir	85	Cleric	Alt	A	03/26/23		Alt - Sarkus		off	off	0		Alt - Sarkus	
+Mcale	75	Cleric	Member		12/10/22				on	off	0			
+Medica	78	Cleric	Alt	A	03/23/23		Alt - Kezia		off	off	0		Alt - Kezia	
+Meowsome	75	Berserker	Member		11/14/22				off	off	0			
+Meri	83	Cleric	Alt	A	03/29/23		Alt - Morn		on	off	1350	05/08/22	Alt - Morn	
+Mingi	77	Beastlord	Alt	A	03/21/23		Alt - Wurzl		off	off	0		Alt - Wurzl	
+Minichian	81	Enchanter	Alt		03/31/23		Alt - Ikarus		off	off	0		Alt - Ikarus	
+Minijoe	70	Beastlord	Member		04/30/22				off	off	0			
+Mipa	60	Bard	Member		02/26/22				off	off	0			
+Misshap	36	Necromancer	Member		03/09/23				off	off	0			
+Modie	53	Magician	Alt	A	03/01/23		Alt - Codie		off	off	0		Alt - Codie	
+Mong	62	Druid	Member		03/15/23				off	off	0			
+Moniks	73	Monk	Member		03/19/23		Returning Player 19/03		off	off	0		Returning Player 19/03	
+Monochrome	85	Wizard	Raider		03/30/23				on	off	2514	03/22/23		
+Moomoo	71	Druid	Member		07/21/22				off	off	0			
+Morn	85	Shadow Knight	Raider		03/31/23		Assistant - DKP		on	off	984651	02/16/23	Assistant - DKP	
+Morriana	80	Monk	Alt	A	03/30/23		Alt - Widget		off	off	0		Alt - Widget	
+Morthaliz	85	Berserker	Raider		03/31/23				on	off	0			
+Mush	85	Bard	Alt	A	03/31/23		Alt - Anamorf		on	off	53009	01/03/23	Alt - Anamorf	
+Musiic	70	Bard	Member		06/28/22				on	off	0			
+Mycelf	80	Cleric	Alt	A	03/18/23		Alt - Anamorf		off	off	0		Alt - Anamorf	
+Mycell	85	Necromancer	Raider		03/31/23	Guild Hall	Aka Anamorf		off	off	0		Aka Anamorf	
+Nami	85	Cleric	Alt	A	03/31/23		Alt - Taka's Healer		on	off	0		Alt - Taka's Healer	
+Nanyana	75	Shadow Knight	Alt	A	03/18/23		Alt - Neeltje		off	off	0		Alt - Neeltje	
+Neef	76	Cleric	Alt	A	03/25/23		Alt - Neeltje		off	off	0		Alt - Neeltje	
+Neeltje	85	Magician	Raider		03/30/23				off	off	0			
+Netheravon	85	Paladin	Raider		03/30/23				off	off	0			
+Netrom	77	Enchanter	Alt	A	03/24/23		Alt - Lalor		off	off	0		Alt - Lalor	
+Nijiima	68	Druid	Alt	A	03/05/23		Alt - Toughdonut		off	off	0		Alt - Toughdonut	
+Nluviel	75	Beastlord	Member		12/01/22				off	off	0			
+Noby	77	Warrior	Member		03/19/23				off	off	0			
+Nonameia	76	Wizard	Member		03/15/23				off	off	0			
+Notabigdeal	80	Shadow Knight	Alt	A	03/01/23		Alt - Notadruid		on	off	0		Alt - Notadruid	
+Notadruid	85	Cleric	Raider		03/30/23				on	off	0			
+Nousje	79	Monk	Alt	A	03/31/23	Field of Scale	Alt - Neeltje		off	off	0		Alt - Neeltje	
+Oakland	85	Bard	Raider		03/31/23	Kurn's Tower			off	off	89768	03/31/23		
+Ohcho	80	Cleric	Alt	A	01/22/23		Alt - Karen		on	off	3969	09/29/22	Alt - Karen	
+Oldladyk	80	Cleric	Alt	A	03/23/23		Alt - Wawa		on	off	0		Alt - Wawa	
+Olore	70	Enchanter	Member		06/18/22				off	off	0			
+Paramore	81	Shaman	Alt	A	03/10/23		Alt - Meowsome		off	off	0		Alt - Meowsome	
+Permaz	81	Wizard	Alt	A	03/26/23		Alt - Wawa		off	off	0		Alt - Wawa	
+Perrdy	85	Bard	Alt	A	03/30/23		Alt - Druisa		off	off	0		Alt - Druisa	
+Petrah	75	Magician	Member		03/23/23				off	off	0			
+Petts	85	Magician	Alt	A	03/31/23		Alt - Zzer		off	off	0		Alt - Zzer	
+Phanton	70	Magician	Member		04/16/22				off	off	0			
+Pharao	79	Necromancer	Alt	A	03/21/23		Alt - Horkins		off	off	0		Alt - Horkins	
+Philadar	71	Paladin	Alt	A	01/22/23		Alt - Philasar		off	off	0		Alt - Philasar	
+Philasar	80	Ranger	Member		02/04/23				off	off	0			
+Philladar	70	Shadow Knight	Alt	A	02/04/23		Alt - Philasar		off	off	0		Alt - Philasar	
+Phystik	70	Paladin	Member		05/22/22				off	off	0			
+Poppolo	70	Enchanter	Member		09/25/22				off	off	0			
+Priora	85	Bard	Alt	A	03/30/23		Alt - Krasava		off	off	3378	03/16/23	Alt - Krasava	
+Pullina	84	Bard	Raider		03/22/23				off	off	4257	02/16/23		
+Pushistik	85	Monk	Alt	A	03/31/23		Alt - Vred		off	off	0		Alt - Vred	
+Qarold	70	Wizard	Member		08/21/22				off	off	0			
+Quelthalis	85	Bard	Raider		03/30/23				off	off	4050	09/18/22		
+Rage	76	Rogue	Member		12/20/22				off	off	0			
+Rakuza	75	Monk	Member		10/09/22				off	off	0			
+Rampagebank	1	Warrior	Guild Bank		03/30/23				off	off	0			
+Rangenut	75	Ranger	Alt	A	03/29/23		Alt - Goarulskul		off	off	0		Alt - Goarulskul	
+Ranjabuff	80	Ranger	Alt	A	03/24/23		Alt - Wawa		off	off	0		Alt - Wawa	
+Rasqal	85	Rogue	Raider		03/20/23				off	off	0			
+Rayde	85	Monk	Alt	A	03/30/23		Alt - Morn		off	off	0		Alt - Morn	
+Rayshm	85	Shaman	Alt	A	03/31/23	The Plane of Knowledge	Alt - Raytank		on	off	0		Alt - Raytank	
+Raytank	85	Warrior	Officer		03/31/23		Officer - Raid Leader		on	off	15571222	03/31/23	Officer - Raid Leader	
+Razax	81	Paladin	Alt	A	03/27/23		Alt - Xazar		off	off	0		Alt - Xazar	
+Redtuu	75	Necromancer	Member		12/28/22				off	off	0			
+Reneqb	75	Necromancer	Member		12/19/22				off	off	0			
+Reptilez	81	Druid	Alt	A	03/14/23		Alt - Wawa		off	off	0		Alt - Wawa	
+Repzoo	73	Beastlord	Member		03/20/23		Druisa/Voidfire Friend 16/03		off	off	0		Druisa/Voidfire Friend 16/03	
+Ricin	85	Rogue	Raider		03/31/23				on	off	62115	03/19/23		
+Rikoz	82	Shaman	Alt	A	03/31/23		Alt - Zyrtex		off	off	6848	01/06/23	Alt - Zyrtex	
+Sabriel	70	Warrior	Member		08/21/22				on	off	0			
+Sackballs	85	Rogue	Alt	A	03/31/23	ANONYMOUS	Alt - Ballshot		off	off	0		Alt - Ballshot	
+Saelara	80	Paladin	Member		03/20/23				on	off	0			
+Samten	81	Magician	Alt	A	03/12/23		Alt - Dysire		off	off	0		Alt - Dysire	
+Sandee	70	Paladin	Member		03/06/22				off	off	0			
+Sarkus	85	Warrior	Raider		03/26/23				on	off	0			
+Satyg	85	Beastlord	Alt	A	03/30/23		Alt - Kaiam		on	off	0		Alt - Kaiam	
+Sawamura	80	Ranger	Alt	A	03/30/23		Alt - Takamura		off	off	0		Alt - Takamura	
+Scank	75	Warrior	Alt	A	01/28/23		Alt - Ballsack		off	off	0		Alt - Ballsack	
+Scathan	75	Rogue	Member		08/08/22				off	off	0			
+Scott	75	Enchanter	Member		10/04/22				off	off	0			
+Seguin	85	Shaman	Alt	A	03/31/23		Alt - Ikarus		off	off	19743	03/25/23	Alt - Ikarus	
+Serpentine	83	Enchanter	Alt	A	03/31/23		Alt - Neeltje		off	off	0		Alt - Neeltje	
+Shadam	66	Shaman	Member		01/18/23				off	off	0			
+Shamor	76	Shaman	Alt	A	03/03/23		Alt - Lalor		off	off	0		Alt - Lalor	
+Shesha	81	Shaman	Alt	A	03/18/23		Alt - Klaim		off	off	0		Alt - Klaim	
+Shiner	85	Shaman	Officer		03/31/23		Officer - Rules Enforcement		on	off	0		Officer - Rules Enforcement	
+Shiningsun	70	Druid	Alt	A	03/18/23		Alt - Neeltje		off	off	0		Alt - Neeltje	
+Shioban	85	Bard	Raider		03/31/23	Guild Hall			on	off	50544	03/27/23		
+Shmooze	61	Enchanter	Alt	A	03/27/23		Alt - Swann		off	off	0		Alt - Swann	
+Siebenstein	80	Beastlord	Member		03/31/23				off	off	2118	02/17/23		
+Silfurmey	85	Cleric	Alt	A	03/31/23		Alt - Marci 		off	off	0		Alt - Marci 	
+Silvarra	75	Druid	Member		11/22/22				off	off	0			
+Simon	75	Wizard	Member		09/25/22				off	off	0			
+Sinnistor	85	Shadow Knight	Raider		03/27/23				on	off	106315	03/18/23		
+Sitama	85	Paladin	Raider		03/31/23				on	off	90375	03/28/23		
+Sjort	70	Monk	Member		03/27/22				off	off	0			
+Skazi	67	Shaman	Member		02/25/22				off	off	0			
+Slappah	85	Shadow Knight	Raider		03/31/23	Kurn's Tower			on	off	150350	02/10/22		
+Slastena	85	Enchanter	Alt	A	03/31/23	ANONYMOUS	Alt - Vred		off	off	0		Alt - Vred	
+Sleah	70	Cleric	Member		05/25/22				off	off	0			
+Sloppy	85	Necromancer	Alt	A	03/31/23	ANONYMOUS	Alt - Hexellent		off	off	60693	03/31/23	Alt - Hexellent	
+Slowpurrer	67	Beastlord	Member		01/24/23				off	off	0			
+Sluggo	80	Monk	Alt	A	03/14/23		Alt - Zzer		on	off	0		Alt - Zzer	
+Slyph	70	Shaman	Member		06/05/22				off	off	0			
+Smackage	82	Warrior	Leadership		03/30/23				on	off	53166	08/16/22		
+Smashurbumm	73	Beastlord	Member		08/02/22				off	off	1384	05/29/22		
+Smelvin	65	Enchanter	Member		03/11/22				off	off	0			
+Smoflow	70	Ranger	Member		11/20/22				on	off	9791	04/09/22		
+Softius	71	Cleric	Member		03/14/23				off	off	0			
+Sokyoku	70	Berserker	Member		04/27/22				off	off	0			
+Soltar	75	Shadow Knight	Member		10/07/22				off	off	0			
+Soundcloud	83	Bard	Alt	A	03/31/23		Alt - Taka's Left hand		off	off	0		Alt - Taka's Left hand	
+Spacer	75	Shadow Knight	Member		10/07/22				off	off	0			
+Spasser	65	Ranger	Member		08/17/22				off	off	0			
+Spiecy	70	Shadow Knight	Member		03/01/22				off	off	0			
+Spiritslap	84	Shaman	Alt	A	03/31/23	Kurn's Tower	Alt - Slappah		off	off	0		Alt - Slappah	
+Splixxar	73	Bard	Alt	A	01/17/23		Alt - Splixxen		off	off	0		Alt - Splixxen	
+Splixxem	75	Magician	Alt	A	03/16/23		Alt - Splixxen		off	off	0		Alt - Splixxen	
+Splixxen	80	Rogue	Alt	A	03/28/23		Alt - Splixxer		on	off	31544	12/20/22	Alt - Splixxer	
+Splixxer	85	Ranger	Raider		03/31/23				on	off	0			
+Spotiphy	85	Bard	Raider		03/31/23	Guild Lobby			on	off	0			
+Ssath	75	Shadow Knight	Member		09/29/22				off	off	0			
+Starduzt	85	Magician	Alt	A	03/31/23		Alt - Marcy		off	off	0		Alt - Marcy	
+Steelers	75	Bard	Member		10/07/22				off	off	0			
+Sterva	85	Bard	Alt	A	03/31/23	The Plane of Knowledge	Alt - Vred		off	off	0		Alt - Vred	
+Stormfur	85	Beastlord	Raider		03/30/23				on	off	58566	03/11/23		
+Stormius	83	Bard	Alt	A	03/30/23		Alt - Stomfur		off	off	7394	12/11/22	Alt - Stomfur	
+Story	85	Bard	Alt	A	03/31/23		Alt - Morn		on	off	0		Alt - Morn	
+Stroma	81	Magician	Alt	A	03/18/23		Alt - Anamorf		off	off	0		Alt - Anamorf	
+Sugpropp	85	Shaman	Alt	A	03/31/23	ANONYMOUS	Alt - Ballshot		off	off	0		Alt - Ballshot	
+Sveis	84	Paladin	Member		03/31/23				off	off	0			
+Swann	85	Bard	Raider		03/31/23		Assistant - DKP		on	off	111538	03/27/23	Assistant - DKP	
+Swiftwater	77	Bard	Alt	A	03/26/23		Alt - Neeltje		off	off	0		Alt - Neeltje	
+Takamura	85	Warrior	Officer		03/31/23		Officer - Class Balance		on	off	1217543	03/27/23	Officer - Class Balance	
+Tananuke	85	Wizard	Alt	A	03/30/23		Alt - Tanatix		on	off	0		Alt - Tanatix	
+Tanatix	85	Cleric	Raider		03/23/23				on	off	0			
+Tankzillia	74	Warrior	Member		03/31/23				off	off	0			
+Tartaros	75	Cleric	Member		10/22/22				off	off	0			
+Tarx	70	Warrior	Member		09/11/22				on	off	0			
+Tenda	70	Cleric	Member		06/08/22				off	off	0			
+Tequini	75	Shadow Knight	Member		10/10/22				off	off	0			
+Thea	70	Ranger	Member		11/01/22				off	off	2700	05/05/22		
+Tide	81	Necromancer	Alt	A	03/30/23		Alt - Morn		off	off	0		Alt - Morn	
+Tier	70	Ranger	Member		06/02/22				on	off	8100	05/24/22		
+Tinymonk	85	Monk	Raider		03/31/23	Old Bloodfields			on	off	0			
+Tolbaths	73	Shaman	Alt	A	03/03/23		Alt - Notadruid		off	off	0		Alt - Notadruid	
+Tooker	70	Beastlord	Member		04/07/22				off	off	0			
+Torpid	65	Shaman	Alt	A	02/16/23		Alt - Flixer		off	off	0		Alt - Flixer	
+Tozzer	80	Cleric	Alt	A	03/28/23		Alt - Zzer		on	off	0		Alt - Zzer	
+Treeport	80	Druid	Alt	A	01/16/23		Alt - Dartaniun		off	off	0		Alt - Dartaniun	
+Triffnix	85	Monk	Alt	A	03/31/23		Alt - Shioban		on	off	6333	03/27/23	Alt - Shioban	
+Tset	75	Necromancer	Alt	A	02/17/23		Alt - Zzer		off	off	0		Alt - Zzer	
+Tumba	85	Shaman	Alt	A	03/30/23		Alt - Krasava		off	off	864	02/11/23	Alt - Krasava	
+Twisters	85	Bard	Alt	A	03/29/23		Alt - Notadruid		off	off	0		Alt - Notadruid	
+Umbul	66	Magician	Member		09/23/22				off	off	0			
+Under	85	Necromancer	Member		03/30/23				off	off	927	07/30/22		
+Uuaellaen	75	Magician	Member		07/25/22				on	off	6	06/09/22		
+Vaivela	85	Wizard	Raider		03/30/23	OFFLINE MODE			off	off	371618	03/25/23		
+Vandamnbo	77	Monk	Alt	A	03/20/23		Alt - Fidel		off	off	0		Alt - Fidel	
+Vantuz	85	Shaman	Alt	A	03/31/23	The Plane of Knowledge	Alt - Vred		off	off	0		Alt - Vred	
+Vargen	85	Beastlord	Alt	A	03/30/23		Alt - Monochrome		off	off	0		Alt - Monochrome	
+Vashiera	75	Shaman	Alt	A	03/26/23		Alt - Neeltje		off	off	0		Alt - Neeltje	
+Vashira	70	Beastlord	Alt	A	03/18/23		Alt - Neeltje		off	off	0		Alt - Neeltje	
+Vejia	75	Shadow Knight	Member		01/18/23				off	off	244	08/23/22		
+Veshnoo	60	Monk	Member		05/17/22				off	off	0			
+Vexation	70	Monk	Member		07/14/22				on	off	0			
+Voidblue	75	Necromancer	Member		03/04/23				on	off	0			
+Voidfire	85	Magician	Raider		03/30/23				off	off	0			
+Voxfire	76	Wizard	Alt	A	03/06/23		Alt - Rasqal		off	off	0		Alt - Rasqal	
+Vred	85	Shadow Knight	Raider		03/31/23	Nagafen's Lair 27832			off	off	0			
+Vulshok	85	Shaman	Alt	A	03/31/23		Alt - Ricin		on	off	2637	03/19/23	Alt - Ricin	
+Vyskudra	85	Bard	Alt	A	03/30/23		Alt - Netheravon		off	off	0		Alt - Netheravon	
+Wagg	85	Enchanter	Alt	A	03/31/23		Alt - Zzer		on	off	0		Alt - Zzer	
+Warface	70	Berserker	Member		04/14/22				off	off	0			
+Warning	75	Shadow Knight	Member		03/22/23				on	off	0			
+Wawa	85	Warrior	Raid Leader		03/31/23		Assistant - Raid Leader		on	off	21265	03/14/23	Assistant - Raid Leader	
+Wealon	70	Enchanter	Member		03/25/23		Recruit		off	off	0		Recruit	
+Wealun	85	Monk	Alt	A	03/27/23		Alt - Weaman		off	off	0		Alt - Weaman	
+Weaman	85	Shaman	Raider		03/31/23	Guild Lobby			on	off	0			
+Whyslow	85	Shaman	Alt	A	03/31/23	ANONYMOUS	Alt - Tinymonk		off	off	0		Alt - Tinymonk	
+Widdie	85	Rogue	Raider		03/31/23				off	off	0			
+Widget	85	Magician	Raider		03/31/23	Jaggedpine Forest			off	off	8139	03/14/23		
+Widly	65	Warrior	Alt	A	03/16/23		Alt - Widdie		off	off	0		Alt - Widdie	
+Wurzl	85	Druid	Raider		03/31/23				off	off	0			
+Wuwu	85	Shaman	Alt	A	03/31/23		Alt - Wawa		on	off	0		Alt - Wawa	
+Wynton	80	Bard	Alt	A	01/16/23		Alt - Dartanium		off	off	0		Alt - Dartanium	
+Xamu	75	Monk	Member		10/09/22				off	off	0			
+Xazar	82	Magician	Raider		03/30/23		Alt - Razax		off	off	0		Alt - Razax	
+Xemial	76	Necromancer	Member		03/25/23				off	off	0			
+Xena	50	Monk	Raider		03/31/23	Nagafen's Lair 27832			off	off	0			
+Xenvo	85	Monk	Raid Leader		03/31/23		Raid Leader - Raid Leader		on	off	0		Raid Leader - Raid Leader	
+Xephyrus	85	Enchanter	Alt	A	03/31/23		Alt - Arkhenthus		off	off	0		Alt - Arkhenthus	
+Xunao	75	Monk	Member		12/23/22				on	off	0			
+Xylos	75	Necromancer	Member		10/15/22				off	off	13523	08/27/22		
+Yasix	80	Berserker	Member		12/11/22				on	off	0			
+Zaguraku	81	Berserker	Alt	A	03/18/23		Alt - Sinnistor		off	off	2530	03/07/23	Alt - Sinnistor	
+Zapib	85	Bard	Raider		03/31/23	Guild Lobby			off	off	0			
+Zapis	85	Monk	Alt	A	03/31/23	ANONYMOUS	Alt - Zapib		off	off	0		Alt - Zapib	
+Zarno	65	Shaman	Member		08/20/22				off	off	0			
+Zekoniax	75	Cleric	Alt	A	03/03/23		Alt - Dudebroccoli		off	off	0		Alt - Dudebroccoli	
+Zerkzi	78	Berserker	Member		03/31/23				off	off	0			
+Zisola	69	Cleric	Member		05/16/22				off	off	0			
+Zmey	71	Monk	Member		11/20/22				off	off	0			
+Zoldor	73	Wizard	Member		08/01/22				off	off	0			
+Zorg	75	Necromancer	Member		10/15/22				off	off	0			
+Zuggle	70	Monk	Member		03/30/22				off	off	0			
+Zwergnase	60	Necromancer	Member		05/05/22				off	off	0			
+Zygorian	85	Cleric	Leadership		03/31/23				on	off	24583	02/16/22		
+Zyrtex	85	Monk	Raid Leader		03/31/23	Korascian Warrens	Raid Leader - Raid Leader		on	off	2280603	03/31/23	Raid Leader - Raid Leader	
+Zzer	85	Cleric	Officer		03/31/23		Officer - DKP		on	off	1896	12/30/22	Officer - DKP	

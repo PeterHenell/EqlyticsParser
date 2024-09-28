@@ -18,9 +18,9 @@ namespace App.Pipelines.Producers
             this.logDirectory = logDirectory;
         }
 
-        public async IAsyncEnumerable<string> Read(bool ignore = false)
+        public IEnumerable<string> Read(bool ignore = false)
         {
-            await Task.Yield();
+            //await Task.Yield();
         
             using (var wh = new AutoResetEvent(false))
             {

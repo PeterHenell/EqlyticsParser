@@ -14,63 +14,53 @@ namespace Services.Parsing
         public abstract bool CanParse(string input);
         public abstract PlayerAction Parse(string input);
 
-        public PlayerAction TryParse(string input)
-        {
-            if (CanParse(input))
-                return Parse(input);
-            else
-                return null;
-        }
         protected DateTime ParseDate(Match match)
         {
             DateTime parsedDate;
-            if (DateTime.TryParseExact(match.Groups["occuredAt"].Captures[0].Value, 
+            if (DateTime.TryParseExact(match.Groups["occuredAt"].Captures[0].Value,
                 DateTimeParsePattern, provider,
                 DateTimeStyles.None, out parsedDate))
             {
-                // storing data in UTC
-                var dateTimeUnspec = DateTime.SpecifyKind(parsedDate, DateTimeKind.Unspecified);
-                var utcDateTime = TimeZoneInfo.ConvertTimeToUtc(dateTimeUnspec, TimeZoneInfo.Local);
-                return utcDateTime;
+                return parsedDate;
             }
             else
                 throw new Exception("Could not parse " + match.Groups[1].Captures[0].Value);
         }
         protected PlayerAction Match(Match match, ParseMatchTypes parseMatchTypes)
         {
-            var pa = new PlayerAction(parseMatchTypes);
-            pa.EventOccuredAt = ParseDate(match);
-
-            pa.ActingActor = GetStringFromGroup(match, "actor");
-            pa.TargetActor = GetStringFromGroup(match, "target");
-            pa.Action = GetStringFromGroup(match, "action");
-            pa.Amount = GetIntFromGroup(match, "amount");
-            pa.UnrealizedAmount = GetIntFromGroup(match, "unrealizedAmount");
-            pa.Skill = GetStringFromGroup(match, "skill");
-            pa.Extra = GetStringFromGroup(match, "extra");
-            pa.Type = GetStringFromGroup(match, "type");
-            pa.What = GetStringFromGroup(match, "what");
-            
-
+            var pa = new PlayerAction(parseMatchTypes)
+            {
+                EventOccuredAt = ParseDate(match),
+                ActingActor = GetStringFromGroup(match, "actor"),
+                TargetActor = GetStringFromGroup(match, "target"),
+                Action = GetStringFromGroup(match, "action"),
+                Amount = GetIntFromGroup(match, "amount"),
+                UnrealizedAmount = GetIntFromGroup(match, "unrealizedAmount"),
+                Skill = GetStringFromGroup(match, "skill"),
+                Extra = GetStringFromGroup(match, "extra"),
+                Type = GetStringFromGroup(match, "type"),
+                What = GetStringFromGroup(match, "what")
+            };
 
             if (pa.TargetActor is not null)
             {
-                if (pa.TargetActor.ToLower() == "himself" || pa.TargetActor.ToLower() == "herself" || pa.TargetActor.ToLower() == "itself")
+                if (pa.TargetActor.Equals("himself", StringComparison.CurrentCultureIgnoreCase)
+                    || pa.TargetActor.Equals("herself", StringComparison.CurrentCultureIgnoreCase)
+                    || pa.TargetActor.Equals("itself", StringComparison.CurrentCultureIgnoreCase))
                     pa.TargetActor = pa.ActingActor;
             }
 
             return pa;
         }
-        private string GetStringFromGroup(Match match, string group)
+        private static string GetStringFromGroup(Match match, string group)
         {
             return match.Groups[group].Success ? match.Groups[group].Captures[0].Value.Trim() : null;
         }
-        private int? GetIntFromGroup(Match match, string group)
+        private static int? GetIntFromGroup(Match match, string group)
         {
             if (match.Groups[group].Success)
             {
-                int i = 0;
-                if (int.TryParse(match.Groups[group].Captures[0].Value.Trim(), out i))
+                if (int.TryParse(match.Groups[group].Captures[0].Value.Trim(), out int i))
                     return i;
 
             }

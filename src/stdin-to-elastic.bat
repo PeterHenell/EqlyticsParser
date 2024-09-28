@@ -1,1 +1,0 @@
-cat .\eqlog_Anamorf_aradune_2024-02-01.txt | .\App\bin\Release\netcoreapp3.1\App.exe stdin -p Anamorf -s Aradune -t json -c 10 -b 1000 -r "C:\Games\EverQuest" -m ElasticsearchConsumer

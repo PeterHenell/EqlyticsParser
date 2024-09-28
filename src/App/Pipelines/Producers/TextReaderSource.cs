@@ -14,7 +14,7 @@ namespace App.Pipelines.Producers
             this.reader = input ?? throw new ArgumentNullException(nameof(input));
         }
 
-        public async IAsyncEnumerable<string> Read(bool ignore)
+        public IEnumerable<string> Read(bool ignore)
         {
             while (true)
             {
