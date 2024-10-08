@@ -18,13 +18,6 @@ namespace Services.Parsing
 
         public override PlayerAction Parse(string input)
         {
-            //var pa = new PlayerAction(ParseMatchTypes.BeginCasting);
-
-            //var match = lootRegex.Match(input);
-            //pa.Action = "begin casting";
-            //pa.EventOccuredAt = ParseDate(match);
-            //pa.ActingActor = match.Groups["actor"].Captures[0].Value;
-            //pa.Skill = match.Groups["skill"].Captures[0].Value;
             var match = lootRegex.Match(input);
             var pa = Match(match, ParseMatchTypes.BeginCasting);
 

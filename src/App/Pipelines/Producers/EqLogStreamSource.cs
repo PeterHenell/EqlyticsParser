@@ -18,6 +18,8 @@ namespace App.Pipelines.Producers
             this.logDirectory = logDirectory;
         }
 
+        public bool Complete { get => false; }
+
         public IEnumerable<string> Read(bool ignore = false)
         {
             //await Task.Yield();

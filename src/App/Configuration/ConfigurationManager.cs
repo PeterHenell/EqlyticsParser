@@ -30,11 +30,11 @@ namespace App.Configuration
             if (File.Exists(loadPath))
             {
                 string json = File.ReadAllText(loadPath);
-                Config state = JsonConvert.DeserializeObject<Config>(json);
-                return state;
+                Config loadedConfig = JsonConvert.DeserializeObject<Config>(json);
+                return loadedConfig;
             }
             
-            return new Config { batch_size = 1000, logfile_path = "", seconds_between_combats = 15, output_folder = "output" };
+            return new Config { batch_size = 1000, eq_logpath = "", seconds_between_combats = 15, output_folder = "output" };
         }
         public void SaveState()
         {
@@ -44,7 +44,7 @@ namespace App.Configuration
     }
     public class Config
     {
-        public string logfile_path { get; set; }
+        public string eq_logpath { get; set; }
         public int batch_size { get; set; }
         public int seconds_between_combats { get; set; }
 

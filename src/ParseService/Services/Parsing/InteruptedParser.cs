@@ -26,5 +26,3 @@ namespace Services.Parsing
         }
     }
 }
-
-//Yymp the Abyssal

@@ -19,19 +19,6 @@ namespace Services.Parsing
 
         public override PlayerAction Parse(string input)
         {
-            //var pa = new PlayerAction(ParseMatchTypes.Miss);
-            //var match = missesRegex.Match(input);
-
-            //pa.EventOccuredAt = ParseDate(match);
-            //pa.ActingActor = match.Groups["actor"].Captures[0].Value;
-            //pa.Action = match.Groups["action"].Captures[0].Value;
-            //pa.TargetActor = match.Groups["target"].Captures[0].Value;
-            //if (match.Groups["extra"].Success)
-            //    pa.Extra = match.Groups["extra"].Captures[0].Value;
-            //pa.What = match.Groups["what"].Captures[0].Value;
-            //if(match.Groups["extra"].Success)
-            //    pa.Extra  = match.Groups["extra"].Captures[0].Value;
-
             var match = missesRegex.Match(input);
             var pa = Match(match, ParseMatchTypes.Miss);
             if (pa.Action == "frenzy" || pa.Action == "frenzies")

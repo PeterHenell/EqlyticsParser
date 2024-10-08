@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Threading.Tasks.Dataflow;
 using App.Pipelines.Consumers;
@@ -65,7 +66,10 @@ namespace App.Pipelines
 
             readLines.Post(true);
 
-            //readLines.Complete();
+            while (!source.Complete)
+                Thread.Sleep(100);
+            
+            readLines.Complete();
 
             playerActionConsumer.Completion.Wait();
         }
