@@ -22,6 +22,7 @@ namespace Frontend
         private int _totalActionsProcessed = 0;
         private int _totalParseErrors = 0;
         private string? _parseErrorLogPath;
+        private string? _outputFilePath;
         private static readonly string SettingsFilePath = GetSettingsFilePath();
 
         private enum ParsingMode
@@ -62,6 +63,7 @@ namespace Frontend
 
                 LogStatus("Configuration loaded successfully.");
                 LogStatus($"Settings stored at: {SettingsFilePath}");
+                LogStatus("Output format: Parquet (optimized for DuckDB analytics)");
             }
             catch (Exception ex)
             {
@@ -190,6 +192,7 @@ namespace Frontend
             _totalActionsProcessed = 0;
             _totalParseErrors = 0;
             _parseErrorLogPath = null;
+            _outputFilePath = null;
 
             _cancellationTokenSource = new CancellationTokenSource();
 
@@ -217,6 +220,12 @@ namespace Frontend
                     LogStatus("Monitoring stopped.");
                 }
                 
+                // Report output file location
+                if (!string.IsNullOrEmpty(_outputFilePath))
+                {
+                    LogStatus($"Output written to: {_outputFilePath}");
+                }
+                
                 // Report parse errors summary
                 if (_totalParseErrors > 0)
                 {
@@ -230,6 +239,12 @@ namespace Frontend
             catch (OperationCanceledException)
             {
                 LogStatus("Parsing stopped by user.");
+                
+                // Still report output file if any data was written
+                if (!string.IsNullOrEmpty(_outputFilePath))
+                {
+                    LogStatus($"Partial output written to: {_outputFilePath}");
+                }
                 
                 if (_totalParseErrors > 0)
                 {
@@ -354,21 +369,11 @@ namespace Frontend
             }
         }
 
-        private void HandleParseError(int errorCount, string line)
-        {
-            _totalParseErrors = errorCount;
-            
-            // Only log every 10th error to avoid flooding the status log
-            if (errorCount == 1 || errorCount % 10 == 0)
-            {
-                LogStatus($"Parse error #{errorCount}: Line could not be parsed (see error log for details)");
-            }
-        }
-
         private void RunParser(ParsingMode mode, CancellationToken cancellationToken)
         {
             string logFilePath = string.Empty;
             string outputFolder = string.Empty;
+            string? outputFileName = null;
             int batchSize = 1000;
             string playerName = string.Empty;
 
@@ -376,6 +381,9 @@ namespace Frontend
             {
                 logFilePath = LogFilePathTextBox.Text;
                 outputFolder = OutputFolderTextBox.Text;
+                outputFileName = string.IsNullOrWhiteSpace(OutputFileNameTextBox.Text) 
+                    ? null 
+                    : OutputFileNameTextBox.Text.Trim();
                 int.TryParse(BatchSizeTextBox.Text, out batchSize);
                 playerName = _playerName;
             });
@@ -402,14 +410,19 @@ namespace Frontend
                 LogStatus("(Note: Only new entries will be processed. Batches flush every 5 seconds or when full.)");
             }
 
-            var consumer = new SingleFilePerBatchConsumer(outputFolder);
+            // Use ParquetFileConsumer for optimized analytics output
+            using var consumer = new ParquetFileConsumer(outputFolder, outputFileName);
+            _outputFilePath = consumer.OutputFilePath;
+            
+            LogStatus($"Output file: {consumer.OutputFilePath}");
+            
             var roosterService = RoosterService.CreateEmpty();
 
             // Subscribe to batch consumed events for status updates
             consumer.OnBatchConsumed += (count) =>
             {
                 _totalActionsProcessed += count;
-                LogStatus($"Batch written: {count} actions (Total: {_totalActionsProcessed})");
+                LogStatus($"Batch processed: {count} actions (Total: {_totalActionsProcessed})");
             };
 
             // Subscribe to parse error events
@@ -434,13 +447,17 @@ namespace Frontend
             {
                 PlayerActionPipeline.OnParseError += parseErrorHandler;
                 
-                LogStatus("Parser started. Lines that cannot be parsed will be skipped and logged.");
+                LogStatus("Parser started. Output will be written to Parquet format.");
+                LogStatus("Lines that cannot be parsed will be skipped and logged.");
 
                 PlayerActionPipeline.RunAsPlayerConsumer(playerName, source, consumer, batchSize, roosterService, cancellationToken);
             }
             finally
             {
                 PlayerActionPipeline.OnParseError -= parseErrorHandler;
+                
+                // Ensure Parquet file is flushed and written
+                LogStatus("Writing Parquet file...");
             }
         }
 

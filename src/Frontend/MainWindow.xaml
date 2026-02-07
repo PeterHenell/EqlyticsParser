@@ -2,9 +2,9 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="EQ Log Parser" 
-        Height="550" 
+        Height="600" 
         Width="600"
-        MinHeight="500"
+        MinHeight="550"
         MinWidth="500"
         WindowStartupLocation="CenterScreen">
     <Grid Margin="15">
@@ -14,8 +14,8 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <!-- Header -->
@@ -54,7 +54,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="OutputFolderTextBox" 
                          Grid.Column="0"
-                         ToolTip="Folder where parsed output files will be saved"/>
+                         ToolTip="Folder where the Parquet output file will be saved"/>
                 <Button x:Name="BrowseOutputFolderButton" 
                         Grid.Column="1" 
                         Content="Browse..." 
@@ -62,14 +62,29 @@
             </Grid>
         </StackPanel>
 
-        <!-- Batch Size -->
-        <StackPanel Grid.Row="3">
-            <Label Content="Batch Size:"/>
-            <TextBox x:Name="BatchSizeTextBox" 
-                     Width="150" 
-                     HorizontalAlignment="Left"
-                     ToolTip="Number of actions to process per batch"/>
-        </StackPanel>
+        <!-- Output Filename and Batch Size -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            
+            <!-- Output Filename -->
+            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                <Label Content="Output Filename (optional):"/>
+                <TextBox x:Name="OutputFileNameTextBox" 
+                         ToolTip="Optional name for the output file. Leave empty for auto-generated timestamp name. Extension (.parquet) is added automatically."/>
+            </StackPanel>
+            
+            <!-- Batch Size -->
+            <StackPanel Grid.Column="1">
+                <Label Content="Batch Size:"/>
+                <TextBox x:Name="BatchSizeTextBox" 
+                         Width="100" 
+                         HorizontalAlignment="Left"
+                         ToolTip="Number of actions to process per batch"/>
+            </StackPanel>
+        </Grid>
 
         <!-- Parsed Info Display -->
         <GroupBox Grid.Row="4" Header="Detected Settings" Margin="5,15,5,5" Padding="10">
@@ -85,22 +100,11 @@
             </StackPanel>
         </GroupBox>
 
-        <!-- Status Log -->
-        <GroupBox Grid.Row="5" Header="Status" Margin="5,10,5,5" Padding="5">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <TextBox x:Name="StatusTextBox" 
-                         IsReadOnly="True" 
-                         TextWrapping="Wrap"
-                         BorderThickness="0"
-                         Background="Transparent"/>
-            </ScrollViewer>
-        </GroupBox>
-
-        <!-- Buttons -->
-        <StackPanel Grid.Row="6" 
+        <!-- Buttons - moved above status -->
+        <StackPanel Grid.Row="5" 
                     Orientation="Horizontal" 
                     HorizontalAlignment="Center" 
-                    Margin="0,10,0,0">
+                    Margin="0,10,0,10">
             <Button x:Name="ParseFileButton" 
                     Content="Parse Entire File" 
                     Click="ParseFileButton_Click"
@@ -110,7 +114,8 @@
                     FontWeight="Bold"
                     MinWidth="120"
                     Margin="5,0"
-                    ToolTip="Read and parse the entire log file, then complete"/>
+                    Padding="10,5"
+                    ToolTip="Read and parse the entire log file to Parquet format"/>
             <Button x:Name="MonitorFileButton" 
                     Content="Monitor File" 
                     Click="MonitorFileButton_Click"
@@ -120,6 +125,7 @@
                     FontWeight="Bold"
                     MinWidth="120"
                     Margin="5,0"
+                    Padding="10,5"
                     ToolTip="Monitor the log file for new entries (runs until stopped)"/>
             <Button x:Name="StopButton" 
                     Content="Stop" 
@@ -129,7 +135,22 @@
                     Foreground="White"
                     FontWeight="Bold"
                     MinWidth="120"
-                    Margin="5,0"/>
+                    Margin="5,0"
+                    Padding="10,5"/>
         </StackPanel>
+
+        <!-- Status Log - now at bottom with fixed height and scrollbar -->
+        <GroupBox Grid.Row="6" Header="Status" Margin="5,0,5,5" Padding="5">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" 
+                          HorizontalScrollBarVisibility="Auto"
+                          MaxHeight="200">
+                <TextBox x:Name="StatusTextBox" 
+                         IsReadOnly="True" 
+                         TextWrapping="Wrap"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         VerticalAlignment="Top"/>
+            </ScrollViewer>
+        </GroupBox>
     </Grid>
 </Window>
