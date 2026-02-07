@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace App.Pipelines.Producers
 {
-    internal class EqLogStreamSource : ILogSource
+    public class EqLogStreamSource : ILogSource
     {
         private readonly string logFileName;
         private readonly string logDirectory;
@@ -18,10 +18,8 @@ namespace App.Pipelines.Producers
             this.logDirectory = logDirectory;
         }
 
-        public IEnumerable<string> Read(bool ignore = false)
+        public IEnumerable<string> Read(CancellationToken cancellationToken)
         {
-            //await Task.Yield();
-        
             using (var wh = new AutoResetEvent(false))
             {
                 var fsw = new FileSystemWatcher(logDirectory, logFileName);
@@ -35,7 +33,7 @@ namespace App.Pipelines.Producers
                 {
                     fs.Seek(0, SeekOrigin.End);
                     string s = null;
-                    while (true)
+                    while (!cancellationToken.IsCancellationRequested)
                     {
                         s = sr.ReadLine();
                         // logic för att läsa mer, så vi inte går in i wait efter varje rad

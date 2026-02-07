@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Threading.Tasks.Dataflow;
 using App.Pipelines.Consumers;
@@ -17,7 +18,7 @@ namespace App.Pipelines
 {
     public class PlayerActionPipeline
     {
-        public static void RunAsPlayerConsumer(string playerName, ILogSource source, IPlayerActionConsumer consumer, int batchSize, RoosterService roosterService)
+        public static void RunAsPlayerConsumer(string playerName, ILogSource source, IPlayerActionConsumer consumer, int batchSize, RoosterService roosterService, CancellationToken cancellationToken)
         {
             var actorFixer = new FixActors(playerName);
             var afkmeasurer = new AFKMeasure();
@@ -26,7 +27,7 @@ namespace App.Pipelines
             var linkOptions = new DataflowLinkOptions { PropagateCompletion = true };
             var dataflowBlockOptions = new ExecutionDataflowBlockOptions { MaxDegreeOfParallelism = 16, BoundedCapacity = DataflowBlockOptions.Unbounded };
 
-            var readLines = new TransformManyBlock<bool, string>(source.Read, dataflowBlockOptions);
+            var readLines = new TransformManyBlock<bool, string>(_ => source.Read(cancellationToken), dataflowBlockOptions);
             var actionParserBlock = new TransformBlock<string, PlayerAction>(ActionParser.Parse, dataflowBlockOptions);
             var fixActorsBlock = new TransformBlock<PlayerAction, PlayerAction>(actorFixer.FixActorAndTarget, dataflowBlockOptions);
             var markActorsBlock = new TransformBlock<PlayerAction, PlayerAction>(markPlayerActions.MarkIsPlayer, dataflowBlockOptions);
@@ -37,22 +38,16 @@ namespace App.Pipelines
             var batchActions = new BatchBlock<PlayerAction>(batchSize, new GroupingDataflowBlockOptions { BoundedCapacity = DataflowBlockOptions.Unbounded });
             var playerActionConsumer = new ActionBlock<PlayerAction[]>(consumer.ConsumeBatch, dataflowBlockOptions);
 
-            // lägg till en transformer som har en tråd som triggar varje sekund som rapporterar till annat index. 
-            // när events kommer kan transformern uppdatera saker i <state> som sedan blir publiserat varje sekund
-            // tex hålla state på allas senaste action, och var 15e sekund skicka hela det till elasticsearch
-            // transformern skall returnera pa direkt, inte vänta på sin bakomliggande tråd
-
-            // detta kan användas för raid attendance också
-            // då kan raid attendance uppdateras varje gång någon joinar eller lämnar raidet, dvs uppdatera hela state, eller en gång var 30e minut
-
+            // Timer to trigger batch flush periodically (every 5 seconds) so we don't wait for full batches
+            var batchFlushTimer = new Timer(_ => 
+            {
+                batchActions.TriggerBatch();
+            }, null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
 
             readLines.LinkTo(actionParserBlock, linkOptions);
             // filter only to include succeded parses
             actionParserBlock.LinkTo(fixActorsBlock, linkOptions, p => p.ParseMatchType != ParseMatchTypes.ParseFailed);
             // failed parses get sunk into /dev/nul
-            //var errorBlock = new TransformBlock<PlayerAction, PlayerAction>(x => { Console.Error.WriteLine(JsonTransformer.Transform(x)); return x; }); ;
-            //actionParserBlock.LinkTo(errorBlock, linkOptions);
-            //errorBlock.LinkTo(DataflowBlock.NullTarget<PlayerAction>(), linkOptions);
             actionParserBlock.LinkTo(DataflowBlock.NullTarget<PlayerAction>(), linkOptions);
             
             fixActorsBlock.LinkTo(markActorsBlock, linkOptions);
@@ -65,9 +60,33 @@ namespace App.Pipelines
 
             readLines.Post(true);
 
-            //readLines.Complete();
-
-            playerActionConsumer.Completion.Wait();
+            // Wait for cancellation, then complete the pipeline
+            try
+            {
+                cancellationToken.WaitHandle.WaitOne();
+            }
+            catch (ObjectDisposedException)
+            {
+                // Token was disposed, pipeline is stopping
+            }
+            finally
+            {
+                batchFlushTimer.Dispose();
+                
+                // Trigger final batch flush and complete the pipeline
+                batchActions.TriggerBatch();
+                readLines.Complete();
+                
+                // Wait for completion with a timeout
+                try
+                {
+                    playerActionConsumer.Completion.Wait(TimeSpan.FromSeconds(5));
+                }
+                catch (AggregateException)
+                {
+                    // Pipeline completed with errors, ignore
+                }
+            }
         }
     }
 }

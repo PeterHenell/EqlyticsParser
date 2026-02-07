@@ -9,8 +9,11 @@ namespace App.Pipelines.Consumers
 {
     internal class StdOutConsumer : IPlayerActionConsumer
     {
+        public event Action<int>? OnBatchConsumed;
+
         public void ConsumeBatch(IEnumerable<PlayerAction> actions)
         {
+            int count = 0;
             foreach (var pa in actions)
             {
                 if (pa == null)
@@ -22,7 +25,10 @@ namespace App.Pipelines.Consumers
                 Console.Out.Write(content);
                 Console.Out.Write("\n");
                 Console.WriteLine(content);
+                count++;
             }
+            
+            OnBatchConsumed?.Invoke(count);
         }
     }
 }

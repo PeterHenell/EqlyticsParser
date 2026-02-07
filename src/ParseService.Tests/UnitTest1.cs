@@ -436,6 +436,19 @@ namespace ParseService.Tests
             Assert.Equal(action, pa.Action);
         }
 
+        [Theory]
+        [InlineData("[Sat Feb 07 18:18:36 2026] Micel hit a training dummy for 5774 points of non-melee damage.", "Micel", "Proc", 5774)]
+        public void ProcDamage(string input, string actor, string action, int amount)
+        {
+            PlayerAction pa = ActionParser.Parse(input);
+            Assert.Equal(ParseMatchTypes.RaidAction, pa.ParseMatchType);
+            Assert.Equal(actor, pa.ActingActor);
+            Assert.Equal(action, pa.Action);
+            Assert.Equal(amount, pa.Amount);
+        }
+
+       
+
         //[Theory]
         //[InlineData("[Tue Sep 06 20:15:47 2022] Bullshot is cleansed of corruption.", "Bullshot", "cleansed of corruption")]
         // ^\[(?'occuredAt'[a - zA - z0 - 9:\s] +)\] (?'target'[a-zA-Z\s'`]+?) is cleansed of (?'skill'.*).$

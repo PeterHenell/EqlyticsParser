@@ -3,7 +3,6 @@ using ParseService.Model;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
 using System.Threading;
 
 namespace App.Pipelines.Consumers
@@ -21,12 +20,16 @@ namespace App.Pipelines.Consumers
         private readonly string _outputFolder;
         private static int i = 0;
 
+        public event Action<int>? OnBatchConsumed;
+
         public void ConsumeBatch(IEnumerable<PlayerAction> lines)
         {
             lock (_outputLock)
             {
                 var filenumber = Interlocked.Increment(ref i);
                 string outputFilePath = Path.Combine(_outputFolder, $"ParsedLogEvents-{filenumber}-" + DateTime.Now.ToString("yyyy-dd-MM--HH-mm-ss") + ".json");
+                
+                int count = 0;
                 using (Stream stream = new FileStream(outputFilePath, FileMode.CreateNew))
                 using (StreamWriter writer = new(stream))
                 {
@@ -35,10 +38,12 @@ namespace App.Pipelines.Consumers
                         if (line != null)
                         {
                             writer.WriteLine(JsonTransformer.Transform(line));
+                            count++;
                         }
-
                     }
                 }
+                
+                OnBatchConsumed?.Invoke(count);
             }
         }
     }

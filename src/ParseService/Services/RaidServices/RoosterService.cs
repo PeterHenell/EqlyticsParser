@@ -24,17 +24,22 @@ namespace ParseService.Services.RaidServices
             return rooster.MemberIsInRooster(actorName);
         }
 
+        public static RoosterService CreateEmpty()
+        {
+            return new RoosterService(new RaidRooster());
+        }
+
         public static RoosterService FromFile(string roosterFilePath)
         {
             var rooster = new RaidRooster();
             
-            var lines = File.ReadAllLines(roosterFilePath);
-            foreach (var line in lines)
-            {
-                var player = Player.Parse(line);
-                rooster.Add(player);
-                //Console.WriteLine(player.Name);
-            }
+            //var lines = File.ReadAllLines(roosterFilePath);
+            //foreach (var line in lines)
+            //{
+            //    var player = Player.Parse(line);
+            //    rooster.Add(player);
+            //    //Console.WriteLine(player.Name);
+            //}
             return new RoosterService(rooster);
         }
     }

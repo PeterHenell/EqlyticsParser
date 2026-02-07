@@ -1,9 +1,10 @@
 ﻿using System.Collections.Generic;
+using System.Threading;
 
 namespace App.Pipelines.Producers
 {
     public interface ILogSource
     {
-        public IEnumerable<string> Read(bool ignore);
+        IEnumerable<string> Read(CancellationToken cancellationToken);
     }
 }
