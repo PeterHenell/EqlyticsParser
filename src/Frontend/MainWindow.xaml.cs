@@ -20,6 +20,8 @@ namespace Frontend
         private string _playerName = string.Empty;
         private string _server = string.Empty;
         private int _totalActionsProcessed = 0;
+        private int _totalParseErrors = 0;
+        private string? _parseErrorLogPath;
         private static readonly string SettingsFilePath = GetSettingsFilePath();
 
         private enum ParsingMode
@@ -186,6 +188,8 @@ namespace Frontend
             MonitorFileButton.IsEnabled = false;
             StopButton.IsEnabled = true;
             _totalActionsProcessed = 0;
+            _totalParseErrors = 0;
+            _parseErrorLogPath = null;
 
             _cancellationTokenSource = new CancellationTokenSource();
 
@@ -196,6 +200,9 @@ namespace Frontend
             LogStatus($"Starting: {modeDescription}");
             UpdateParsingStatus(true, mode);
 
+            bool hasError = false;
+            string? errorMessage = null;
+
             try
             {
                 _parsingTask = Task.Run(() => RunParser(mode, _cancellationTokenSource.Token), _cancellationTokenSource.Token);
@@ -203,20 +210,42 @@ namespace Frontend
                 
                 if (mode == ParsingMode.ParseEntireFile)
                 {
-                    LogStatus($"Parsing completed. Total actions processed: {_totalActionsProcessed}");
+                    LogStatus($"Parsing completed successfully. Total actions processed: {_totalActionsProcessed}");
                 }
                 else
                 {
                     LogStatus("Monitoring stopped.");
                 }
+                
+                // Report parse errors summary
+                if (_totalParseErrors > 0)
+                {
+                    LogStatus($"WARNING: {_totalParseErrors} line(s) could not be parsed and were skipped.");
+                    if (!string.IsNullOrEmpty(_parseErrorLogPath))
+                    {
+                        LogStatus($"Parse errors logged to: {_parseErrorLogPath}");
+                    }
+                }
             }
             catch (OperationCanceledException)
             {
                 LogStatus("Parsing stopped by user.");
+                
+                if (_totalParseErrors > 0)
+                {
+                    LogStatus($"Note: {_totalParseErrors} line(s) could not be parsed before stopping.");
+                    if (!string.IsNullOrEmpty(_parseErrorLogPath))
+                    {
+                        LogStatus($"Parse errors logged to: {_parseErrorLogPath}");
+                    }
+                }
             }
             catch (Exception ex)
             {
-                LogStatus($"Error during parsing: {ex.Message}");
+                hasError = true;
+                errorMessage = GetFullExceptionMessage(ex);
+                LogStatus($"ERROR: Parsing failed!");
+                LogStatus($"Error details: {errorMessage}");
             }
             finally
             {
@@ -231,8 +260,32 @@ namespace Frontend
                     StopButton.IsEnabled = false;
                     UpdateParsingStatus(false, mode);
                     ValidateInputs();
+
+                    // Show error message box if there was an error
+                    if (hasError)
+                    {
+                        Title = "EQ Log Parser - ERROR";
+                        MessageBox.Show(
+                            $"Parsing failed with an error:\n\n{errorMessage}\n\nCheck the status log for more details.",
+                            "Parsing Error",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Error);
+                        Title = "EQ Log Parser";
+                    }
                 });
             }
+        }
+
+        private static string GetFullExceptionMessage(Exception ex)
+        {
+            var message = ex.Message;
+            var inner = ex.InnerException;
+            while (inner != null)
+            {
+                message += $"\n  -> {inner.Message}";
+                inner = inner.InnerException;
+            }
+            return message;
         }
 
         private void UpdateParsingStatus(bool isParsing, ParsingMode mode)
@@ -301,6 +354,17 @@ namespace Frontend
             }
         }
 
+        private void HandleParseError(int errorCount, string line)
+        {
+            _totalParseErrors = errorCount;
+            
+            // Only log every 10th error to avoid flooding the status log
+            if (errorCount == 1 || errorCount % 10 == 0)
+            {
+                LogStatus($"Parse error #{errorCount}: Line could not be parsed (see error log for details)");
+            }
+        }
+
         private void RunParser(ParsingMode mode, CancellationToken cancellationToken)
         {
             string logFilePath = string.Empty;
@@ -348,9 +412,36 @@ namespace Frontend
                 LogStatus($"Batch written: {count} actions (Total: {_totalActionsProcessed})");
             };
 
-            LogStatus("Parser started.");
+            // Subscribe to parse error events
+            Action<int, string> parseErrorHandler = (errorCount, line) =>
+            {
+                _totalParseErrors = errorCount;
+                
+                // Capture the log path on first error
+                if (errorCount == 1)
+                {
+                    _parseErrorLogPath = Path.Combine(AppContext.BaseDirectory, $"parse_errors_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.log");
+                }
+                
+                // Only log every 10th error to avoid flooding the status log
+                if (errorCount == 1 || errorCount % 10 == 0)
+                {
+                    LogStatus($"Parse error #{errorCount}: Line skipped (see error log for details)");
+                }
+            };
 
-            PlayerActionPipeline.RunAsPlayerConsumer(playerName, source, consumer, batchSize, roosterService, cancellationToken);
+            try
+            {
+                PlayerActionPipeline.OnParseError += parseErrorHandler;
+                
+                LogStatus("Parser started. Lines that cannot be parsed will be skipped and logged.");
+
+                PlayerActionPipeline.RunAsPlayerConsumer(playerName, source, consumer, batchSize, roosterService, cancellationToken);
+            }
+            finally
+            {
+                PlayerActionPipeline.OnParseError -= parseErrorHandler;
+            }
         }
 
         private void StopButton_Click(object sender, RoutedEventArgs e)
