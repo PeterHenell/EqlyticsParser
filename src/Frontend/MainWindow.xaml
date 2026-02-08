@@ -55,7 +55,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="OutputFolderTextBox" 
                          Grid.Column="0"
-                         ToolTip="Folder where the Parquet output file will be saved"/>
+                         ToolTip="Folder where the DuckDB database file will be saved"/>
                 <Button x:Name="BrowseOutputFolderButton" 
                         Grid.Column="1" 
                         Content="Browse..." 
@@ -74,7 +74,7 @@
             <StackPanel Grid.Column="0" Margin="0,0,10,0">
                 <Label Content="Output Filename (optional):"/>
                 <TextBox x:Name="OutputFileNameTextBox" 
-                         ToolTip="Optional name for the output file. Leave empty for auto-generated timestamp name. Extension (.parquet) is added automatically."/>
+                         ToolTip="Optional name for the output file. Leave empty for auto-generated timestamp name. Extension (.duckdb) is added automatically."/>
             </StackPanel>
             
             <!-- Batch Size -->
@@ -116,7 +116,7 @@
                     MinWidth="115"
                     Margin="3,0"
                     Padding="8,5"
-                    ToolTip="Read and parse the entire log file to Parquet format"/>
+                    ToolTip="Read and parse the entire log file to DuckDB format"/>
             <Button x:Name="MonitorFileButton" 
                     Content="Monitor File" 
                     Click="MonitorFileButton_Click"
@@ -138,25 +138,25 @@
                     MinWidth="60"
                     Margin="3,0"
                     Padding="8,5"/>
-            <Button x:Name="OpenAnalyticsButton" 
-                    Content="Open for Analytics" 
-                    Click="OpenAnalyticsButton_Click"
-                    Background="#9C27B0"
+            <Button x:Name="OpenDbFolderButton" 
+                    Content="Open Output Folder" 
+                    Click="OpenDbFolderButton_Click"
+                    Background="#607D8B"
                     Foreground="White"
                     FontWeight="Bold"
                     MinWidth="130"
                     Margin="3,0"
                     Padding="8,5"
-                    ToolTip="Open a Parquet file for analysis with DuckDB"/>
+                    ToolTip="Open the output folder in Explorer"/>
         </StackPanel>
 
-        <!-- Auto-open checkbox -->
-        <CheckBox x:Name="AutoOpenAnalyticsCheckBox"
-                  Grid.Row="6"
-                  Content="Automatically open Analytics window after parsing completes"
-                  IsChecked="True"
-                  HorizontalAlignment="Center"
-                  Margin="0,5,0,10"/>
+        <!-- DuckDB CLI hint -->
+        <TextBlock Grid.Row="6"
+                   Text="To query while parsing: duckdb -readonly &quot;path/to/file.duckdb&quot;"
+                   FontStyle="Italic"
+                   Foreground="Gray"
+                   HorizontalAlignment="Center"
+                   Margin="0,5,0,10"/>
 
         <!-- Status Log - now at bottom with fixed height and scrollbar -->
         <GroupBox Grid.Row="7" Header="Status" Margin="5,0,5,5" Padding="5">

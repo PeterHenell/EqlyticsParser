@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,7 +9,6 @@ using App.Configuration;
 using App.Pipelines;
 using App.Pipelines.Consumers;
 using App.Pipelines.Producers;
-using Frontend.Analytics;
 using Microsoft.Win32;
 using ParseService.Services.RaidServices;
 
@@ -71,7 +71,7 @@ namespace Frontend
                 LogStatus("Configuration loaded successfully.");
                 LogStatus($"Settings stored at: {SettingsFilePath}");
                 LogStatus($"Application log: {AppLogger.GetLogFilePath()}");
-                LogStatus("Output format: Parquet (optimized for DuckDB analytics)");
+                LogStatus("Output format: DuckDB database (query with: duckdb -readonly \"file.duckdb\")");
             }
             catch (Exception ex)
             {
@@ -187,58 +187,54 @@ namespace Frontend
             await StartParsing(ParsingMode.MonitorFile);
         }
 
-        private void OpenAnalyticsButton_Click(object sender, RoutedEventArgs e)
+        private void OpenDbFolderButton_Click(object sender, RoutedEventArgs e)
         {
-            AppLogger.LogInfo("OpenAnalyticsButton clicked");
+            var folder = OutputFolderTextBox.Text;
             
-            var openFileDialog = new OpenFileDialog
+            if (string.IsNullOrWhiteSpace(folder))
             {
-                Title = "Select Parquet File for Analytics",
-                Filter = "Parquet Files (*.parquet)|*.parquet|All Files (*.*)|*.*",
-                FilterIndex = 1
-            };
-
-            // Default to the output folder if set
-            if (!string.IsNullOrEmpty(OutputFolderTextBox.Text) && Directory.Exists(OutputFolderTextBox.Text))
-            {
-                openFileDialog.InitialDirectory = OutputFolderTextBox.Text;
+                MessageBox.Show("Please set an output folder first.", "No Folder Set", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
             }
 
-            if (openFileDialog.ShowDialog() == true)
+            if (!Directory.Exists(folder))
             {
-                AppLogger.LogInfo($"Selected file: {openFileDialog.FileName}");
-                OpenAnalyticsWindow(openFileDialog.FileName);
-            }
-        }
+                var result = MessageBox.Show(
+                    $"The folder does not exist:\n{folder}\n\nWould you like to create it?",
+                    "Folder Not Found",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question);
 
-        private void OpenAnalyticsWindow(string? filePath = null)
-        {
-            AppLogger.LogInfo($"OpenAnalyticsWindow called with: {filePath ?? "(null)"}");
-            
-            try
-            {
-                AnalyticsWindow analyticsWindow;
-                
-                if (!string.IsNullOrEmpty(filePath))
+                if (result == MessageBoxResult.Yes)
                 {
-                    analyticsWindow = new AnalyticsWindow(filePath);
+                    try
+                    {
+                        Directory.CreateDirectory(folder);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"Failed to create folder:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        return;
+                    }
                 }
                 else
                 {
-                    analyticsWindow = new AnalyticsWindow();
+                    return;
                 }
-                
-                analyticsWindow.Show();
-                LogStatus($"Analytics window opened{(filePath != null ? $" with file: {Path.GetFileName(filePath)}" : "")}");
+            }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = folder,
+                    UseShellExecute = true
+                });
             }
             catch (Exception ex)
             {
-                AppLogger.LogException(ex, "OpenAnalyticsWindow");
-                MessageBox.Show(
-                    $"Error opening Analytics window:\n\n{ex.Message}\n\nFull details logged to:\n{AppLogger.GetLogFilePath()}",
-                    "Error",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                AppLogger.LogException(ex, "OpenDbFolderButton_Click");
+                MessageBox.Show($"Failed to open folder:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -270,7 +266,6 @@ namespace Frontend
 
             bool hasError = false;
             string? errorMessage = null;
-            bool shouldOpenAnalytics = false;
 
             try
             {
@@ -280,18 +275,17 @@ namespace Frontend
                 if (mode == ParsingMode.ParseEntireFile)
                 {
                     LogStatus($"Parsing completed successfully. Total actions processed: {_totalActionsProcessed}");
-                    shouldOpenAnalytics = true;
                 }
                 else
                 {
                     LogStatus("Monitoring stopped.");
-                    shouldOpenAnalytics = _totalActionsProcessed > 0;
                 }
                 
                 // Report output file location
                 if (!string.IsNullOrEmpty(_outputFilePath))
                 {
                     LogStatus($"Output written to: {_outputFilePath}");
+                    LogStatus($"Query with: duckdb -readonly \"{_outputFilePath}\"");
                 }
                 
                 // Report parse errors summary
@@ -307,12 +301,12 @@ namespace Frontend
             catch (OperationCanceledException)
             {
                 LogStatus("Parsing stopped by user.");
-                shouldOpenAnalytics = _totalActionsProcessed > 0;
                 
                 // Still report output file if any data was written
                 if (!string.IsNullOrEmpty(_outputFilePath))
                 {
                     LogStatus($"Partial output written to: {_outputFilePath}");
+                    LogStatus($"Query with: duckdb -readonly \"{_outputFilePath}\"");
                 }
                 
                 if (_totalParseErrors > 0)
@@ -338,8 +332,6 @@ namespace Frontend
                 _cancellationTokenSource?.Dispose();
                 _cancellationTokenSource = null;
                 
-                var outputFileToOpen = _outputFilePath;
-                
                 Dispatcher.Invoke(() =>
                 {
                     ParseFileButton.IsEnabled = true;
@@ -358,15 +350,6 @@ namespace Frontend
                             MessageBoxButton.OK,
                             MessageBoxImage.Error);
                         Title = "EQ Log Parser";
-                    }
-                    // Auto-open analytics if enabled and we have data
-                    else if (shouldOpenAnalytics && 
-                             AutoOpenAnalyticsCheckBox.IsChecked == true && 
-                             !string.IsNullOrEmpty(outputFileToOpen) &&
-                             File.Exists(outputFileToOpen))
-                    {
-                        LogStatus("Opening Analytics window...");
-                        OpenAnalyticsWindow(outputFileToOpen);
                     }
                 });
             }
@@ -521,14 +504,16 @@ namespace Frontend
             {
                 source = new EqLogStreamSource(logFolder, logFileName);
                 LogStatus("Monitoring for new log entries...");
-                LogStatus("(Note: Only new entries will be processed. Batches flush every 5 seconds or when full.)");
+                LogStatus("(Note: Only new entries will be processed. Batches flush on commit.)");
             }
 
-            // Use ParquetFileConsumer for optimized analytics output
-            using var consumer = new ParquetFileConsumer(outputFolder, outputFileName);
+            // Use DuckDbFileConsumer for real-time queryable output
+            using var consumer = new DuckDbFileConsumer(outputFolder, outputFileName);
             _outputFilePath = consumer.OutputFilePath;
             
             LogStatus($"Output file: {consumer.OutputFilePath}");
+            LogStatus("You can query the database while parsing with:");
+            LogStatus($"  duckdb -readonly \"{consumer.OutputFilePath}\"");
             
             var roosterService = RoosterService.CreateEmpty();
 
@@ -536,7 +521,7 @@ namespace Frontend
             consumer.OnBatchConsumed += (count) =>
             {
                 _totalActionsProcessed += count;
-                LogStatus($"Batch processed: {count} actions (Total: {_totalActionsProcessed})");
+                LogStatus($"Batch committed: {count} actions (Total: {_totalActionsProcessed})");
             };
 
             // Subscribe to parse error events
@@ -561,7 +546,7 @@ namespace Frontend
             {
                 PlayerActionPipeline.OnParseError += parseErrorHandler;
                 
-                LogStatus("Parser started. Output will be written to Parquet format.");
+                LogStatus("Parser started. Data is written to DuckDB after each batch.");
                 LogStatus("Lines that cannot be parsed will be skipped and logged.");
 
                 PlayerActionPipeline.RunAsPlayerConsumer(playerName, source, consumer, batchSize, roosterService, cancellationToken);
@@ -569,9 +554,7 @@ namespace Frontend
             finally
             {
                 PlayerActionPipeline.OnParseError -= parseErrorHandler;
-                
-                // Ensure Parquet file is flushed and written
-                LogStatus("Writing Parquet file...");
+                LogStatus("Database connection closed.");
             }
         }
 
@@ -605,6 +588,7 @@ namespace Frontend
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
             AppLogger.LogInfo("Application closing");
+            StopElapsedTimer();
             SaveConfiguration();
             _cancellationTokenSource?.Cancel();
             base.OnClosing(e);
