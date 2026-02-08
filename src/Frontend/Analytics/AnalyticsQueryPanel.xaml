@@ -11,6 +11,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto" MinHeight="60" MaxHeight="300"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
@@ -49,8 +50,48 @@
                         BorderThickness="0"/>
             </Grid>
 
-            <!-- Query Input Label and Buttons -->
+            <!-- Query Name and Save/Open Buttons -->
             <Grid Grid.Row="1" Margin="0,0,0,5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                
+                <Label Grid.Column="0" Content="Query Name:" VerticalAlignment="Center" Padding="0,0,5,0"/>
+                
+                <TextBox x:Name="QueryNameTextBox" 
+                         Grid.Column="1"
+                         VerticalAlignment="Center"
+                         Padding="3"
+                         ToolTip="Enter a name for saving this query"/>
+                
+                <Button x:Name="SaveQueryButton" 
+                        Grid.Column="2" 
+                        Content="Save"
+                        Click="SaveQueryButton_Click"
+                        Background="#2196F3"
+                        Foreground="White"
+                        FontWeight="Bold"
+                        Padding="10,4"
+                        Margin="5,0,0,0"
+                        ToolTip="Save the current query"/>
+                
+                <Button x:Name="OpenQueryButton" 
+                        Grid.Column="3" 
+                        Content="Open..."
+                        Click="OpenQueryButton_Click"
+                        Background="#607D8B"
+                        Foreground="White"
+                        FontWeight="Bold"
+                        Padding="10,4"
+                        Margin="5,0,0,0"
+                        ToolTip="Open a saved query"/>
+            </Grid>
+
+            <!-- Query Input Label and Buttons -->
+            <Grid Grid.Row="2" Margin="0,5,0,5">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -83,7 +124,7 @@
             
             <!-- Resizable Query Input -->
             <TextBox x:Name="QueryTextBox" 
-                     Grid.Row="2"
+                     Grid.Row="3"
                      AcceptsReturn="True"
                      TextWrapping="Wrap"
                      VerticalScrollBarVisibility="Auto"
@@ -93,7 +134,7 @@
                      MinHeight="60"/>
             
             <!-- GridSplitter for resizing query box -->
-            <GridSplitter Grid.Row="3" 
+            <GridSplitter Grid.Row="4" 
                           Height="6" 
                           HorizontalAlignment="Stretch" 
                           VerticalAlignment="Center"
@@ -105,7 +146,7 @@
 
             <!-- Results Grid -->
             <DataGrid x:Name="ResultsDataGrid" 
-                      Grid.Row="4"
+                      Grid.Row="5"
                       AutoGenerateColumns="True"
                       IsReadOnly="True"
                       CanUserAddRows="False"
@@ -114,10 +155,13 @@
                       HorizontalScrollBarVisibility="Auto"
                       GridLinesVisibility="All"
                       AlternatingRowBackground="#F5F5F5"
-                      MinHeight="100"/>
+                      MinHeight="100"
+                      SelectionMode="Extended"
+                      SelectionUnit="Cell"
+                      ClipboardCopyMode="IncludeHeader"/>
 
             <!-- Status Bar -->
-            <Border Grid.Row="5" 
+            <Border Grid.Row="6" 
                     Background="#F0F0F0" 
                     Margin="0,10,0,0" 
                     Padding="5">

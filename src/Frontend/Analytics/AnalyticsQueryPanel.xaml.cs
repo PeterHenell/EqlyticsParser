@@ -116,6 +116,79 @@ LIMIT 100";
             }
         }
 
+        private void SaveQueryButton_Click(object sender, RoutedEventArgs e)
+        {
+            var queryName = QueryNameTextBox.Text?.Trim();
+            var query = QueryTextBox.Text?.Trim();
+
+            if (string.IsNullOrWhiteSpace(queryName))
+            {
+                MessageBox.Show(
+                    "Please enter a name for the query.",
+                    "Query Name Required",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                QueryNameTextBox.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                MessageBox.Show(
+                    "Please enter a query to save.",
+                    "Query Required",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                QueryTextBox.Focus();
+                return;
+            }
+
+            // Check if query with this name already exists
+            if (SavedQueryManager.QueryExists(queryName))
+            {
+                var result = MessageBox.Show(
+                    $"A query named '{queryName}' already exists.\n\nDo you want to overwrite it?",
+                    "Confirm Overwrite",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question);
+
+                if (result != MessageBoxResult.Yes)
+                {
+                    return;
+                }
+            }
+
+            try
+            {
+                SavedQueryManager.SaveQuery(queryName, query);
+                StatusTextBlock.Text = $"Query '{queryName}' saved successfully.";
+            }
+            catch (Exception ex)
+            {
+                AppLogger.LogException(ex, "SaveQueryButton_Click");
+                MessageBox.Show(
+                    $"Failed to save query:\n\n{ex.Message}",
+                    "Save Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+        private void OpenQueryButton_Click(object sender, RoutedEventArgs e)
+        {
+            var openQueryWindow = new OpenQueryWindow
+            {
+                Owner = Window.GetWindow(this)
+            };
+
+            if (openQueryWindow.ShowDialog() == true && openQueryWindow.SelectedQuery != null)
+            {
+                QueryTextBox.Text = openQueryWindow.SelectedQuery;
+                QueryNameTextBox.Text = openQueryWindow.SelectedQueryName ?? string.Empty;
+                StatusTextBlock.Text = $"Query '{openQueryWindow.SelectedQueryName}' loaded.";
+            }
+        }
+
         private async void ExecuteButton_Click(object sender, RoutedEventArgs e)
         {
             await ExecuteQueryAsync();

@@ -66,18 +66,6 @@ namespace Frontend.Analytics
                 return;
             }
 
-            // Check if file is already loaded
-            if (_panels.Any(p => p.FilePath.Equals(filePath, StringComparison.OrdinalIgnoreCase)))
-            {
-                AppLogger.LogWarning($"File already loaded: {filePath}");
-                MessageBox.Show(
-                    "This file is already loaded.",
-                    "File Already Open",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-                return;
-            }
-
             AppLogger.LogInfo("Validating schema...");
             
             // Validate the schema
