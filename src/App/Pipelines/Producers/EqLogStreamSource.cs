@@ -21,12 +21,15 @@ namespace App.Pipelines.Producers
         public IEnumerable<string> Read(CancellationToken cancellationToken)
         {
             using (var wh = new AutoResetEvent(false))
+            using (var fsw = new FileSystemWatcher(logDirectory, logFileName))
             {
-                var fsw = new FileSystemWatcher(logDirectory, logFileName);
-                // loop will pause until watcher triggers "that the file have been modified"
-                fsw.Changed += (s, e) => wh.Set();
+                fsw.Changed += (s, e) => 
+                {
+                    try { wh.Set(); } 
+                    catch (ObjectDisposedException) { /* Ignore - shutting down */ }
+                };
                 fsw.EnableRaisingEvents = true;
-        
+
                 using (var fs = new FileStream(Path.Combine(logDirectory, logFileName), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 using (var bfs = new BufferedStream(fs))
                 using (var sr = new StreamReader(bfs))
@@ -36,13 +39,14 @@ namespace App.Pipelines.Producers
                     while (!cancellationToken.IsCancellationRequested)
                     {
                         s = sr.ReadLine();
-                        // logic för att läsa mer, så vi inte går in i wait efter varje rad
                         if (s != null)
                             yield return s;
                         else
                             wh.WaitOne(100);
                     }
                 }
+                
+                fsw.EnableRaisingEvents = false; // Disable before wh is disposed
             }
         }
     }

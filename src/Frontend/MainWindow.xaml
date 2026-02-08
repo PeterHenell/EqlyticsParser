@@ -3,12 +3,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="EQ Log Parser" 
         Height="600" 
-        Width="600"
+        Width="650"
         MinHeight="550"
-        MinWidth="500"
+        MinWidth="550"
         WindowStartupLocation="CenterScreen">
     <Grid Margin="15">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -100,11 +101,11 @@
             </StackPanel>
         </GroupBox>
 
-        <!-- Buttons - moved above status -->
+        <!-- Parsing Buttons -->
         <StackPanel Grid.Row="5" 
                     Orientation="Horizontal" 
                     HorizontalAlignment="Center" 
-                    Margin="0,10,0,10">
+                    Margin="0,10,0,5">
             <Button x:Name="ParseFileButton" 
                     Content="Parse Entire File" 
                     Click="ParseFileButton_Click"
@@ -112,9 +113,9 @@
                     Background="#2196F3"
                     Foreground="White"
                     FontWeight="Bold"
-                    MinWidth="120"
-                    Margin="5,0"
-                    Padding="10,5"
+                    MinWidth="115"
+                    Margin="3,0"
+                    Padding="8,5"
                     ToolTip="Read and parse the entire log file to Parquet format"/>
             <Button x:Name="MonitorFileButton" 
                     Content="Monitor File" 
@@ -123,9 +124,9 @@
                     Background="#4CAF50"
                     Foreground="White"
                     FontWeight="Bold"
-                    MinWidth="120"
-                    Margin="5,0"
-                    Padding="10,5"
+                    MinWidth="100"
+                    Margin="3,0"
+                    Padding="8,5"
                     ToolTip="Monitor the log file for new entries (runs until stopped)"/>
             <Button x:Name="StopButton" 
                     Content="Stop" 
@@ -134,16 +135,34 @@
                     Background="#f44336"
                     Foreground="White"
                     FontWeight="Bold"
-                    MinWidth="120"
-                    Margin="5,0"
-                    Padding="10,5"/>
+                    MinWidth="60"
+                    Margin="3,0"
+                    Padding="8,5"/>
+            <Button x:Name="OpenAnalyticsButton" 
+                    Content="Open for Analytics" 
+                    Click="OpenAnalyticsButton_Click"
+                    Background="#9C27B0"
+                    Foreground="White"
+                    FontWeight="Bold"
+                    MinWidth="130"
+                    Margin="3,0"
+                    Padding="8,5"
+                    ToolTip="Open a Parquet file for analysis with DuckDB"/>
         </StackPanel>
 
+        <!-- Auto-open checkbox -->
+        <CheckBox x:Name="AutoOpenAnalyticsCheckBox"
+                  Grid.Row="6"
+                  Content="Automatically open Analytics window after parsing completes"
+                  IsChecked="True"
+                  HorizontalAlignment="Center"
+                  Margin="0,5,0,10"/>
+
         <!-- Status Log - now at bottom with fixed height and scrollbar -->
-        <GroupBox Grid.Row="6" Header="Status" Margin="5,0,5,5" Padding="5">
+        <GroupBox Grid.Row="7" Header="Status" Margin="5,0,5,5" Padding="5">
             <ScrollViewer VerticalScrollBarVisibility="Auto" 
                           HorizontalScrollBarVisibility="Auto"
-                          MaxHeight="200">
+                          MaxHeight="180">
                 <TextBox x:Name="StatusTextBox" 
                          IsReadOnly="True" 
                          TextWrapping="Wrap"

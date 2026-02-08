@@ -7,6 +7,7 @@ using App.Configuration;
 using App.Pipelines;
 using App.Pipelines.Consumers;
 using App.Pipelines.Producers;
+using Frontend.Analytics;
 using Microsoft.Win32;
 using ParseService.Services.RaidServices;
 
@@ -43,6 +44,7 @@ namespace Frontend
         public MainWindow()
         {
             InitializeComponent();
+            AppLogger.LogInfo("MainWindow initialized");
             LoadConfiguration();
         }
 
@@ -63,10 +65,12 @@ namespace Frontend
 
                 LogStatus("Configuration loaded successfully.");
                 LogStatus($"Settings stored at: {SettingsFilePath}");
+                LogStatus($"Application log: {AppLogger.GetLogFilePath()}");
                 LogStatus("Output format: Parquet (optimized for DuckDB analytics)");
             }
             catch (Exception ex)
             {
+                AppLogger.LogException(ex, "LoadConfiguration");
                 LogStatus($"Error loading configuration: {ex.Message}");
                 _configManager = ConfigurationManager.FromFilePath(SettingsFilePath);
             }
@@ -149,6 +153,7 @@ namespace Frontend
             }
             catch (Exception ex)
             {
+                AppLogger.LogException(ex, "ParseLogFileName");
                 LogStatus($"Error parsing log file name: {ex.Message}");
             }
         }
@@ -175,6 +180,61 @@ namespace Frontend
         private async void MonitorFileButton_Click(object sender, RoutedEventArgs e)
         {
             await StartParsing(ParsingMode.MonitorFile);
+        }
+
+        private void OpenAnalyticsButton_Click(object sender, RoutedEventArgs e)
+        {
+            AppLogger.LogInfo("OpenAnalyticsButton clicked");
+            
+            var openFileDialog = new OpenFileDialog
+            {
+                Title = "Select Parquet File for Analytics",
+                Filter = "Parquet Files (*.parquet)|*.parquet|All Files (*.*)|*.*",
+                FilterIndex = 1
+            };
+
+            // Default to the output folder if set
+            if (!string.IsNullOrEmpty(OutputFolderTextBox.Text) && Directory.Exists(OutputFolderTextBox.Text))
+            {
+                openFileDialog.InitialDirectory = OutputFolderTextBox.Text;
+            }
+
+            if (openFileDialog.ShowDialog() == true)
+            {
+                AppLogger.LogInfo($"Selected file: {openFileDialog.FileName}");
+                OpenAnalyticsWindow(openFileDialog.FileName);
+            }
+        }
+
+        private void OpenAnalyticsWindow(string? filePath = null)
+        {
+            AppLogger.LogInfo($"OpenAnalyticsWindow called with: {filePath ?? "(null)"}");
+            
+            try
+            {
+                AnalyticsWindow analyticsWindow;
+                
+                if (!string.IsNullOrEmpty(filePath))
+                {
+                    analyticsWindow = new AnalyticsWindow(filePath);
+                }
+                else
+                {
+                    analyticsWindow = new AnalyticsWindow();
+                }
+                
+                analyticsWindow.Show();
+                LogStatus($"Analytics window opened{(filePath != null ? $" with file: {Path.GetFileName(filePath)}" : "")}");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.LogException(ex, "OpenAnalyticsWindow");
+                MessageBox.Show(
+                    $"Error opening Analytics window:\n\n{ex.Message}\n\nFull details logged to:\n{AppLogger.GetLogFilePath()}",
+                    "Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
         }
 
         private async Task StartParsing(ParsingMode mode)
@@ -205,6 +265,7 @@ namespace Frontend
 
             bool hasError = false;
             string? errorMessage = null;
+            bool shouldOpenAnalytics = false;
 
             try
             {
@@ -214,10 +275,12 @@ namespace Frontend
                 if (mode == ParsingMode.ParseEntireFile)
                 {
                     LogStatus($"Parsing completed successfully. Total actions processed: {_totalActionsProcessed}");
+                    shouldOpenAnalytics = true;
                 }
                 else
                 {
                     LogStatus("Monitoring stopped.");
+                    shouldOpenAnalytics = _totalActionsProcessed > 0;
                 }
                 
                 // Report output file location
@@ -239,6 +302,7 @@ namespace Frontend
             catch (OperationCanceledException)
             {
                 LogStatus("Parsing stopped by user.");
+                shouldOpenAnalytics = _totalActionsProcessed > 0;
                 
                 // Still report output file if any data was written
                 if (!string.IsNullOrEmpty(_outputFilePath))
@@ -259,6 +323,7 @@ namespace Frontend
             {
                 hasError = true;
                 errorMessage = GetFullExceptionMessage(ex);
+                AppLogger.LogException(ex, "StartParsing");
                 LogStatus($"ERROR: Parsing failed!");
                 LogStatus($"Error details: {errorMessage}");
             }
@@ -267,6 +332,8 @@ namespace Frontend
                 _parsingTask = null;
                 _cancellationTokenSource?.Dispose();
                 _cancellationTokenSource = null;
+                
+                var outputFileToOpen = _outputFilePath;
                 
                 Dispatcher.Invoke(() =>
                 {
@@ -281,11 +348,20 @@ namespace Frontend
                     {
                         Title = "EQ Log Parser - ERROR";
                         MessageBox.Show(
-                            $"Parsing failed with an error:\n\n{errorMessage}\n\nCheck the status log for more details.",
+                            $"Parsing failed with an error:\n\n{errorMessage}\n\nFull details logged to:\n{AppLogger.GetLogFilePath()}",
                             "Parsing Error",
                             MessageBoxButton.OK,
                             MessageBoxImage.Error);
                         Title = "EQ Log Parser";
+                    }
+                    // Auto-open analytics if enabled and we have data
+                    else if (shouldOpenAnalytics && 
+                             AutoOpenAnalyticsCheckBox.IsChecked == true && 
+                             !string.IsNullOrEmpty(outputFileToOpen) &&
+                             File.Exists(outputFileToOpen))
+                    {
+                        LogStatus("Opening Analytics window...");
+                        OpenAnalyticsWindow(outputFileToOpen);
                     }
                 });
             }
@@ -490,6 +566,7 @@ namespace Frontend
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
+            AppLogger.LogInfo("Application closing");
             SaveConfiguration();
             _cancellationTokenSource?.Cancel();
             base.OnClosing(e);
