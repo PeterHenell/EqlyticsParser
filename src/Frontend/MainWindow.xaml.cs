@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using App.Configuration;
 using App.Pipelines;
 using App.Pipelines.Consumers;
@@ -25,6 +26,10 @@ namespace Frontend
         private string? _parseErrorLogPath;
         private string? _outputFilePath;
         private static readonly string SettingsFilePath = GetSettingsFilePath();
+
+        // Timer for elapsed time display
+        private DispatcherTimer? _elapsedTimer;
+        private DateTime _parsingStartTime;
 
         private enum ParsingMode
         {
@@ -396,13 +401,46 @@ namespace Frontend
                 {
                     MonitorFileButton.Content = "Monitoring...";
                 }
+
+                // Start the elapsed time timer
+                StartElapsedTimer();
             }
             else
             {
                 Title = "EQ Log Parser";
                 ParseFileButton.Content = "Parse Entire File";
                 MonitorFileButton.Content = "Monitor File";
+
+                // Stop and dispose the elapsed time timer
+                StopElapsedTimer();
             }
+        }
+
+        private void StartElapsedTimer()
+        {
+            _parsingStartTime = DateTime.Now;
+            _elapsedTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(1)
+            };
+            _elapsedTimer.Tick += ElapsedTimer_Tick;
+            _elapsedTimer.Start();
+            
+            // Set initial text
+            StopButton.Content = "Stop (0s)";
+        }
+
+        private void StopElapsedTimer()
+        {
+            _elapsedTimer?.Stop();
+            _elapsedTimer = null;
+            StopButton.Content = "Stop";
+        }
+
+        private void ElapsedTimer_Tick(object? sender, EventArgs e)
+        {
+            var elapsed = DateTime.Now - _parsingStartTime;
+            StopButton.Content = $"Stop ({(int)elapsed.TotalSeconds}s)";
         }
 
         private bool ValidateBeforeStart()
