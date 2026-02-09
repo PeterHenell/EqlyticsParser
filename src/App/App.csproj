@@ -7,8 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="DuckDB.NET.Bindings.Full" Version="1.4.4" />
-    <PackageReference Include="DuckDB.NET.Data" Version="1.4.4" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="Parquet.Net" Version="5.5.0" />
     <PackageReference Include="Sharprompt" Version="2.4.5" />

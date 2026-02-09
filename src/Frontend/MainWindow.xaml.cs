@@ -71,7 +71,7 @@ namespace Frontend
                 LogStatus("Configuration loaded successfully.");
                 LogStatus($"Settings stored at: {SettingsFilePath}");
                 LogStatus($"Application log: {AppLogger.GetLogFilePath()}");
-                LogStatus("Output format: DuckDB database (query with: duckdb -readonly \"file.duckdb\")");
+                LogStatus("Output format: Parquet (query with DuckDB: SELECT * FROM 'file.parquet')");
             }
             catch (Exception ex)
             {
@@ -495,25 +495,37 @@ namespace Frontend
 
             // Create the appropriate source based on the mode
             ILogSource source;
+            IPlayerActionConsumer consumer;
+            
             if (mode == ParsingMode.ParseEntireFile)
             {
                 source = new EqLogSource(logFilePath);
                 LogStatus("Reading entire log file...");
+                
+                // Use single-file ParquetFileConsumer for batch parsing
+                var parquetConsumer = new ParquetFileConsumer(outputFolder, outputFileName);
+                consumer = parquetConsumer;
+                _outputFilePath = parquetConsumer.OutputFilePath;
+                
+                LogStatus($"Output file: {parquetConsumer.OutputFilePath}");
+                LogStatus("Query with DuckDB:");
+                LogStatus($"  SELECT * FROM '{parquetConsumer.OutputFilePath}'");
             }
             else
             {
                 source = new EqLogStreamSource(logFolder, logFileName);
                 LogStatus("Monitoring for new log entries...");
-                LogStatus("(Note: Only new entries will be processed. Batches flush on commit.)");
+                
+                // Use StreamingParquetConsumer for live monitoring - allows concurrent DuckDB queries
+                var streamingConsumer = new StreamingParquetConsumer(outputFolder, outputFileName);
+                consumer = streamingConsumer;
+                _outputFilePath = streamingConsumer.GlobPattern;
+                
+                LogStatus($"Output folder: {outputFolder}");
+                LogStatus("Each batch writes to a separate file for live querying.");
+                LogStatus("Query with DuckDB while monitoring:");
+                LogStatus($"  SELECT * FROM '{streamingConsumer.GlobPattern}'");
             }
-
-            // Use DuckDbFileConsumer for real-time queryable output
-            using var consumer = new DuckDbFileConsumer(outputFolder, outputFileName);
-            _outputFilePath = consumer.OutputFilePath;
-            
-            LogStatus($"Output file: {consumer.OutputFilePath}");
-            LogStatus("You can query the database while parsing with:");
-            LogStatus($"  duckdb -readonly \"{consumer.OutputFilePath}\"");
             
             var roosterService = RoosterService.CreateEmpty();
 
@@ -521,7 +533,7 @@ namespace Frontend
             consumer.OnBatchConsumed += (count) =>
             {
                 _totalActionsProcessed += count;
-                LogStatus($"Batch committed: {count} actions (Total: {_totalActionsProcessed})");
+                LogStatus($"Batch processed: {count} actions (Total: {_totalActionsProcessed})");
             };
 
             // Subscribe to parse error events
@@ -546,7 +558,7 @@ namespace Frontend
             {
                 PlayerActionPipeline.OnParseError += parseErrorHandler;
                 
-                LogStatus("Parser started. Data is written to DuckDB after each batch.");
+                LogStatus("Parser started. Output will be written to Parquet format.");
                 LogStatus("Lines that cannot be parsed will be skipped and logged.");
 
                 PlayerActionPipeline.RunAsPlayerConsumer(playerName, source, consumer, batchSize, roosterService, cancellationToken);
@@ -554,7 +566,21 @@ namespace Frontend
             finally
             {
                 PlayerActionPipeline.OnParseError -= parseErrorHandler;
-                LogStatus("Database connection closed.");
+                
+                // Dispose the consumer if it implements IDisposable
+                if (consumer is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+                
+                if (mode == ParsingMode.ParseEntireFile)
+                {
+                    LogStatus("Writing Parquet file...");
+                }
+                else
+                {
+                    LogStatus("Monitoring stopped. All batch files written.");
+                }
             }
         }
 

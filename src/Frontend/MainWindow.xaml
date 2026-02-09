@@ -55,7 +55,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="OutputFolderTextBox" 
                          Grid.Column="0"
-                         ToolTip="Folder where the DuckDB database file will be saved"/>
+                         ToolTip="Folder where the Parquet output file will be saved"/>
                 <Button x:Name="BrowseOutputFolderButton" 
                         Grid.Column="1" 
                         Content="Browse..." 
@@ -74,7 +74,7 @@
             <StackPanel Grid.Column="0" Margin="0,0,10,0">
                 <Label Content="Output Filename (optional):"/>
                 <TextBox x:Name="OutputFileNameTextBox" 
-                         ToolTip="Optional name for the output file. Leave empty for auto-generated timestamp name. Extension (.duckdb) is added automatically."/>
+                         ToolTip="Optional name for the output file. Leave empty for auto-generated timestamp name. Extension (.parquet) is added automatically."/>
             </StackPanel>
             
             <!-- Batch Size -->
@@ -116,7 +116,7 @@
                     MinWidth="115"
                     Margin="3,0"
                     Padding="8,5"
-                    ToolTip="Read and parse the entire log file to DuckDB format"/>
+                    ToolTip="Read and parse the entire log file to Parquet format"/>
             <Button x:Name="MonitorFileButton" 
                     Content="Monitor File" 
                     Click="MonitorFileButton_Click"
@@ -152,7 +152,7 @@
 
         <!-- DuckDB CLI hint -->
         <TextBlock Grid.Row="6"
-                   Text="To query while parsing: duckdb -readonly &quot;path/to/file.duckdb&quot;"
+                   Text="Monitor mode: Query live with DuckDB using SELECT * FROM 'folder/*.parquet'"
                    FontStyle="Italic"
                    Foreground="Gray"
                    HorizontalAlignment="Center"
