@@ -47,3 +47,4 @@
 /internal/parser/testdata/fuzz/
 # EverQuest logs: never commit full logs (size, other players' names)
 eqlog_*.txt
+/data/

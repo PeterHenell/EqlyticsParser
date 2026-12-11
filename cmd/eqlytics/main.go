@@ -1,10 +1,13 @@
 // Command eqlytics parses EverQuest combat logs.
 //
-//	eqlytics parse [flags] <log>      enriched events and fights as NDJSON
+//	eqlytics parse [flags] <log>      enriched events and fights as NDJSON,
+//	                                  or Parquet files with -out DIR
+//	eqlytics query [-data DIR] "<sql>" run SQL (DuckDB) over the Parquet files
+//	eqlytics compact [-data DIR]      merge small Parquet files
 //	eqlytics coverage <log> [top]     parser coverage report: counts per event
 //	                                  type, unrecognised lines and their shapes
 //
-// Run "eqlytics parse -h" for the parse flags.
+// Run "eqlytics <command> -h" for flags.
 package main
 
 import (
@@ -22,6 +25,10 @@ func main() {
 	switch os.Args[1] {
 	case "parse":
 		err = parseCmd(os.Args[2:], os.Stdout, os.Stderr)
+	case "query":
+		err = queryCmd(os.Args[2:], os.Stdout, os.Stderr)
+	case "compact":
+		err = compactCmd(os.Args[2:], os.Stdout, os.Stderr)
 	case "coverage":
 		if len(os.Args) < 3 {
 			usage()
@@ -41,7 +48,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: eqlytics parse [flags] <log> | eqlytics coverage <log> [top]")
+	fmt.Fprintln(os.Stderr, "usage: eqlytics parse|query|compact|coverage ... (eqlytics <command> -h for help)")
 	os.Exit(2)
 }
 

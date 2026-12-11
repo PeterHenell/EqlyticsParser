@@ -59,3 +59,29 @@ func TestParseCmdResume(t *testing.T) {
 		t.Fatalf("resumed run: %v", out.String())
 	}
 }
+
+func TestParseOutAndQuery(t *testing.T) {
+	dir := t.TempDir()
+	logPath := filepath.Join(dir, "eqlog_Bob_xegony.txt")
+	data := filepath.Join(dir, "data")
+	os.WriteFile(logPath, []byte(
+		"[Tue Aug 15 21:00:00 2023] You slash a rat for 10 points of damage.\r\n"+
+			"[Tue Aug 15 21:00:01 2023] You slash a rat for 5 points of damage. (Critical)\r\n"+
+			"[Tue Aug 15 21:00:02 2023] something nobody parses\r\n"+
+			"[Tue Aug 15 21:00:03 2023] a rat has been slain by You!\r\n"), 0o644)
+	var out, errb bytes.Buffer
+	if err := parseCmd([]string{"-out", data, logPath}, &out, &errb); err != nil {
+		t.Fatal(err, errb.String())
+	}
+	if out.Len() != 0 {
+		t.Errorf("-out printed NDJSON by default: %s", out.String())
+	}
+	out.Reset()
+	if err := queryCmd([]string{"-data", data, "-format", "csv",
+		"SELECT sum(amount) AS dmg, (SELECT count(*) FROM unparsed) AS unp, (SELECT killed FROM combats) AS killed FROM events WHERE source = 'Bob'"}, &out, &errb); err != nil {
+		t.Fatal(err, errb.String())
+	}
+	if got := strings.TrimSpace(out.String()); got != "dmg,unp,killed\n15,1,true" {
+		t.Errorf("query output %q", got)
+	}
+}
