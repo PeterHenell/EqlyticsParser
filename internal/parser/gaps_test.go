@@ -61,6 +61,10 @@ var gapCases = []struct {
 		model.Event{Type: model.Roll, Source: "Swann", Item: "Pack of Woven Nightmares", Amount: 50}},
 	{"[Tue Aug 15 21:41:03 2023] Julliette won the need roll on 1 item(s): Median Tangible Dream Fragment with a roll of 978.",
 		model.Event{Type: model.Roll, Source: "Julliette", Verb: "won need", Item: "Median Tangible Dream Fragment", ItemQty: 1, Amount: 978}},
+	{"[Tue Aug 15 21:41:03 2023] [ANONYMOUS] Stroma <Mage Empire> ",
+		model.Event{Type: model.Who, Source: "Stroma", Item: "Mage Empire"}},
+	{"[Tue Aug 15 21:41:03 2023] [125 Arch Mage] Stroma (Gnome) <Mage Empire>",
+		model.Event{Type: model.Who, Source: "Stroma", Verb: "Arch Mage", Item: "Mage Empire", Amount: 125}},
 	// Chat never matches combat shapes, even when it quotes one.
 	{"[Tue Aug 15 21:41:03 2023] Nork tells the guild, 'Nork hits Terris-Thule for 9000 points of damage.'",
 		model.Event{Type: model.Chat, Source: "Nork"}},
