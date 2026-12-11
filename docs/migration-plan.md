@@ -141,7 +141,7 @@ Throughput needs: the busiest second has 860 lines and the median active second 
                                      browser on localhost
 ```
 
-**Local only** (decided): each player runs their own copy next to the game; no accounts, no uploads, no multi-user server. The HTTP server binds to `127.0.0.1` only. Windows amd64 is the primary target (EQ runs on Windows); Linux/macOS for development and for analysing copied logs. `eqlytics serve` opens `http://localhost:7070` in the default browser.
+**Local only** (decided): each player runs their own copy next to the game; no accounts, no uploads, no multi-user server. The HTTP server binds to `127.0.0.1` only. Windows amd64 is the primary target (EQ runs on Windows); Linux for development and for analysing copied logs. macOS is not supported (decided 2026-12-11: EverQuest support on macOS is poor). `eqlytics serve` opens `http://localhost:7070` in the default browser.
 
 ### 3.1 Repository layout
 
@@ -230,7 +230,7 @@ File lifecycle:
 
 ### 3.6 Analytics: DuckDB
 
-- Driver: `github.com/duckdb/duckdb-go/v2` (official, moved from `marcboeker/go-duckdb`; latest v2.20001.0 bundles DuckDB 2.0.x). It needs cgo but ships prebuilt static libraries for Windows/Linux/macOS amd64+arm64, so no DuckDB build is required. Only the server binary links it.
+- Driver: `github.com/duckdb/duckdb-go/v2` (official, moved from `marcboeker/go-duckdb`; latest v2.20001.0 bundles DuckDB 2.0.x). It needs cgo but ships prebuilt static libraries for Windows and Linux, so no DuckDB build is required. Only the server binary links it.
 - One in-process DuckDB (in-memory database) opened at startup with views:
   ```sql
   CREATE VIEW events  AS SELECT * FROM read_parquet('data/events/**/*.parquet',  hive_partitioning=true, union_by_name=true);
