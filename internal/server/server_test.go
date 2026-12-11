@@ -108,23 +108,27 @@ func TestTailAndLiveStream(t *testing.T) {
 	sc := bufio.NewScanner(resp.Body)
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
 	deadline := time.Now().Add(5 * time.Second)
+	var last []byte
 	for sc.Scan() && time.Now().Before(deadline) {
 		line := sc.Bytes()
 		if !bytes.HasPrefix(line, []byte("data: ")) {
 			continue
 		}
+		last = append(last[:0], line...)
 		var snap LiveSnapshot
 		if err := json.Unmarshal(line[6:], &snap); err != nil {
 			t.Fatal(err)
 		}
-		if e := snap.Encounter; e != nil && len(e.Damage) == 1 && e.Damage[0].Total == 15 {
-			if e.Damage[0].Actor != "Bob" || snap.Status.State != "tailing" || snap.Status.Character != "Bob" {
-				t.Fatalf("snapshot %+v status %+v", e, snap.Status)
+		// The log's timestamps are years old, so the tailer may close the
+		// first fight as soon as it is caught up; session totals cover both.
+		if d := snap.Session.Damage; len(d) == 1 && d[0].Total == 15 {
+			if d[0].Actor != "Bob" || snap.Status.State != "tailing" || snap.Status.Character != "Bob" {
+				t.Fatalf("session %+v status %+v", d, snap.Status)
 			}
 			return
 		}
 	}
-	t.Fatal("never saw the appended hit in the live stream")
+	t.Fatalf("never saw the appended hit in the live stream; last %s", last)
 }
 
 func TestListenLoopbackOnly(t *testing.T) {
