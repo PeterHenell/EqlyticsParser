@@ -20,7 +20,24 @@ go run ./cmd/eqlytics parse -out data eqlog_Char_server.txt            # write P
 go run ./cmd/eqlytics parse -out data -follow eqlog_Char_server.txt    # live, flushes every 30 s
 go run ./cmd/eqlytics query -data data "SELECT * FROM encounters ORDER BY damage_dealt DESC LIMIT 10"
 go run ./cmd/eqlytics compact -data data                               # merge small files (parse does this too)
+
+go run ./cmd/eqlytics serve                                            # local web server on http://127.0.0.1:7070
+go run ./cmd/eqlytics serve -log eqlog_Char_server.txt -data data      # start tailing a log right away
 ```
+
+### Local server
+
+`eqlytics serve` listens on 127.0.0.1 only (it refuses other addresses), rejects requests whose `Host` is not localhost and writes whose `Origin` is not local, and keeps its settings in `config.json` under the user config folder (`%AppData%\eqlytics` on Windows). API:
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/status` | tail state, character, line number, lines/s, caught up |
+| GET, PUT | `/api/config` | log path, log folder, data folder, combat gap, roster, auto start |
+| GET | `/api/logs?dir=` | `eqlog_*.txt` files in a folder (defaults to the usual EQ folders) |
+| POST | `/api/tail/start`, `/api/tail/stop` | start (optionally with `{"log_path": ...}`) or stop tailing |
+| GET | `/api/live` | Server-Sent Events: a full `snapshot` every second (current encounter with DPS, 10 s rolling DPS, damage taken, healing, overheal, top spells; session totals; last 30 encounters; kill/death feed) |
+
+Realtime figures use the same definitions as the DuckDB queries in `internal/metrics`; a test checks they match for every encounter in the excerpt. The page at `/` is a bare test page until the Svelte UI lands.
 
 ### Data folder
 
