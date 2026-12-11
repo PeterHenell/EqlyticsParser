@@ -58,7 +58,9 @@ jobs:
       - name: build the web UI (embedded in the binary)
         working-directory: web
         run: npm ci && npm run build
-      - run: go build -o dist/ ./cmd/eqlytics
+      - name: build (same flags as a release)
+        shell: bash
+        run: scripts/build.sh ci-${GITHUB_SHA::7} && ./dist/eqlytics version
       - name: smoke test (parse -out, query)
         shell: bash
         run: |

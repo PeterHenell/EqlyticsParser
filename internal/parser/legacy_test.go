@@ -8,7 +8,7 @@ import (
 )
 
 // legacyCases are the log lines from the C# xUnit suite
-// (legacy/ParseService.Tests/UnitTest1.cs), one entry per distinct line.
+// (legacy/ParseService.Tests/UnitTest1.cs, removed in phase 7; see git history), one entry per distinct line.
 //
 // Expectations follow the C# assertions, translated to the Go model:
 //   - ActingActor -> Source, TargetActor -> Target, Skill -> Spell,

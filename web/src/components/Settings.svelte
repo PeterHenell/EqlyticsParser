@@ -12,6 +12,9 @@
   let notice = $state('')
   let busy = $state(false)
   let speed = $state(10)
+  let legacyPath = $state('')
+  let version = $state('')
+  api.version().then((v) => (version = v.version)).catch(() => {})
 
   const st = $derived(live.snap?.status)
   const running = $derived(st?.state === 'tailing' || st?.state === 'starting')
@@ -62,6 +65,11 @@
       location.hash = '/live'
     })
   const stop = () => run('Stopped', () => api.stop())
+  const importOld = () =>
+    run('Imported the log file and fight gap from the old app', async () => {
+      cfg = await api.importSettings(legacyPath.trim())
+      await findLogs(cfg.log_dir)
+    })
 
   load()
 </script>
@@ -149,5 +157,15 @@
       </div>
       <button disabled={busy} onclick={save} class="mt-4 rounded-md border border-zinc-700 px-4 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-40">Save</button>
     </Panel>
+
+    <Panel title="Coming from the old Eqlytics app?">
+      <p class="text-sm text-zinc-400">Point to its <code class="text-zinc-300">settings.json</code> to take over the log file and fight gap.</p>
+      <form class="mt-3 flex gap-2" onsubmit={(e) => { e.preventDefault(); importOld() }}>
+        <input bind:value={legacyPath} aria-label="Path to the old settings.json" placeholder="C:\Eqlytics\settings.json"
+          class="flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm" />
+        <button disabled={busy || !legacyPath.trim()} class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-40">Import</button>
+      </form>
+    </Panel>
+    {#if version}<p class="text-center text-xs text-zinc-600">Eqlytics {version}</p>{/if}
   {/if}
 </div>

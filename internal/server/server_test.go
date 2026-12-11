@@ -19,6 +19,9 @@ import (
 func newTestServer(t *testing.T) (*Server, *httptest.Server, string) {
 	t.Helper()
 	dir := t.TempDir()
+	// Keep the first-run default data folder inside the test.
+	t.Setenv("XDG_DATA_HOME", filepath.Join(dir, "xdg"))
+	t.Setenv("LOCALAPPDATA", filepath.Join(dir, "local"))
 	s, err := New(filepath.Join(dir, "cfg", "config.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -134,6 +137,28 @@ func TestTailAndLiveStream(t *testing.T) {
 	t.Fatalf("never saw the appended hit in the live stream; last %s", last)
 }
 
+func TestImportAndVersion(t *testing.T) {
+	s, ts, dir := newTestServer(t)
+	logPath := filepath.Join(dir, "eqlog_Bob_xegony.txt")
+	os.WriteFile(logPath, []byte("x\n"), 0o644)
+	settings := filepath.Join(dir, "settings.json")
+	b, _ := json.Marshal(map[string]any{"logfile_path": logPath, "seconds_between_combats": 25, "batch_size": 1000, "output_folder": "output"})
+	os.WriteFile(settings, b, 0o644)
+	res, m := do(t, "POST", ts.URL+"/api/config/import", `{"path":"`+filepath.ToSlash(settings)+`"}`, nil)
+	if res.StatusCode != 200 || m["log_path"] != logPath || m["combat_gap_s"].(float64) != 25 {
+		t.Fatalf("import %v %v", res.Status, m)
+	}
+	if c, _ := LoadConfig(s.ConfigPath); c.CombatGapS != 25 {
+		t.Errorf("not saved: %+v", c)
+	}
+	if res, _ := do(t, "POST", ts.URL+"/api/config/import", `{"path":"/nope/settings.json"}`, nil); res.StatusCode != 400 {
+		t.Errorf("missing file: %v", res.Status)
+	}
+	if res, m := do(t, "GET", ts.URL+"/api/version", "", nil); res.StatusCode != 200 || m["version"] == "" {
+		t.Errorf("version %v %v", res.Status, m)
+	}
+}
+
 func TestListenLoopbackOnly(t *testing.T) {
 	if _, err := Listen("0.0.0.0:0"); err == nil {
 		t.Error("0.0.0.0 accepted")
@@ -181,6 +206,12 @@ func TestReplay(t *testing.T) {
 
 func TestAnalyticsEndpoints(t *testing.T) {
 	_, ts, dir := newTestServer(t)
+	// A new install stores data by default; with no data folder there is
+	// nothing to analyse.
+	if res, m := do(t, "GET", ts.URL+"/api/analytics/encounters", "", nil); res.StatusCode != 200 || m["total"].(float64) != 0 {
+		t.Fatalf("default data folder: %v %v", res.Status, m)
+	}
+	do(t, "PUT", ts.URL+"/api/config", `{"combat_gap_s":15}`, nil)
 	if res, m := do(t, "GET", ts.URL+"/api/analytics/encounters", "", nil); res.StatusCode != http.StatusConflict {
 		t.Fatalf("without data folder: %v %v", res.Status, m)
 	}

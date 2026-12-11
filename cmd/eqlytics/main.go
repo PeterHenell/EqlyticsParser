@@ -4,7 +4,12 @@
 //	                                  or Parquet files with -out DIR
 //	eqlytics query [-data DIR] "<sql>" run SQL (DuckDB) over the Parquet files
 //	eqlytics compact [-data DIR]      merge small Parquet files
-//	eqlytics serve [flags]            local web server with live metrics
+//	eqlytics [serve] [flags]          local web server with live metrics and
+//	                                  analytics (the default, so double-clicking
+//	                                  eqlytics.exe opens the app)
+//	eqlytics import-settings <file>   take the log path and fight gap from the
+//	                                  old C# app's settings.json
+//	eqlytics version
 //	eqlytics coverage <log> [top]     parser coverage report: counts per event
 //	                                  type, unrecognised lines and their shapes
 //
@@ -16,42 +21,60 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
+
+	"github.com/PeterHenell/EqlyticsParser/internal/buildinfo"
+	"github.com/PeterHenell/EqlyticsParser/internal/server"
 )
 
 func main() {
-	if len(os.Args) < 2 {
-		usage()
+	args := os.Args[1:]
+	// No command, or flags only: run the app.
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") && args[0] != "-h" && args[0] != "--help" {
+		args = append([]string{"serve"}, args...)
 	}
 	var err error
-	switch os.Args[1] {
+	switch args[0] {
+	case "version":
+		fmt.Println("eqlytics", buildinfo.String())
+	case "import-settings":
+		if len(args) != 2 {
+			usage()
+		}
+		err = importSettingsCmd(args[1], os.Stdout)
 	case "parse":
-		err = parseCmd(os.Args[2:], os.Stdout, os.Stderr)
+		err = parseCmd(args[1:], os.Stdout, os.Stderr)
 	case "query":
-		err = queryCmd(os.Args[2:], os.Stdout, os.Stderr)
+		err = queryCmd(args[1:], os.Stdout, os.Stderr)
 	case "compact":
-		err = compactCmd(os.Args[2:], os.Stdout, os.Stderr)
+		err = compactCmd(args[1:], os.Stdout, os.Stderr)
 	case "serve":
-		err = serveCmd(os.Args[2:], os.Stdout, os.Stderr)
+		err = serveCmd(args[1:], os.Stdout, os.Stderr)
 	case "coverage":
-		if len(os.Args) < 3 {
+		if len(args) < 2 {
 			usage()
 		}
 		top := 40
-		if len(os.Args) > 3 {
-			fmt.Sscan(os.Args[3], &top)
+		if len(args) > 2 {
+			fmt.Sscan(args[2], &top)
 		}
-		err = withFile(os.Args[2], func(r io.Reader) error { return coverageCmd(r, os.Stdout, top) })
+		err = withFile(args[1], func(r io.Reader) error { return coverageCmd(r, os.Stdout, top) })
 	default:
 		usage()
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "eqlytics:", err)
+		if len(os.Args) == 1 {
+			// Started by double-click: keep the window open long enough to read.
+			fmt.Fprint(os.Stderr, "Press Enter to close.")
+			bufio.NewReader(os.Stdin).ReadString('\n')
+		}
 		os.Exit(1)
 	}
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: eqlytics parse|query|compact|serve|coverage ... (eqlytics <command> -h for help)")
+	fmt.Fprintln(os.Stderr, "usage: eqlytics [serve|parse|query|compact|coverage|import-settings|version] ... (eqlytics <command> -h for help)")
 	os.Exit(2)
 }
 
@@ -68,4 +91,24 @@ func newScanner(r io.Reader) *bufio.Scanner {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 1024*1024), 16*1024*1024)
 	return sc
+}
+
+// importSettingsCmd applies the old app's settings.json to the saved settings.
+func importSettingsCmd(path string, stdout io.Writer) error {
+	cfgPath := server.DefaultConfigPath()
+	c, err := server.LoadConfig(cfgPath)
+	if err != nil {
+		return err
+	}
+	if c, err = server.ImportLegacySettings(path, c); err != nil {
+		return err
+	}
+	if err := c.Validate(); err != nil {
+		return err
+	}
+	if err := server.SaveConfig(cfgPath, c); err != nil {
+		return err
+	}
+	fmt.Fprintf(stdout, "saved %s: log %s, fight gap %d s, data folder %s\n", cfgPath, c.LogPath, c.CombatGapS, c.DataDir)
+	return nil
 }

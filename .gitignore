@@ -1,50 +1,9 @@
-﻿################################################################################
-# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
-################################################################################
-
-/.vs
-/App/obj
-/ParseService/obj
-/ParseService.Tests/bin/Debug/netcoreapp3.1
-/ParseService.Tests/obj/Debug/netcoreapp3.1
-/ParseService.Tests/obj
-
-/src/Rampage World Tour_aradune-20230331-181949.txt
-/v2/LogParserService/.vs
-/v2/LogParserService/ConsoleApp/.vs/ConsoleApp
-/v2/LogParserService/ConsoleApp/ConsoleApp/bin/Debug/net8.0
-/v2/LogParserService/ConsoleApp/ConsoleApp/obj
-/v2/LogParserService/LogParserService/.vs/LogParserService
-/v2/LogParserService/LogParserService/LogParserService/bin/Debug/net8.0
-/v2/LogParserService/LogParserService/LogParserService/obj
-/v2/LogParserService/LogParserService/ParseService/bin
-/v2/LogParserService/LogParserService/ParseService/obj
-/v2/LogParserService/LogParserService/ParseService.Tests/bin
-/v2/LogParserService/LogParserService/ParseService.Tests/obj
-/v2/LogParserService/LogParserService/Pipelines/bin/Debug/net8.0
-/v2/LogParserService/LogParserService/Pipelines/obj
-/v2/ElasticWriterService/ElasticWriterService/bin/Debug
-/v2/ElasticWriterService/ElasticWriterService/ElasticWriterService/bin/Debug/net8.0
-/v2/ElasticWriterService/ElasticWriterService/ElasticWriterService/obj
-/v2/ElasticWriterService/ElasticWriterService/obj
-/v2/ElasticWriterService/ElasticWriterService/.vs
-/v2/LogParserService/ConsoleApp/.vs/ProjectEvaluation
-/v2/LogParserService/LogParserService/.vs/ProjectEvaluation
-/v2/LogParserService/LogParserService/EqParseModels/bin/Debug/net8.0
-/v2/LogParserService/LogParserService/EqParseModels/obj/Debug/net8.0
-/v2/LogParserService/LogParserService/EqParseModels/obj
-/v2/TailApp/EqLogTailApp/.vs/EqLogTailApp
-/v2/TailApp/EqLogTailApp/EqLogTailApp/bin/Debug/net8.0
-/v2/TailApp/EqLogTailApp/EqLogTailApp/obj
-/v2/TailApp/EqLogTailApp/.vs/ProjectEvaluation
-/v2/TailApp/EqLogTailApp
-/src/active/output
-
 # Go
 /dist/
 /eqlytics
 /eqlytics.exe
 /internal/parser/testdata/fuzz/
+
 # EverQuest logs: never commit full logs (size, other players' names)
 eqlog_*.txt
 /data/
@@ -53,3 +12,6 @@ eqlog_*.txt
 web/node_modules/
 internal/server/web/dist/*
 !internal/server/web/dist/.gitkeep
+
+# editors
+/.vs/
