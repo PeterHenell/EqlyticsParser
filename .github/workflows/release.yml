@@ -66,7 +66,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.goos }}
-          path: eqlytics-*.*
+          # The archives only, not the staging folder (its name has dots too).
+          path: |
+            eqlytics-*.zip
+            eqlytics-*.tar.gz
           retention-days: 7
 
   release:
@@ -81,9 +84,13 @@ jobs:
           merge-multiple: true
       - name: publish
         run: |
-          sha256sum eqlytics-* > SHA256SUMS.txt
+          shopt -s nullglob
+          files=(eqlytics-*.zip eqlytics-*.tar.gz)
+          ls -l "${files[@]}"
+          [ ${#files[@]} -eq 2 ] || { echo "expected 2 archives, got ${#files[@]}" >&2; exit 1; }
+          sha256sum "${files[@]}" > SHA256SUMS.txt
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$TAG" eqlytics-* SHA256SUMS.txt --clobber -R "$GITHUB_REPOSITORY"
+            gh release upload "$TAG" "${files[@]}" SHA256SUMS.txt --clobber -R "$GITHUB_REPOSITORY"
           else
-            gh release create "$TAG" eqlytics-* SHA256SUMS.txt --generate-notes --title "Eqlytics $TAG" -R "$GITHUB_REPOSITORY"
+            gh release create "$TAG" "${files[@]}" SHA256SUMS.txt --generate-notes --title "Eqlytics $TAG" -R "$GITHUB_REPOSITORY"
           fi
