@@ -6,7 +6,7 @@ lives in [legacy/](legacy/) until the Go version reaches parity.
 
 ## Go (work in progress)
 
-Requires Go 1.26+ and a C compiler (cgo, for DuckDB): gcc on Linux, Xcode tools on macOS, MinGW-w64 on Windows.
+Requires Go 1.26+ and a C compiler (cgo, for DuckDB): MinGW-w64 on Windows, gcc on Linux. Supported platforms are Windows (primary) and Linux; macOS is not supported.
 
 ```sh
 go test ./...                                          # all tests
