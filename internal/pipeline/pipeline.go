@@ -1,0 +1,187 @@
+// Package pipeline wires reader -> parser -> enricher -> sink.
+//
+// Stages are goroutines joined by bounded channels of line batches. Parsing
+// runs in its own goroutine; enrichment is single-threaded and ordered
+// because it is stateful. A full 1.2M-line log parses in a few seconds, so
+// no parallel parse stage is needed yet.
+package pipeline
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/PeterHenell/EqlyticsParser/internal/enrich"
+	"github.com/PeterHenell/EqlyticsParser/internal/logline"
+	"github.com/PeterHenell/EqlyticsParser/internal/model"
+	"github.com/PeterHenell/EqlyticsParser/internal/parser"
+	"github.com/PeterHenell/EqlyticsParser/internal/source"
+)
+
+// Config for one run over one log file.
+type Config struct {
+	Path   string
+	From   source.Position
+	Follow bool
+	Poll   time.Duration
+	Enrich enrich.Config // LogID is filled in by Run
+	// Progress, when set, is called after each processed batch with the
+	// position to resume from and the current log id.
+	Progress func(pos source.Position, logID string)
+	// NoPrescan skips the player-learning pass over the existing file.
+	NoPrescan bool
+	// Now returns the current floating local time (tests override it).
+	Now func() time.Time
+}
+
+// Stats counts what a run saw.
+type Stats struct {
+	Lines     int64
+	Malformed int64
+	ByType    map[model.EventType]int64
+	Resets    int
+}
+
+type parsed struct {
+	line source.Line
+	ev   model.Event
+	err  error
+}
+
+// Run processes the log until EOF (or, when following, until ctx is done).
+// Open fights are closed at the end. A cancelled follow is not an error.
+func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error) {
+	if cfg.Now == nil {
+		cfg.Now = FloatingNow
+	}
+	logID, err := source.LogID(cfg.Path)
+	if err != nil {
+		return nil, err
+	}
+	ecfg := cfg.Enrich
+	ecfg.LogID = logID
+	if !cfg.NoPrescan {
+		if ecfg.Roster, err = Prescan(ctx, cfg.Path, ecfg.Character, ecfg.Roster); err != nil {
+			return nil, err
+		}
+	}
+	en := enrich.New(ecfg, sink)
+	res := &Enrichment{Enricher: en, Stats: Stats{ByType: map[model.EventType]int64{}}}
+
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	lines := make(chan []source.Line, 16)
+	events := make(chan []parsed, 16)
+	readErr := make(chan error, 1)
+	go func() {
+		defer close(lines)
+		readErr <- source.Read(ctx, cfg.Path, cfg.From, source.Options{Follow: cfg.Follow, Poll: cfg.Poll, IdleMarkers: cfg.Follow}, lines)
+	}()
+	go func() {
+		defer close(events)
+		for batch := range lines {
+			out := make([]parsed, len(batch))
+			for i, l := range batch {
+				out[i].line = l
+				ts, body, err := logline.Split(l.Text)
+				if err != nil {
+					out[i].err = err
+					continue
+				}
+				out[i].ev = parser.Parse(ts, body)
+			}
+			select {
+			case events <- out:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+
+	var procErr error
+	for batch := range events {
+		if procErr != nil {
+			continue // drain
+		}
+		if len(batch) == 0 {
+			procErr = en.Idle(cfg.Now())
+			continue
+		}
+		for i := range batch {
+			p := &batch[i]
+			if p.line.Reset {
+				res.Resets++
+				if id, err := source.LogID(cfg.Path); err == nil {
+					logID = id
+				}
+				if procErr = en.Reset(logID); procErr != nil {
+					break
+				}
+			}
+			res.Lines++
+			if p.err != nil {
+				res.Malformed++
+				continue
+			}
+			p.ev.LineNo = p.line.No
+			res.ByType[p.ev.Type]++
+			if procErr = en.Process(&p.ev); procErr != nil {
+				break
+			}
+		}
+		if procErr == nil && cfg.Progress != nil {
+			last := batch[len(batch)-1].line
+			cfg.Progress(source.Position{Offset: last.End, LineNo: last.No}, logID)
+		}
+		if procErr != nil {
+			cancel()
+		}
+	}
+	err = <-readErr
+	if procErr != nil {
+		return res, procErr
+	}
+	if err != nil && !(cfg.Follow && errors.Is(err, context.Canceled)) {
+		return res, err
+	}
+	return res, en.Close()
+}
+
+// Enrichment is the result of a run.
+type Enrichment struct {
+	*enrich.Enricher
+	Stats
+}
+
+// FloatingNow is the current local wall-clock time expressed in UTC, the
+// same convention as log timestamps (see logline).
+func FloatingNow() time.Time {
+	n := time.Now()
+	return time.Date(n.Year(), n.Month(), n.Day(), n.Hour(), n.Minute(), n.Second(), 0, time.UTC)
+}
+
+// Prescan reads the file as it is now and returns the players it can
+// identify (see enrich.Learner), including the given roster.
+func Prescan(ctx context.Context, path, self string, roster []enrich.Player) ([]enrich.Player, error) {
+	l := enrich.NewLearner(self, roster)
+	lines := make(chan []source.Line, 16)
+	errc := make(chan error, 1)
+	go func() {
+		defer close(lines)
+		errc <- source.Read(ctx, path, source.Position{}, source.Options{}, lines)
+	}()
+	for batch := range lines {
+		for _, ln := range batch {
+			ts, body, err := logline.Split(ln.Text)
+			if err != nil || !enrich.Wants(body) {
+				continue
+			}
+			ev := parser.Parse(ts, body)
+			l.Observe(&ev)
+		}
+	}
+	if err := <-errc; err != nil {
+		return nil, err
+	}
+	return l.Players(), nil
+}

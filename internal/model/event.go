@@ -26,6 +26,7 @@ const (
 	Roll         EventType = "roll"          // X rolled a N on Item.
 	Raid         EventType = "raid"          // X joined the raid.
 	Chat         EventType = "chat"          // X tells the guild, '...'
+	Who          EventType = "who"           // [85 Cleric] X (Iksar) <Guild>  (/who output: Verb=class, Amount=level, Item=guild)
 	Affected     EventType = "affected"      // X is <spell landing text>.
 	Unknown      EventType = "unknown"       // nothing matched
 )
@@ -35,7 +36,14 @@ const (
 const Self = "You"
 
 // Event is one parsed log line. Fields that do not apply to a type are empty.
+// The parser fills the line-level fields; the enricher fills identity,
+// self/pet/player flags and combat ids.
 type Event struct {
+	LogID     string `json:"log_id,omitempty"`
+	LineNo    int64  `json:"line_no,omitempty"` // 1-based; (LogID, LineNo) is the event id
+	Character string `json:"character,omitempty"`
+	Server    string `json:"server,omitempty"`
+
 	TS   time.Time `json:"ts"`
 	Type EventType `json:"type"`
 
@@ -59,5 +67,26 @@ type Event struct {
 	Item    string `json:"item,omitempty"`
 	ItemQty int64  `json:"item_qty,omitempty"`
 
+	// Set by the enricher.
+	SourceOwner    string `json:"source_owner,omitempty"` // pet/warder/familiar owner, else = Source
+	SourceIsPlayer bool   `json:"source_is_player,omitempty"`
+	TargetIsPlayer bool   `json:"target_is_player,omitempty"`
+	SourceIsSelf   bool   `json:"source_is_self,omitempty"`
+	TargetIsSelf   bool   `json:"target_is_self,omitempty"`
+	CombatID       int64  `json:"combat_id,omitempty"`    // 0 = not part of a fight; else LineNo of the fight's first event
+	EncounterID    int64  `json:"encounter_id,omitempty"` // 0 = outside any encounter; else LineNo of its first event
+
 	Raw string `json:"-"` // the body text (without timestamp)
 }
+
+// IsDamage reports whether the event deals damage (starts or extends a fight).
+func (e *Event) IsDamage() bool {
+	switch e.Type {
+	case Melee, SpellDamage, Proc, DamageShield, DoT:
+		return true
+	}
+	return false
+}
+
+// IsHeal reports whether the event is a direct heal or heal over time.
+func (e *Event) IsHeal() bool { return e.Type == Heal || e.Type == HoT }

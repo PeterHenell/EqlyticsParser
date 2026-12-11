@@ -51,6 +51,19 @@ var rules = []rule{
 		},
 	},
 	{
+		// /who output: "[85 Cleric] Name (Iksar) <Guild>", "[ANONYMOUS] Name <Guild>".
+		// The body starts with "[", which no other shape does.
+		name: "who", typ: model.Who, any: []string{"["},
+		re: re(` ?\[(?:(?P<lvl>\d+) (?P<class>[A-Za-z ]+?)|ANONYMOUS)\] (?P<src>[A-Z][a-z]+)(?: \([A-Za-z ]+\))?(?: <(?P<guild>[^>]+)>)? *`),
+		build: func(ev *model.Event, g groups) bool {
+			ev.Source, ev.Verb, ev.Item = g.s("src"), g.s("class"), g.s("guild")
+			if l := g.s("lvl"); l != "" {
+				return setAmount(ev, l)
+			}
+			return true
+		},
+	},
+	{
 		// X slashes Y for N points of damage. (Critical)
 		// X hit Y for N points of fire damage by Spell Rk. II. (Critical Twincast)
 		// X hit Y for N points of non-melee damage.  (proc)
