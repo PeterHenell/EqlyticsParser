@@ -1,0 +1,63 @@
+// Package model defines the typed combat event produced by the parser.
+package model
+
+import "time"
+
+// EventType classifies a parsed log line. Values are stable strings because
+// they are written to Parquet and used in queries.
+type EventType string
+
+const (
+	Melee        EventType = "melee"         // X slashes Y for N points of damage.
+	SpellDamage  EventType = "spell_damage"  // X hit Y for N points of fire damage by Spell.
+	Proc         EventType = "proc"          // X hit Y for N points of non-melee damage.
+	DamageShield EventType = "damage_shield" // Y is pierced by X's thorns for N points of non-melee damage.
+	DoT          EventType = "dot"           // Y has taken N damage from Spell by X.
+	Miss         EventType = "miss"          // X tries to hit Y, but Y dodges!
+	Heal         EventType = "heal"          // X healed Y for A (B) hit points by Spell.
+	HoT          EventType = "hot"           // X healed Y over time for A (B) hit points by Spell.
+	Slain        EventType = "slain"         // Y has been slain by X!
+	Resist       EventType = "resist"        // Y resisted your Spell!
+	Interrupt    EventType = "interrupt"     // X's Spell spell is interrupted. / fizzles!
+	BeginCast    EventType = "begin_cast"    // X begins casting Spell.
+	Disc         EventType = "disc"          // X activates Spell.
+	Cured        EventType = "cured"         // Y is cured of Spell by X.
+	Loot         EventType = "loot"          // --X has looted a Item from Y.--
+	Roll         EventType = "roll"          // X rolled a N on Item.
+	Raid         EventType = "raid"          // X joined the raid.
+	Chat         EventType = "chat"          // X tells the guild, '...'
+	Affected     EventType = "affected"      // X is <spell landing text>.
+	Unknown      EventType = "unknown"       // nothing matched
+)
+
+// Self is the canonical name used for the log owner ("You", "YOU", "your").
+// The enricher (phase 2) replaces it with the character name.
+const Self = "You"
+
+// Event is one parsed log line. Fields that do not apply to a type are empty.
+type Event struct {
+	TS   time.Time `json:"ts"`
+	Type EventType `json:"type"`
+
+	Source     string `json:"source,omitempty"` // acting actor; empty when the log does not say
+	Target     string `json:"target,omitempty"`
+	Verb       string `json:"verb,omitempty"`        // slashes, healed, tries to hit -> "hit", joined, ...
+	Spell      string `json:"spell,omitempty"`       // spell, skill, disc, damage shield kind ("thorns")
+	DamageType string `json:"damage_type,omitempty"` // fire, non-melee, ... ("" = plain melee)
+
+	// Amount is damage dealt or the actual (effective) heal. For heals of the
+	// form "for A (B)", Amount=A, Intended=B and Overheal=B-A. Without the
+	// parenthesised value Intended=Amount and Overheal=0.
+	Amount    int64 `json:"amount,omitempty"`
+	Intended  int64 `json:"intended,omitempty"`
+	Overheal  int64 `json:"overheal,omitempty"`
+	HasAmount bool  `json:"-"`
+
+	Outcome   string   `json:"outcome,omitempty"`   // miss outcome: miss, dodge, parry, block, riposte, absorb, invulnerable, other
+	Modifiers []string `json:"modifiers,omitempty"` // Critical, Flurry, Twincast, Wild Rampage, ...
+
+	Item    string `json:"item,omitempty"`
+	ItemQty int64  `json:"item_qty,omitempty"`
+
+	Raw string `json:"-"` // the body text (without timestamp)
+}
