@@ -1,6 +1,6 @@
 # EqlyticsParser → Go migration plan
 
-Status: proposal, for review
+Status: proposal, for review (rev 2: Peter's answers and real-log analysis folded in)
 Date: 2026-12-11
 
 ## 1. Summary
@@ -93,6 +93,37 @@ Design
 
 What is worth keeping: the regexes and especially the **~116 real log lines in the tests**, which become the Go golden test corpus.
 
+### 2.6 Coverage on a real log
+
+Sample: `eqlog_Anamorf_aradune_20230827_202046.txt` (106 MB, 1,179,402 lines, CRLF, 15 to 27 Aug 2023, raid nights of 300k to 410k lines). The current regexes were run over it in a Python port (same patterns, same order, case-insensitive), so numbers are close to, not identical with, the C# result.
+
+| Parser | Lines | Share |
+|---|---:|---:|
+| Damage (melee and "by spell") | 460,987 | 39.1% |
+| Heal / HoT | 201,245 | 17.1% |
+| **Unparsed** | **167,767** | **14.2%** |
+| Miss | 127,465 | 10.8% |
+| BeginCasting | 94,662 | 8.0% |
+| AffectedBySpell | 78,101 | 6.6% |
+| DoT | 20,928 | 1.8% |
+| DamageShield | 20,019 | 1.7% |
+| Disc, Slain, Loot, Resist, Interrupt, Cured, Raid | 7,230 | 0.6% |
+
+Lines that carry an amount but are lost today (fix in phase 1):
+
+| Gap | Lines | Example |
+|---|---:|---|
+| Damage shield / proc damage swallowed by the `X is Y.` catch-all, stored **without amount** | 8,628 | `Stormfur`s pet is pierced by Thornbustle's thorns for 1200 points of non-melee damage.` |
+| Singular `1 point of damage` | 4,478 | `Neeltje`s pet bites Terris-Thule for 1 point of damage.` |
+| Heal with no healer named | 3,902 | `Eldersongs has been healed for 354 hit points by Aura of Renewal Effect II.` |
+| Hyphenated target (DS regex has no `-`) | 1,913 | `Terris-Thule is burned by Ixolotl's flames for 320 points of non-melee damage.` |
+| Multi-word modifier | 865 | `... by Earnest Light Rk. II. (Critical Twincast)` |
+| Spell names with parentheses, NPC names with commas | 264 | `... by Blood Magic III (Dena).`, `Gregan, Overseer of the Sands hits ...` |
+
+The rest of the unparsed lines are mostly non-numeric spell landing messages (`X quivers as a bolt of energy surges through them.`, `X suffers.`), item focus procs (`Your ... feels alive with power.`), rune absorbs (`... magical skin absorbs the blow!`), loot rolls (`Balzar rolled a 371 on ...`, 4,358 lines), worn-off messages and experience. Absorbs and rolls get their own event types; the rest stay in `unparsed` for now. BeginCasting also misses hyphenated NPC casters (`Cazic-Thule begins casting Death Touch.`), which matters for boss timelines. Two lines in the file are corrupt (no timestamp) and must be skipped, not crash the reader.
+
+Throughput needs: the busiest second has 860 lines and the median active second 5, so live parsing is trivial. Bulk import of this file should take a few seconds in Go; the Python port of the current regexes needs 21 s.
+
 ## 3. Target architecture
 
 ```
@@ -109,7 +140,7 @@ What is worth keeping: the regexes and especially the **~116 real log lines in t
                                      browser on localhost
 ```
 
-Runs locally on the player's machine (EQ is a Windows game, so Windows amd64 is the primary target; Linux/macOS for development and for analysing copied logs). `eqlytics serve` opens `http://localhost:7070`.
+**Local only** (decided): each player runs their own copy next to the game; no accounts, no uploads, no multi-user server. The HTTP server binds to `127.0.0.1` only. Windows amd64 is the primary target (EQ runs on Windows); Linux/macOS for development and for analysing copied logs. `eqlytics serve` opens `http://localhost:7070` in the default browser.
 
 ### 3.1 Repository layout
 
@@ -231,7 +262,19 @@ Metric definitions live in one Go package used by both the aggregator and the eq
 
 ### 3.8 Web UI
 
-- Stack: Vite + TypeScript + React (or Svelte; see open questions), **uPlot** for high-frequency realtime line charts, **Apache ECharts** for analytics charts and tables. Built assets embedded with `go:embed`, so the product is one exe.
+Goal (from Peter): modern and snappy. Chosen stack:
+
+| Concern | Choice | Why |
+|---|---|---|
+| Framework | **Svelte 5** + TypeScript, built with **Vite** | compiled, no virtual DOM, fine-grained reactivity (runes): updating many live numbers per second stays cheap; small bundle, fast first paint |
+| Styling | **Tailwind CSS v4** + a small component set (e.g. shadcn-svelte / Bits UI) | consistent modern look, dark mode by default (players run it beside the game at night) |
+| Time-series charts | **uPlot** | canvas, built for streaming; handles tens of series at 1 Hz updates without jank |
+| Bar / breakdown charts | **Apache ECharts** (tree-shaken, canvas renderer) | ranked bars, stacked areas, pies for spell breakdowns |
+| Tables | **TanStack Table** (headless) with virtual scrolling | fight lists and spell tables with thousands of rows |
+| Routing | single-page app, two top-level routes `/live` and `/analytics` plus `/settings` | |
+
+No SSR or Node at runtime: `vite build` output is embedded with `go:embed`, so the shipped product is still one exe. Analytics responses are JSON at first; if large timelines get slow, switch those endpoints to Arrow IPC (DuckDB can produce it directly).
+
 - Header: character/server, tail status (tailing / idle / error), lines/s, unparsed %.
 - **Realtime view**: current fight card (target, timer, raid DPS), DPS-over-time line chart per actor, ranked bars for damage done / healing done / overhealing, damage taken, event ticker (kills, deaths, big crits). Toggle "group pets with owner". Previous fights in this session listed on the side.
 - **Analytics view**: filter bar (date range, character, encounter/target), fight list table → fight detail (damage, healing/overheal, timeline, spell breakdown), trends tab, coverage tab, optional SQL console.
@@ -243,8 +286,8 @@ Each phase ends with something runnable. Sizes are rough (S ≈ days, M ≈ 1 to
 
 | # | Phase | Deliverable / exit criteria | Size |
 |---|---|---|---|
-| 0 | Baseline | Move C# to `legacy/`. Collect a golden corpus: the 116 test lines plus 2 to 3 real raid logs. Run the C# console on them and save JSON output as reference. Go module, CI (lint, test, build Windows/Linux). | S |
-| 1 | Parser core | `internal/logline`, `internal/parser` with all event families. All xUnit cases ported as table tests and passing. Differential test vs C# reference on real logs, with every intentional difference documented (bugs in 2.5). Coverage report of unparsed lines. Benchmark. | M |
+| 0 | Baseline | Move C# to `legacy/`. Golden corpus: the 116 test lines plus Peter's sample log (kept in the project files, **not committed**: 106 MB and full of other players' names). Commit a trimmed excerpt (a few thousand lines covering every shape in 2.6) under `testdata/`. Run the C# console on the sample and save its output as reference if a Windows/.NET machine is handy; otherwise use the Python port from 2.6. Go module, CI (lint, test, build Windows/Linux). | S |
+| 1 | Parser core | `internal/logline`, `internal/parser` with all event families. All xUnit cases ported as table tests and passing. Every gap in 2.6 fixed: **zero unparsed lines that contain an amount** on the sample log. Coverage report of remaining unparsed shapes. Bulk-parse benchmark on the sample (target: under 5 s). | M |
 | 2 | Pipeline + CLI | Reader, tailer (rotation, resume from offset), enricher (self, pets, roster, new combat segmenter). `eqlytics parse <log>` writes NDJSON to stdout for inspection. | M |
 | 3 | Parquet + DuckDB | Writer with tmp+rename, partitioning, compaction, manifest. `eqlytics parse --out data/` and `eqlytics query "<sql>"`. Verify files open in the stock DuckDB CLI. | M |
 | 4 | Server + realtime backend | `eqlytics serve`: config API, start/stop tail, SSE hub, aggregator with metric tests (realtime == DuckDB for the same fight). | M |
@@ -267,16 +310,19 @@ Phases 5 and 6 can run in parallel once phase 4's API shapes are fixed. A `--rep
 
 - **cgo on Windows**: DuckDB requires cgo. Mitigated by prebuilt bindings; CI must cross-build the Windows exe (zig cc or a Windows runner). Parser/writer stay pure Go.
 - **Regex behaviour differences** between .NET and RE2 (case-insensitivity, `\s`, lazy matching). Mitigated by the golden and differential tests.
-- **Log format coverage**: only ~116 sample lines exist in the repo; real raid logs are needed to find unhandled shapes (absorbed/rune damage, rampage and wild rampage, reflected spells, pet-specific lines, etc.).
+- **Log format coverage**: the sample log covers one character, class mix and expansion era (Aug 2023). Other players' logs (different classes, newer expansions, other client languages or settings) will show new shapes; the `unparsed` dataset and coverage tab make them visible instead of silently dropped.
 - **File churn while querying**: solved by atomic rename + compaction; needs a Windows test because rename-over-open-file semantics differ.
 
-## 7. Open questions
+## 7. Decisions and open questions
 
-1. **Real logs**: can you provide one or two full raid-night logs (they stay local) for the golden corpus and the C# baseline?
-2. **Deployment**: is "run locally next to the game, browser on localhost" right, or should the server also accept uploads / multiple characters from several machines (guild-wide)?
-3. **Frontend framework**: React (largest ecosystem) or Svelte (smaller, simpler)? Default proposal: React + TypeScript.
-4. **Combat definition**: per-target fights rolled into encounters, with a 15 s gap, OK? Should heals/buffs keep a fight alive?
-5. **Raw line retention**: keep the `raw` column in `events` (simplest for debugging, ~2x size) or only in `unparsed`?
-6. **Roster source**: guild dump file, in-log raid output, or both?
-7. **Elastic stack** in `src/active/`: confirm it can be deleted.
-8. **Existing Parquet files** from the C# version: do they need importing, or is re-parsing the original logs enough? (Re-parsing is recommended; ids are deterministic.)
+Decided (Peter, 2026-12-11):
+- **Sample data**: `eqlog_Anamorf_aradune_20230827_202046.txt`, multi-day, used as the golden corpus (see 2.6).
+- **Deployment**: local only; each user runs their own copy.
+- **UI**: modern and snappy, tooling left to us; chosen stack in 3.8.
+
+Still open (defaults in brackets; work proceeds on the default unless told otherwise):
+1. **Combat definition**: per-target fights rolled into encounters, 15 s gap; heals and buffs do not keep a fight alive. [as stated]
+2. **Raw line retention**: keep `raw` in `events` or only in `unparsed`? [keep in both; revisit if files get large]
+3. **Roster source**: guild dump file, in-log raid output, or both? [both]
+4. **Elastic stack** in `src/active/`: delete in phase 7? [yes]
+5. **Existing Parquet files** from the C# version: import, or just re-parse the original logs? [re-parse]
