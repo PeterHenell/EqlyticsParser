@@ -19,7 +19,47 @@ import (
 	"github.com/PeterHenell/EqlyticsParser/internal/model"
 	"github.com/PeterHenell/EqlyticsParser/internal/pipeline"
 	"github.com/PeterHenell/EqlyticsParser/internal/source"
+	store "github.com/PeterHenell/EqlyticsParser/internal/store/parquet"
 )
+
+// teeSink forwards to several sinks in order.
+type teeSink []enrich.Sink
+
+func (t teeSink) Event(ev *model.Event) error {
+	for _, s := range t {
+		if err := s.Event(ev); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t teeSink) CombatStart(c *enrich.Combat) error {
+	for _, s := range t {
+		if err := s.CombatStart(c); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t teeSink) CombatEnd(c *enrich.Combat) error {
+	for _, s := range t {
+		if err := s.CombatEnd(c); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t teeSink) EncounterEnd(e *enrich.Encounter) error {
+	for _, s := range t {
+		if err := s.EncounterEnd(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 // parseCmd implements "eqlytics parse".
 func parseCmd(args []string, stdout, stderr io.Writer) error {
@@ -32,9 +72,11 @@ func parseCmd(args []string, stdout, stderr io.Writer) error {
 	character := fs.String("character", "", "log owner (default: from the file name eqlog_<Character>_<server>.txt)")
 	server := fs.String("server", "", "server (default: from the file name)")
 	gap := fs.Duration("gap", 15*time.Second, "a fight ends after this long without damage to or from its enemy")
-	only := fs.String("only", "all", "what to print: all, events, combats (combat ends and encounters), players")
+	only := fs.String("only", "", "what to print: all, events, combats (combat ends and encounters), players, none\n(default all, or none with -out)")
+	out := fs.String("out", "", "data folder: write Parquet files there, resume where the last run stopped (see -fresh)")
+	fresh := fs.Bool("fresh", false, "with -out: re-import the log from line 1, replacing its earlier files")
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "usage: eqlytics parse [flags] <log>\n\nPrints NDJSON records; each has \"record\": event, combat_start, combat_end, encounter or player.\n\nflags:")
+		fmt.Fprintln(stderr, "usage: eqlytics parse [flags] <log>\n\nPrints NDJSON records (each has \"record\": event, combat_start, combat_end, encounter or player)\nand/or writes Parquet files with -out.\n\nflags:")
 		fs.PrintDefaults()
 	}
 	// Allow flags after the path too.
@@ -55,10 +97,16 @@ func parseCmd(args []string, stdout, stderr io.Writer) error {
 		fs.Usage()
 		return errors.New("parse: missing log file")
 	}
+	if *only == "" {
+		*only = "all"
+		if *out != "" {
+			*only = "none"
+		}
+	}
 	switch *only {
-	case "all", "events", "combats", "players":
+	case "all", "events", "combats", "players", "none":
 	default:
-		return fmt.Errorf("parse: -only must be all, events, combats or players")
+		return fmt.Errorf("parse: -only must be all, events, combats, players or none")
 	}
 
 	ecfg := enrich.Config{CombatGap: *gap, Character: *character, Server: *server}
@@ -94,6 +142,20 @@ func parseCmd(args []string, stdout, stderr io.Writer) error {
 			return fmt.Errorf("state: %w", err)
 		}
 	}
+	logID, err := source.LogID(path)
+	if err != nil {
+		return err
+	}
+	if *out != "" && !*fresh && from == (source.Position{}) {
+		p, ok, err := store.Resume(*out, logID)
+		if err != nil {
+			return err
+		}
+		if ok {
+			from = p
+			fmt.Fprintf(stderr, "resuming at line %d (use -fresh to re-import)\n", from.LineNo)
+		}
+	}
 	if *fromEnd && from == (source.Position{}) {
 		p, err := source.EndPosition(path)
 		if err != nil {
@@ -105,6 +167,19 @@ func parseCmd(args []string, stdout, stderr io.Writer) error {
 	w := bufio.NewWriterSize(stdout, 256*1024)
 	sink := &jsonSink{enc: json.NewEncoder(w), only: *only}
 	sink.enc.SetEscapeHTML(false)
+	var sinks teeSink
+	if *only != "none" {
+		sinks = append(sinks, sink)
+	}
+	var pw *store.Writer
+	if *out != "" {
+		pw, err = store.NewWriter(*out, logID, abs, ecfg.Character, ecfg.Server, from == (source.Position{}), store.Options{})
+		if err != nil {
+			return err
+		}
+		sinks = append(sinks, pw)
+	}
+	lastCompact := time.Now()
 
 	ctx := context.Background()
 	if *follow {
@@ -119,17 +194,48 @@ func parseCmd(args []string, stdout, stderr io.Writer) error {
 	}
 	res, err := pipeline.Run(ctx, pipeline.Config{
 		Path: path, From: from, Follow: *follow, Enrich: ecfg,
-		Progress: func(pos source.Position, logID string) {
+		Progress: func(pos source.Position, logID string) error {
 			if *follow {
 				w.Flush()
 			}
 			if saver != nil {
 				saver.update(pos, logID, false)
 			}
+			if pw != nil {
+				return pw.Progress(pos, logID)
+			}
+			return nil
 		},
-	}, sink)
+		Idle: func() error {
+			if pw == nil {
+				return nil
+			}
+			if err := pw.Tick(); err != nil {
+				return err
+			}
+			if time.Since(lastCompact) > time.Hour {
+				lastCompact = time.Now()
+				_, err := store.Compact(*out)
+				return err
+			}
+			return nil
+		},
+	}, sinks)
 	if saver != nil {
 		saver.flush()
+	}
+	if pw != nil {
+		if cerr := pw.Close(); err == nil {
+			err = cerr
+		}
+		if err == nil && res != nil {
+			err = store.WritePlayers(*out, ecfg.Character, ecfg.Server, res.Players())
+		}
+		if err == nil {
+			var st store.CompactStats
+			st, err = store.Compact(*out)
+			fmt.Fprintf(stderr, "wrote %d files to %s, compacted %d files into %d\n", pw.Files, *out, st.FilesIn, st.FilesOut)
+		}
 	}
 	if res != nil && (*only == "players" || *only == "all") {
 		for _, p := range res.Players() {

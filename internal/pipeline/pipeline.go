@@ -27,7 +27,10 @@ type Config struct {
 	Enrich enrich.Config // LogID is filled in by Run
 	// Progress, when set, is called after each processed batch with the
 	// position to resume from and the current log id.
-	Progress func(pos source.Position, logID string)
+	Progress func(pos source.Position, logID string) error
+	// Idle, when set, is called while following each time the reader has
+	// caught up (after quiet fights were closed).
+	Idle func() error
 	// NoPrescan skips the player-learning pass over the existing file.
 	NoPrescan bool
 	// Now returns the current floating local time (tests override it).
@@ -105,6 +108,12 @@ func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error)
 		}
 		if len(batch) == 0 {
 			procErr = en.Idle(cfg.Now())
+			if procErr == nil && cfg.Idle != nil {
+				procErr = cfg.Idle()
+			}
+			if procErr != nil {
+				cancel()
+			}
 			continue
 		}
 		for i := range batch {
@@ -131,7 +140,7 @@ func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error)
 		}
 		if procErr == nil && cfg.Progress != nil {
 			last := batch[len(batch)-1].line
-			cfg.Progress(source.Position{Offset: last.End, LineNo: last.No}, logID)
+			procErr = cfg.Progress(source.Position{Offset: last.End, LineNo: last.No}, logID)
 		}
 		if procErr != nil {
 			cancel()

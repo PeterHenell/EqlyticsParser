@@ -6,7 +6,7 @@ lives in [legacy/](legacy/) until the Go version reaches parity.
 
 ## Go (work in progress)
 
-Requires Go 1.24+.
+Requires Go 1.26+ and a C compiler (cgo, for DuckDB): gcc on Linux, Xcode tools on macOS, MinGW-w64 on Windows.
 
 ```sh
 go test ./...                                          # all tests
@@ -15,7 +15,40 @@ go run ./cmd/eqlytics parse eqlog_Char_server.txt      # enriched events, fights
 go run ./cmd/eqlytics parse -only combats eqlog_Char_server.txt            # just the fight summaries
 go run ./cmd/eqlytics parse -follow -state eq.state eqlog_Char_server.txt  # live; Ctrl-C and rerun to resume
 go test ./internal/parser -update                      # regenerate the golden file after an intended change
+
+go run ./cmd/eqlytics parse -out data eqlog_Char_server.txt            # write Parquet; rerun to add new lines
+go run ./cmd/eqlytics parse -out data -follow eqlog_Char_server.txt    # live, flushes every 30 s
+go run ./cmd/eqlytics query -data data "SELECT * FROM encounters ORDER BY damage_dealt DESC LIMIT 10"
+go run ./cmd/eqlytics compact -data data                               # merge small files (parse does this too)
 ```
+
+### Data folder
+
+```
+data/
+  events/character=X/server=Y/date=YYYY-MM-DD/part-<log_id>-<first>-<last>.parquet
+  unparsed/...     lines no rule recognised (log_id, line_no, ts, raw)
+  combats/...      one row per fight (date = fight start)
+  encounters/...   one row per encounter
+  players/character=X/server=Y/players.parquet
+  _manifest.json   per log: path and how far it has been written
+```
+
+- Files are written as `*.tmp`, fsynced and renamed, so a reader never sees a
+  half-written file. Rows are flushed every 50k rows or 30 s, and the
+  manifest position is saved only after the rows up to it are on disk.
+- `parse -out` resumes from the manifest. `-fresh` re-imports a log from
+  line 1 and removes its earlier files first, so a log is never stored twice.
+- Compaction merges a log's files per partition into one sorted file (128k-row
+  row groups). Inputs are renamed to `*.old` before the merged file appears, so
+  queries never count rows twice.
+- `ts` columns are plain `TIMESTAMP` holding the log's own wall-clock time.
+  `character`, `server` and `date` are partition columns (Hive style), not
+  stored in the files.
+- The files open in any DuckDB:
+  `SELECT * FROM read_parquet('data/events/**/*.parquet', hive_partitioning = true)`.
+- `eqlytics query` defines the views `events`, `unparsed`, `combats`,
+  `encounters` and `players` that way.
 
 `parse` flags: `-follow`, `-from-end`, `-state FILE` (resume where the last run
 stopped), `-roster FILE` (guild or raid `/outputfile` dump), `-character`,
@@ -46,7 +79,8 @@ all|events|combats|players`. Every output line has a `record` field:
 
 Known limits: several NPCs with the same name fighting at once count as one
 fight; a follow that sees the file truncated and refilled past its old size
-within one poll (250 ms) misses the reset.
+within one poll (250 ms) misses the reset. When a run resumes in the middle
+of a fight, the rest of that fight becomes a new fight.
 
 Layout so far:
 
@@ -58,5 +92,7 @@ Layout so far:
 | `internal/source` | file reader and follower: partial lines, truncation, rotation, resume position, log id |
 | `internal/enrich` | self/pet/player flags, player learning, roster import, fight and encounter segmentation |
 | `internal/pipeline` | reader -> parser -> enricher -> sink goroutines |
-| `cmd/eqlytics` | CLI: `parse`, `coverage` |
+| `internal/store/parquet` | Parquet writer, manifest, compaction |
+| `internal/store/duck` | in-process DuckDB with views over the data folder |
+| `cmd/eqlytics` | CLI: `parse`, `query`, `compact`, `coverage` |
 | `testdata/sample-excerpt.txt` | ~3k real lines covering every shape in a 1.18M-line raid log, with golden output |
