@@ -2,10 +2,11 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading;
 
 namespace App.Pipelines.Producers
 {
-    internal class TextReaderSource : ILogSource
+    public class TextReaderSource : ILogSource
     {
         private readonly TextReader reader;
 
@@ -14,9 +15,9 @@ namespace App.Pipelines.Producers
             this.reader = input ?? throw new ArgumentNullException(nameof(input));
         }
 
-        public IEnumerable<string> Read(bool ignore)
+        public IEnumerable<string> Read(CancellationToken cancellationToken)
         {
-            while (true)
+            while (!cancellationToken.IsCancellationRequested)
             {
                 string line = reader.ReadLine();
                 if (line == null) 
