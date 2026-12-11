@@ -1,0 +1,139 @@
+package server
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func newTestServer(t *testing.T) (*Server, *httptest.Server, string) {
+	t.Helper()
+	dir := t.TempDir()
+	s, err := New(filepath.Join(dir, "cfg", "config.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.hub.Interval = 20 * time.Millisecond
+	ts := httptest.NewServer(s.Handler())
+	t.Cleanup(func() { s.tailer.Stop(); ts.Close() })
+	return s, ts, dir
+}
+
+func do(t *testing.T, method, url, body string, hdr map[string]string) (*http.Response, map[string]any) {
+	t.Helper()
+	req, _ := http.NewRequest(method, url, strings.NewReader(body))
+	for k, v := range hdr {
+		req.Header.Set(k, v)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var m map[string]any
+	json.NewDecoder(res.Body).Decode(&m)
+	return res, m
+}
+
+func TestConfigAndGuard(t *testing.T) {
+	s, ts, dir := newTestServer(t)
+	logPath := filepath.Join(dir, "eqlog_Bob_xegony.txt")
+	os.WriteFile(logPath, []byte("[Tue Aug 15 21:00:00 2023] You slash a rat for 10 points of damage.\n"), 0o644)
+
+	res, m := do(t, "GET", ts.URL+"/api/config", "", nil)
+	if res.StatusCode != 200 || m["combat_gap_s"].(float64) != 15 {
+		t.Fatalf("defaults %v %v", res.Status, m)
+	}
+	body, _ := json.Marshal(Config{LogPath: logPath, CombatGapS: 20})
+	if res, m = do(t, "PUT", ts.URL+"/api/config", string(body), nil); res.StatusCode != 200 {
+		t.Fatalf("put %v %v", res.Status, m)
+	}
+	if c, _ := LoadConfig(s.ConfigPath); c.LogPath != logPath || c.CombatGapS != 20 {
+		t.Errorf("saved %+v", c)
+	}
+	if res, _ = do(t, "PUT", ts.URL+"/api/config", `{"log_path":"/nope.txt"}`, nil); res.StatusCode != 400 {
+		t.Errorf("bad path accepted: %v", res.Status)
+	}
+	// Cross-site write and foreign Host are refused.
+	if res, _ = do(t, "POST", ts.URL+"/api/tail/stop", "", map[string]string{"Origin": "https://evil.example"}); res.StatusCode != 403 {
+		t.Errorf("foreign origin: %v", res.Status)
+	}
+	req, _ := http.NewRequest("GET", ts.URL+"/api/status", nil)
+	req.Host = "evil.example"
+	if res, _ := http.DefaultClient.Do(req); res.StatusCode != 403 {
+		t.Errorf("foreign host: %v", res.Status)
+	}
+	// Log discovery.
+	_, m = do(t, "GET", ts.URL+"/api/logs?dir="+dir, "", nil)
+	if logs := m["logs"].([]any); len(logs) != 1 || logs[0].(map[string]any)["character"] != "Bob" {
+		t.Errorf("logs %v", m)
+	}
+	// The page is served.
+	if res, err := http.Get(ts.URL + "/"); err != nil || res.StatusCode != 200 {
+		t.Errorf("index %v %v", res, err)
+	}
+}
+
+func TestTailAndLiveStream(t *testing.T) {
+	s, ts, dir := newTestServer(t)
+	go s.hub.Run(t.Context())
+	logPath := filepath.Join(dir, "eqlog_Bob_xegony.txt")
+	os.WriteFile(logPath, []byte("[Tue Aug 15 21:00:00 2023] You slash a rat for 10 points of damage.\n"), 0o644)
+
+	res, m := do(t, "POST", ts.URL+"/api/tail/start", `{"log_path":"`+filepath.ToSlash(logPath)+`"}`,
+		map[string]string{"Origin": ts.URL, "Content-Type": "application/json"})
+	if res.StatusCode != 200 {
+		t.Fatalf("start %v %v", res.Status, m)
+	}
+	resp, err := http.Get(ts.URL + "/api/live")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if ct := resp.Header.Get("Content-Type"); ct != "text/event-stream" {
+		t.Fatalf("content type %q", ct)
+	}
+	// Append a line; a later snapshot must show both hits by Bob.
+	f, _ := os.OpenFile(logPath, os.O_APPEND|os.O_WRONLY, 0)
+	f.WriteString("[Tue Aug 15 21:00:01 2023] You slash a rat for 5 points of damage.\n")
+	f.Close()
+
+	sc := bufio.NewScanner(resp.Body)
+	sc.Buffer(make([]byte, 1<<20), 1<<20)
+	deadline := time.Now().Add(5 * time.Second)
+	for sc.Scan() && time.Now().Before(deadline) {
+		line := sc.Bytes()
+		if !bytes.HasPrefix(line, []byte("data: ")) {
+			continue
+		}
+		var snap LiveSnapshot
+		if err := json.Unmarshal(line[6:], &snap); err != nil {
+			t.Fatal(err)
+		}
+		if e := snap.Encounter; e != nil && len(e.Damage) == 1 && e.Damage[0].Total == 15 {
+			if e.Damage[0].Actor != "Bob" || snap.Status.State != "tailing" || snap.Status.Character != "Bob" {
+				t.Fatalf("snapshot %+v status %+v", e, snap.Status)
+			}
+			return
+		}
+	}
+	t.Fatal("never saw the appended hit in the live stream")
+}
+
+func TestListenLoopbackOnly(t *testing.T) {
+	if _, err := Listen("0.0.0.0:0"); err == nil {
+		t.Error("0.0.0.0 accepted")
+	}
+	ln, err := Listen("127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ln.Close()
+}

@@ -16,50 +16,10 @@ import (
 	"time"
 
 	"github.com/PeterHenell/EqlyticsParser/internal/enrich"
+	"github.com/PeterHenell/EqlyticsParser/internal/ingest"
 	"github.com/PeterHenell/EqlyticsParser/internal/model"
-	"github.com/PeterHenell/EqlyticsParser/internal/pipeline"
 	"github.com/PeterHenell/EqlyticsParser/internal/source"
-	store "github.com/PeterHenell/EqlyticsParser/internal/store/parquet"
 )
-
-// teeSink forwards to several sinks in order.
-type teeSink []enrich.Sink
-
-func (t teeSink) Event(ev *model.Event) error {
-	for _, s := range t {
-		if err := s.Event(ev); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (t teeSink) CombatStart(c *enrich.Combat) error {
-	for _, s := range t {
-		if err := s.CombatStart(c); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (t teeSink) CombatEnd(c *enrich.Combat) error {
-	for _, s := range t {
-		if err := s.CombatEnd(c); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (t teeSink) EncounterEnd(e *enrich.Encounter) error {
-	for _, s := range t {
-		if err := s.EncounterEnd(e); err != nil {
-			return err
-		}
-	}
-	return nil
-}
 
 // parseCmd implements "eqlytics parse".
 func parseCmd(args []string, stdout, stderr io.Writer) error {
@@ -109,77 +69,26 @@ func parseCmd(args []string, stdout, stderr io.Writer) error {
 		return fmt.Errorf("parse: -only must be all, events, combats, players or none")
 	}
 
-	ecfg := enrich.Config{CombatGap: *gap, Character: *character, Server: *server}
-	if c, s, ok := source.CharacterServer(path); ok {
-		if ecfg.Character == "" {
-			ecfg.Character = c
-		}
-		if ecfg.Server == "" {
-			ecfg.Server = s
-		}
-	}
-	if *rosterPath != "" {
-		f, err := os.Open(*rosterPath)
-		if err != nil {
-			return err
-		}
-		ecfg.Roster, err = enrich.ReadRoster(f)
-		f.Close()
-		if err != nil {
-			return fmt.Errorf("roster: %w", err)
-		}
-	}
-
+	var from *source.Position
 	abs, _ := filepath.Abs(path)
-	var from source.Position
 	if *statePath != "" {
 		if st, err := loadState(*statePath); err == nil && st.Path == abs {
 			if id, err := source.LogID(path); err == nil && id == st.LogID {
-				from = st.Position
-				fmt.Fprintf(stderr, "resuming at line %d\n", from.LineNo)
+				p := st.Position
+				from = &p
 			}
 		} else if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("state: %w", err)
 		}
 	}
-	logID, err := source.LogID(path)
-	if err != nil {
-		return err
-	}
-	if *out != "" && !*fresh && from == (source.Position{}) {
-		p, ok, err := store.Resume(*out, logID)
-		if err != nil {
-			return err
-		}
-		if ok {
-			from = p
-			fmt.Fprintf(stderr, "resuming at line %d (use -fresh to re-import)\n", from.LineNo)
-		}
-	}
-	if *fromEnd && from == (source.Position{}) {
-		p, err := source.EndPosition(path)
-		if err != nil {
-			return err
-		}
-		from = p
-	}
 
 	w := bufio.NewWriterSize(stdout, 256*1024)
 	sink := &jsonSink{enc: json.NewEncoder(w), only: *only}
 	sink.enc.SetEscapeHTML(false)
-	var sinks teeSink
+	var sinks []enrich.Sink
 	if *only != "none" {
 		sinks = append(sinks, sink)
 	}
-	var pw *store.Writer
-	if *out != "" {
-		pw, err = store.NewWriter(*out, logID, abs, ecfg.Character, ecfg.Server, from == (source.Position{}), store.Options{})
-		if err != nil {
-			return err
-		}
-		sinks = append(sinks, pw)
-	}
-	lastCompact := time.Now()
 
 	ctx := context.Background()
 	if *follow {
@@ -192,8 +101,10 @@ func parseCmd(args []string, stdout, stderr io.Writer) error {
 	if *statePath != "" {
 		saver = &stateSaver{path: *statePath, logPath: abs}
 	}
-	res, err := pipeline.Run(ctx, pipeline.Config{
-		Path: path, From: from, Follow: *follow, Enrich: ecfg,
+	res, err := ingest.Run(ctx, ingest.Options{
+		Path: path, Data: *out, Follow: *follow, FromEnd: *fromEnd, Fresh: *fresh, From: from,
+		Character: *character, Server: *server, Gap: *gap, RosterPath: *rosterPath,
+		Sinks: sinks, Log: stderr,
 		Progress: func(pos source.Position, logID string) error {
 			if *follow {
 				w.Flush()
@@ -201,43 +112,13 @@ func parseCmd(args []string, stdout, stderr io.Writer) error {
 			if saver != nil {
 				saver.update(pos, logID, false)
 			}
-			if pw != nil {
-				return pw.Progress(pos, logID)
-			}
 			return nil
 		},
-		Idle: func() error {
-			if pw == nil {
-				return nil
-			}
-			if err := pw.Tick(); err != nil {
-				return err
-			}
-			if time.Since(lastCompact) > time.Hour {
-				lastCompact = time.Now()
-				_, err := store.Compact(*out)
-				return err
-			}
-			return nil
-		},
-	}, sinks)
+	})
 	if saver != nil {
 		saver.flush()
 	}
-	if pw != nil {
-		if cerr := pw.Close(); err == nil {
-			err = cerr
-		}
-		if err == nil && res != nil {
-			err = store.WritePlayers(*out, ecfg.Character, ecfg.Server, res.Players())
-		}
-		if err == nil {
-			var st store.CompactStats
-			st, err = store.Compact(*out)
-			fmt.Fprintf(stderr, "wrote %d files to %s, compacted %d files into %d\n", pw.Files, *out, st.FilesIn, st.FilesOut)
-		}
-	}
-	if res != nil && (*only == "players" || *only == "all") {
+	if res != nil && res.Enrichment != nil && (*only == "players" || *only == "all") {
 		for _, p := range res.Players() {
 			if perr := sink.Player(p); err == nil {
 				err = perr
@@ -247,7 +128,7 @@ func parseCmd(args []string, stdout, stderr io.Writer) error {
 	if ferr := w.Flush(); err == nil {
 		err = ferr
 	}
-	if res != nil {
+	if res != nil && res.Enrichment != nil {
 		fmt.Fprintf(stderr, "lines %d, malformed %d, resets %d\n", res.Lines, res.Malformed, res.Resets)
 		var types []string
 		for t := range res.ByType {

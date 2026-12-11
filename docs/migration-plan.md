@@ -1,7 +1,7 @@
 # EqlyticsParser → Go migration plan
 
 Status: proposal, for review (rev 2: Peter's answers and real-log analysis folded in)
-Implementation: phases 0 to 3 (Go module, parser core, pipeline and CLI, Parquet and DuckDB) done, see section 4.
+Implementation: phases 0 to 4 (Go module, parser core, pipeline and CLI, Parquet and DuckDB, local server with live updates) done, see section 4.
 Date: 2026-12-11
 
 ## 1. Summary
@@ -301,6 +301,8 @@ Phase 0 and 1 status (2026-12-11): C# moved to `legacy/`, Go module with CI, all
 Phase 2 status (2026-12-11): reader and follower (partial lines, truncation, rotation, resume via `-state`), enricher (self, pets, roster import, player learning from raid/chat/who/heals with a hostile check, per-enemy fights rolled into encounters, ids = first line number), `eqlytics parse` NDJSON with event, combat_start, combat_end, encounter and player records. On the sample log: 145 players found, 1,735 fights in 468 encounters, 99.8% of damage events assigned to a fight (the rest name no attacker); about 8 s for the whole file including the player pass.
 
 Phase 3 status (2026-12-11): `parse -out data/` writes Hive-partitioned Parquet (events, unparsed, combats, encounters, players) with tmp+fsync+rename, a manifest for resume, `-fresh` re-import without duplicates, and compaction that never exposes duplicate rows; `eqlytics query` runs SQL over views in an in-process DuckDB 2.0; `eqlytics compact`. Go 1.26 is now required (parquet-go v0.33). On the sample log: 106 MB log -> 18 MB of Parquet in 20 files, about 15 s end to end; the files read correctly in stock DuckDB 2.0.1. Combats and encounters are kept as their own datasets instead of the single `combats` table sketched in 3.4.
+
+Phase 4 status (2026-12-11): `eqlytics serve` on 127.0.0.1 with config, log discovery, start/stop tail and status endpoints, Host and Origin checks, and `/api/live` SSE. The shared ingest package drives both `parse` and the server. The realtime aggregator keeps the current encounter, session totals, the last 30 encounters and a kill/death feed; it sends a full snapshot each second instead of deltas, which keeps clients simple (lists are capped, so snapshots stay small). Metric definitions live in `internal/metrics` with their SQL twins, and a test checks realtime damage done, damage taken, healing and duration equal DuckDB's for every encounter of the excerpt. On the sample log the server catches up on 1.18M lines and then follows the file.
 
 Phases 5 and 6 can run in parallel once phase 4's API shapes are fixed. A `--replay` mode is important early: it makes the realtime view developable without being logged in to EQ.
 

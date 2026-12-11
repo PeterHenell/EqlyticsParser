@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>eqlytics</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Minimal status page for phase 4. The real UI (Svelte) replaces it in phase 5. */
+  :root { color-scheme: dark; --bg:#111418; --fg:#e6e6e6; --dim:#8a919a; --acc:#6cb6ff; --bar:#24476b; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  header { display:flex; gap:12px; align-items:center; padding:10px 16px; border-bottom:1px solid #222; flex-wrap:wrap; }
+  header b { color:var(--acc); }
+  main { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; padding:16px; }
+  section { background:#171b21; border-radius:6px; padding:10px 12px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--dim); margin:0 0 8px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  td { padding:2px 4px; white-space:nowrap; }
+  td.n { text-align:right; }
+  tr.row td:first-child { position:relative; }
+  .bar { position:absolute; left:0; top:2px; bottom:2px; background:var(--bar); z-index:0; border-radius:2px; }
+  .lbl { position:relative; z-index:1; }
+  .dim { color:var(--dim); }
+  input { width:420px; max-width:90vw; background:#0c0f12; color:var(--fg); border:1px solid #333; padding:4px; }
+  button { background:#24476b; color:#fff; border:0; padding:5px 10px; border-radius:4px; cursor:pointer; }
+</style>
+</head>
+<body>
+<header>
+  <b>eqlytics</b>
+  <span id="state" class="dim">connecting…</span>
+  <input id="log" placeholder="path to eqlog_Character_server.txt" list="logs">
+  <datalist id="logs"></datalist>
+  <button id="start">Start</button><button id="stop">Stop</button>
+</header>
+<main>
+  <section><h2 id="enc">No fight yet</h2><table id="dmg"></table></section>
+  <section><h2>Healing (effective / overheal)</h2><table id="heal"></table></section>
+  <section><h2>Damage taken</h2><table id="taken"></table></section>
+  <section><h2>Recent encounters</h2><table id="recent"></table></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => n >= 1e6 ? (n/1e6).toFixed(2)+'M' : n >= 1e3 ? (n/1e3).toFixed(1)+'k' : String(Math.round(n));
+const esc = s => String(s || '(unknown)').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function rows(el, list, cols) {
+  const max = Math.max(1, ...list.map(r => r.total));
+  el.innerHTML = list.slice(0, 15).map(r =>
+    `<tr class="row"><td><div class="bar" style="width:${100*r.total/max}%"></div><span class="lbl">${esc(r.actor)}</span></td>` +
+    cols.map(c => `<td class="n">${c(r)}</td>`).join('') + '</tr>').join('');
+}
+function render(s) {
+  const st = s.status;
+  $('state').textContent = `${st.state}${st.character ? ' · ' + st.character + ' (' + st.server + ')' : ''} · line ${st.line_no} · ${fmt(st.lines_per_sec)}/s` +
+    (s.lines ? ` · unparsed ${(100*s.unknown/s.lines).toFixed(1)}%` : '') + (st.error ? ' · ' + st.error : '');
+  if (document.activeElement !== $('log') && st.log_path) $('log').value = st.log_path;
+  const e = s.encounter;
+  if (e) {
+    $('enc').textContent = `${e.active ? '⚔ ' : ''}${e.primary_enemy} · ${e.duration_s}s · ${fmt(e.total_damage / e.duration_s)} raid DPS` + (e.kills ? ` · ${e.kills} kills` : '');
+    rows($('dmg'), e.damage, [r => fmt(r.total), r => fmt(r.rate) + ' dps', r => e.active ? fmt(r.rolling || 0) + ' 10s' : '']);
+    rows($('heal'), e.healing, [r => fmt(r.total), r => '<span class="dim">' + fmt(r.overheal) + '</span>', r => fmt(r.rate) + ' hps']);
+    rows($('taken'), e.taken, [r => fmt(r.total)]);
+  }
+  $('recent').innerHTML = (s.recent || []).slice(0, 12).map(r =>
+    `<tr><td>${esc(r.primary_enemy)}</td><td class="n">${r.duration_s}s</td><td class="n">${fmt(r.damage_dealt)}</td><td class="n">${fmt(r.damage_dealt / r.duration_s)} dps</td></tr>`).join('');
+}
+new EventSource('/api/live').addEventListener('snapshot', ev => render(JSON.parse(ev.data)));
+fetch('/api/logs').then(r => r.json()).then(d => {
+  $('logs').innerHTML = (d.logs || []).map(l => `<option value="${esc(l.path)}">${esc(l.character)} · ${esc(l.server)}</option>`).join('');
+}).catch(() => {});
+const post = (url, body) => fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})})
+  .then(r => r.json()).then(j => { if (j.error) $('state').textContent = 'error: ' + j.error; });
+$('start').onclick = () => post('/api/tail/start', {log_path: $('log').value.trim()});
+$('stop').onclick = () => post('/api/tail/stop');
+</script>
+</body>
+</html>

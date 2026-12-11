@@ -4,6 +4,7 @@
 //	                                  or Parquet files with -out DIR
 //	eqlytics query [-data DIR] "<sql>" run SQL (DuckDB) over the Parquet files
 //	eqlytics compact [-data DIR]      merge small Parquet files
+//	eqlytics serve [flags]            local web server with live metrics
 //	eqlytics coverage <log> [top]     parser coverage report: counts per event
 //	                                  type, unrecognised lines and their shapes
 //
@@ -29,6 +30,8 @@ func main() {
 		err = queryCmd(os.Args[2:], os.Stdout, os.Stderr)
 	case "compact":
 		err = compactCmd(os.Args[2:], os.Stdout, os.Stderr)
+	case "serve":
+		err = serveCmd(os.Args[2:], os.Stdout, os.Stderr)
 	case "coverage":
 		if len(os.Args) < 3 {
 			usage()
@@ -48,7 +51,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: eqlytics parse|query|compact|coverage ... (eqlytics <command> -h for help)")
+	fmt.Fprintln(os.Stderr, "usage: eqlytics parse|query|compact|serve|coverage ... (eqlytics <command> -h for help)")
 	os.Exit(2)
 }
 
