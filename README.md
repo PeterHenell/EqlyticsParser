@@ -1,10 +1,18 @@
-# EqlyticsParser
+# Eqlytics
 
-EverQuest combat log parser. The project is being rewritten in Go; see
-[docs/migration-plan.md](docs/migration-plan.md). The original C# solution
-lives in [legacy/](legacy/) until the Go version reaches parity.
+EverQuest combat log parser: live DPS, healing and damage taken while you
+play, and analytics over every fight you have logged. One local program
+(Windows, and Linux for development) with a web UI in your browser.
 
-## Go (work in progress)
+**Players:** download the latest Windows zip from
+[Releases](https://github.com/PeterHenell/EqlyticsParser/releases), unzip it
+and double-click `eqlytics.exe`. See the [user guide](docs/user-guide.md).
+
+The project was rewritten from C# to Go; see
+[docs/migration-plan.md](docs/migration-plan.md). The C# version is in the git
+history (last in commit `cc98eba`).
+
+## Development
 
 Requires Go 1.26+ and a C compiler (cgo, for DuckDB): MinGW-w64 on Windows, gcc on Linux, plus Node 22+ to build the web UI. Supported platforms are Windows (primary) and Linux; macOS is not supported.
 
@@ -21,7 +29,8 @@ go run ./cmd/eqlytics parse -out data -follow eqlog_Char_server.txt    # live, f
 go run ./cmd/eqlytics query -data data "SELECT * FROM encounters ORDER BY damage_dealt DESC LIMIT 10"
 go run ./cmd/eqlytics compact -data data                               # merge small files (parse does this too)
 
-go run ./cmd/eqlytics serve                                            # local web server on http://127.0.0.1:7070
+go run ./cmd/eqlytics                                                  # = serve: local web server on http://127.0.0.1:7070
+go run ./cmd/eqlytics import-settings path/to/settings.json            # take log path and fight gap from the old C# app
 go run ./cmd/eqlytics serve -log eqlog_Char_server.txt -data data      # start tailing a log right away
 go run ./cmd/eqlytics serve -replay eqlog_Char_server.txt -speed 10    # play an old log back as if live, 10x
 ```
@@ -32,12 +41,16 @@ The UI lives in `web/` (Svelte 5, TypeScript, Vite, Tailwind CSS 4, uPlot). `npm
 
 ```sh
 cd web && npm ci && npm run build && cd ..   # build the UI
-go build -o dist/ ./cmd/eqlytics             # one binary with the UI inside
+scripts/build.sh                             # dist/eqlytics(.exe) with the UI inside (static C++ runtime on Windows)
 cd web && npm run dev                        # UI development with hot reload; proxies /api to a running `eqlytics serve`
 npm run check && npm test                    # type check and unit tests (in web/)
 ```
 
 Without a built UI the server falls back to a bare status page. CI uploads the Windows and Linux binaries of every build as artifacts.
+
+### Releases
+
+Push a version tag (`git tag v1.0.0 && git push origin v1.0.0`). The `release` workflow builds Windows and Linux binaries natively (DuckDB needs cgo), stamps the version (`eqlytics version`), smoke-tests them and publishes a GitHub release with `eqlytics-<tag>-windows-amd64.zip`, `eqlytics-<tag>-linux-amd64.tar.gz` (each with the user guide) and `SHA256SUMS.txt`. Re-run it for an existing tag from the Actions tab. A first-run config stores fights in `%LocalAppData%\eqlytics\data` (`~/.local/share/eqlytics` on Linux).
 
 The Live view shows the current encounter (timer, raid DPS, enemies), DPS over time for the top eight damage dealers, damage done (total, DPS, 10 s rolling DPS), healing (effective, overheal, HPS), damage taken, top heals, recent encounters and a kill/death feed, for the encounter or the whole session. The Analytics view reads the data folder: an encounter list with filters (character, dates, enemy, length), an encounter page (DPS and healing/damage-taken timelines, damage done with crit and hit rates, damage by spell or skill, healing with overheal, healing by spell, damage taken, healing received), trends of one player's DPS, HPS or damage share across encounters, parser coverage (unrecognised lines grouped by shape) and a SQL console. Settings picks the log (found in the usual EverQuest folders), the data folder and the fight gap, and starts following or a replay.
 
@@ -49,6 +62,8 @@ The Live view shows the current encounter (timer, raid DPS, enemies), DPS over t
 |---|---|---|
 | GET | `/api/status` | tail state, character, line number, lines/s, caught up |
 | GET, PUT | `/api/config` | log path, log folder, data folder, combat gap, roster, auto start |
+| POST | `/api/config/import` | apply the old C# app's `settings.json` (`{"path": ...}`) |
+| GET | `/api/version` | build version |
 | GET | `/api/logs?dir=` | `eqlog_*.txt` files in a folder (defaults to the usual EQ folders) |
 | POST | `/api/tail/start`, `/api/tail/stop` | start (optionally with `{"log_path": ...}`) or stop tailing |
 | POST | `/api/replay/start` | replay an old log as if live (`{"log_path": ..., "speed": 10}`); nothing is saved |

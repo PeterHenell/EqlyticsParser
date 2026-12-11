@@ -3,6 +3,8 @@
 //	GET  /api/status        tail state, log, line rate
 //	GET  /api/config        settings
 //	PUT  /api/config        change settings (JSON body), saved to disk
+//	POST /api/config/import apply the old app's settings.json ({"path": ...})
+//	GET  /api/version       build version
 //	GET  /api/logs?dir=     eqlog_*.txt files in dir (default: detected EverQuest\Logs)
 //	POST /api/tail/start    follow the configured log (optional JSON {"log_path": ...})
 //	POST /api/tail/stop
@@ -31,6 +33,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/PeterHenell/EqlyticsParser/internal/buildinfo"
 	"github.com/PeterHenell/EqlyticsParser/internal/live"
 )
 
@@ -99,6 +102,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, s.tailer.Status()) })
 	mux.HandleFunc("GET /api/config", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, s.Config()) })
 	mux.HandleFunc("PUT /api/config", s.putConfig)
+	mux.HandleFunc("POST /api/config/import", s.importConfig)
+	mux.HandleFunc("GET /api/version", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, map[string]string{"version": buildinfo.String()})
+	})
 	mux.HandleFunc("GET /api/logs", func(w http.ResponseWriter, r *http.Request) {
 		dir := r.URL.Query().Get("dir")
 		if dir == "" {
@@ -193,6 +200,34 @@ func (s *Server) putConfig(w http.ResponseWriter, r *http.Request) {
 	}
 	c.defaults()
 	if err := c.Validate(); err != nil {
+		httpError(w, http.StatusBadRequest, err)
+		return
+	}
+	if err := SaveConfig(s.ConfigPath, c); err != nil {
+		httpError(w, http.StatusInternalServerError, err)
+		return
+	}
+	s.mu.Lock()
+	s.cfg = c
+	s.mu.Unlock()
+	writeJSON(w, c)
+}
+
+// importConfig applies the old C# app's settings.json ({"path": ...}) and
+// saves the result.
+func (s *Server) importConfig(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Path string `json:"path"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&body); err != nil {
+		httpError(w, http.StatusBadRequest, err)
+		return
+	}
+	c, err := ImportLegacySettings(body.Path, s.Config())
+	if err == nil {
+		err = c.Validate()
+	}
+	if err != nil {
 		httpError(w, http.StatusBadRequest, err)
 		return
 	}

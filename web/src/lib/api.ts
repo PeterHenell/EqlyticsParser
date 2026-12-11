@@ -23,6 +23,8 @@ export const api = {
   status: () => call<Status>('GET', '/api/status'),
   config: () => call<Config>('GET', '/api/config'),
   saveConfig: (c: Config) => call<Config>('PUT', '/api/config', c),
+  importSettings: (path: string) => call<Config>('POST', '/api/config/import', { path }),
+  version: () => call<{ version: string }>('GET', '/api/version'),
   logs: (dir = '') =>
     call<{ dir: string; logs: LogFile[] }>('GET', '/api/logs' + (dir ? '?dir=' + encodeURIComponent(dir) : '')),
   start: (log_path?: string) => call<Status>('POST', '/api/tail/start', log_path ? { log_path } : {}),

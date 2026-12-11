@@ -1,0 +1,89 @@
+name: release
+
+# Push a tag such as v1.0.0 to build Windows and Linux binaries and publish
+# them as a GitHub release. DuckDB needs cgo, so each OS builds natively.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to (re)build, e.g. v1.0.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            goos: windows
+          - os: ubuntu-latest
+            goos: linux
+    runs-on: ${{ matrix.os }}
+    env:
+      CGO_ENABLED: "1"
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: build the web UI
+        working-directory: web
+        run: npm ci && npm run build
+      - name: build eqlytics
+        shell: bash
+        run: scripts/build.sh "$TAG" && ./dist/eqlytics version
+      - name: smoke test
+        shell: bash
+        run: |
+          cp testdata/sample-excerpt.txt eqlog_Anamorf_aradune.txt
+          ./dist/eqlytics parse -out smoke eqlog_Anamorf_aradune.txt
+          ./dist/eqlytics query -data smoke "SELECT count(*) FROM encounters"
+      - name: package
+        shell: bash
+        run: |
+          name=eqlytics-$TAG-${{ matrix.goos }}-amd64
+          mkdir "$name"
+          cp dist/eqlytics* "$name/"
+          cp docs/user-guide.md "$name/README.md"
+          if [ "${{ matrix.goos }}" = windows ]; then
+            7z a "$name.zip" "$name" > /dev/null
+          else
+            tar czf "$name.tar.gz" "$name"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.goos }}
+          path: eqlytics-*.*
+          retention-days: 7
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: publish
+        run: |
+          sha256sum eqlytics-* > SHA256SUMS.txt
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" eqlytics-* SHA256SUMS.txt --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" eqlytics-* SHA256SUMS.txt --generate-notes --title "Eqlytics $TAG" -R "$GITHUB_REPOSITORY"
+          fi

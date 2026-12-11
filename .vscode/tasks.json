@@ -2,40 +2,25 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "test",
+            "type": "shell",
+            "command": "go test ./... && cd web && npm run check && npm test",
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": "$go"
+        },
+        {
             "label": "build",
-            "command": "dotnet",
-            "type": "process",
-            "args": [
-                "build",
-                "${workspaceFolder}/legacy/App.sln",
-                "/property:GenerateFullPaths=true",
-                "/consoleloggerparameters:NoSummary;ForceNoAlign"
-            ],
-            "problemMatcher": "$msCompile"
+            "type": "shell",
+            "command": "cd web && npm ci && npm run build && cd .. && scripts/build.sh",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": "$go"
         },
         {
-            "label": "publish",
-            "command": "dotnet",
-            "type": "process",
-            "args": [
-                "publish",
-                "${workspaceFolder}/legacy/App.sln",
-                "/property:GenerateFullPaths=true",
-                "/consoleloggerparameters:NoSummary;ForceNoAlign"
-            ],
-            "problemMatcher": "$msCompile"
-        },
-        {
-            "label": "watch",
-            "command": "dotnet",
-            "type": "process",
-            "args": [
-                "watch",
-                "run",
-                "--project",
-                "${workspaceFolder}/legacy/App.sln"
-            ],
-            "problemMatcher": "$msCompile"
+            "label": "web dev server",
+            "type": "shell",
+            "command": "cd web && npm run dev",
+            "isBackground": true,
+            "problemMatcher": []
         }
     ]
 }

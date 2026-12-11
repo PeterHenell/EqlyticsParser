@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -12,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/PeterHenell/EqlyticsParser/internal/buildinfo"
 	"github.com/PeterHenell/EqlyticsParser/internal/server"
 )
 
@@ -56,10 +58,19 @@ func serveCmd(args []string, stdout, stderr io.Writer) error {
 	}
 	ln, err := server.Listen(*addr)
 	if err != nil {
+		// Already running (a second double-click): show the open one.
+		if running(*addr) {
+			url := "http://" + *addr + "/"
+			fmt.Fprintf(stdout, "Eqlytics is already running at %s; opening it.\n", url)
+			if !*noBrowser {
+				openBrowser(url)
+			}
+			return nil
+		}
 		return err
 	}
 	url := "http://" + ln.Addr().String() + "/"
-	fmt.Fprintf(stdout, "eqlytics serving on %s (settings: %s). Ctrl-C to stop.\n", url, *configPath)
+	fmt.Fprintf(stdout, "Eqlytics %s is running at %s (settings: %s).\nKeep this window open while you use it; close it or press Ctrl-C to stop.\n", buildinfo.String(), url, *configPath)
 	if !*noBrowser {
 		go func() {
 			time.Sleep(300 * time.Millisecond)
@@ -80,4 +91,15 @@ func openBrowser(url string) {
 		cmd = exec.Command("xdg-open", url)
 	}
 	_ = cmd.Start()
+}
+
+// running reports whether an Eqlytics server already answers on addr.
+func running(addr string) bool {
+	c := http.Client{Timeout: time.Second}
+	res, err := c.Get("http://" + addr + "/api/version")
+	if err != nil {
+		return false
+	}
+	res.Body.Close()
+	return res.StatusCode == http.StatusOK
 }

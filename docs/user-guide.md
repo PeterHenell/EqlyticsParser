@@ -1,0 +1,70 @@
+# Eqlytics
+
+Eqlytics reads your EverQuest log while you play and shows live DPS, healing
+and damage taken for every fight, and keeps every fight so you can look back
+at encounters, spells and trends later. It runs on your own computer; nothing
+is sent anywhere.
+
+## Start
+
+1. In EverQuest, turn on logging once with `/log on`.
+2. Unzip the download anywhere and double-click **eqlytics.exe**. A console
+   window opens and your browser shows Eqlytics at http://127.0.0.1:7070.
+   Keep the console window open while you use it; close it to stop.
+3. Open **Settings**, pick your character's log from the list (Eqlytics looks
+   in the usual EverQuest `Logs` folders; type the folder if yours is
+   elsewhere) and press **Follow log**.
+
+Eqlytics reads the whole log first (a 100 MB log takes about 15 seconds),
+then keeps up with new lines as you play. Double-clicking eqlytics.exe again
+just opens the browser on the running copy.
+
+Windows may warn that the app is from an unknown publisher (the exe is not
+code-signed). Choose **More info**, then **Run anyway**.
+
+## What you see
+
+- **Live**: the current encounter with its timer, raid DPS (and the last 10
+  seconds), a DPS chart for the top eight, damage done, healing with
+  overhealing, damage taken, top heals, recent encounters and kills and
+  deaths. Switch between this encounter and the whole session. Pets count
+  for their owner.
+- **Analytics**: every saved encounter with filters (character, dates,
+  enemy, length); an encounter page with timelines, damage by spell or skill,
+  crit and hit rates, healing by spell and healing received; trends of one
+  player's DPS, HPS or share of raid damage; which log lines Eqlytics does not
+  understand yet; and a SQL console for your own questions.
+- **Settings**: log file, data folder, fight gap (seconds without damage
+  before a fight ends, 15 by default), guild roster file, and whether to
+  follow the log as soon as Eqlytics starts.
+
+**Replay** in Settings plays an old log back as if it were happening now, at
+up to 100 times speed, without saving anything: handy to try Eqlytics out.
+
+## Coming from the old Eqlytics app
+
+In Settings, under *Coming from the old Eqlytics app?*, enter the path to its
+`settings.json` and press **Import**: the log file and fight gap are taken
+over. Or run `eqlytics import-settings path\to\settings.json`.
+
+## Where things are kept
+
+- Settings: `%AppData%\eqlytics\config.json`
+- Saved fights: `%LocalAppData%\eqlytics\data` (change it in Settings; empty
+  means do not save). These are Parquet files that open in DuckDB, Python or
+  Excel's Power Query.
+
+On Linux the same files are under `~/.config/eqlytics` and
+`~/.local/share/eqlytics`.
+
+## Command line
+
+`eqlytics -h` and `eqlytics <command> -h` list everything. Useful ones:
+
+```
+eqlytics serve -log C:\...\eqlog_Char_server.txt     follow this log right away
+eqlytics serve -replay eqlog_Char_server.txt -speed 10
+eqlytics parse -out data eqlog_Char_server.txt       import a log without the UI
+eqlytics query -data data "SELECT * FROM encounters ORDER BY damage_dealt DESC LIMIT 10"
+eqlytics version
+```

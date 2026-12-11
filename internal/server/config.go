@@ -48,6 +48,24 @@ func (c *Config) Validate() error {
 	return nil
 }
 
+// DefaultDataDir is where fights are stored unless the user picks another
+// folder: %LocalAppData%\eqlytics\data on Windows, $XDG_DATA_HOME/eqlytics
+// (~/.local/share/eqlytics) elsewhere.
+func DefaultDataDir() string {
+	if runtime.GOOS == "windows" {
+		if d := os.Getenv("LOCALAPPDATA"); d != "" {
+			return filepath.Join(d, "eqlytics", "data")
+		}
+	}
+	if d := os.Getenv("XDG_DATA_HOME"); d != "" {
+		return filepath.Join(d, "eqlytics")
+	}
+	if h, err := os.UserHomeDir(); err == nil {
+		return filepath.Join(h, ".local", "share", "eqlytics")
+	}
+	return "eqlytics-data"
+}
+
 // DefaultConfigPath is <user config dir>/eqlytics/config.json.
 func DefaultConfigPath() string {
 	d, err := os.UserConfigDir()
@@ -68,6 +86,9 @@ func LoadConfig(path string) (Config, error) {
 		if err := json.Unmarshal(b, &c); err != nil {
 			return c, fmt.Errorf("%s: %w", path, err)
 		}
+	} else {
+		// First run: store fights for analytics by default.
+		c.DataDir = DefaultDataDir()
 	}
 	c.defaults()
 	return c, nil
