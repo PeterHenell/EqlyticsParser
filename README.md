@@ -39,7 +39,7 @@ npm run check && npm test                    # type check and unit tests (in web
 
 Without a built UI the server falls back to a bare status page. CI uploads the Windows and Linux binaries of every build as artifacts.
 
-The Live view shows the current encounter (timer, raid DPS, enemies), DPS over time for the top eight damage dealers, damage done (total, DPS, 10 s rolling DPS), healing (effective, overheal, HPS), damage taken, top heals, recent encounters and a kill/death feed, for the encounter or the whole session. Settings picks the log (found in the usual EverQuest folders), the data folder and the fight gap, and starts following or a replay.
+The Live view shows the current encounter (timer, raid DPS, enemies), DPS over time for the top eight damage dealers, damage done (total, DPS, 10 s rolling DPS), healing (effective, overheal, HPS), damage taken, top heals, recent encounters and a kill/death feed, for the encounter or the whole session. The Analytics view reads the data folder: an encounter list with filters (character, dates, enemy, length), an encounter page (DPS and healing/damage-taken timelines, damage done with crit and hit rates, damage by spell or skill, healing with overheal, healing by spell, damage taken, healing received), trends of one player's DPS, HPS or damage share across encounters, parser coverage (unrecognised lines grouped by shape) and a SQL console. Settings picks the log (found in the usual EverQuest folders), the data folder and the fight gap, and starts following or a replay.
 
 ### Local server
 
@@ -52,6 +52,8 @@ The Live view shows the current encounter (timer, raid DPS, enemies), DPS over t
 | GET | `/api/logs?dir=` | `eqlog_*.txt` files in a folder (defaults to the usual EQ folders) |
 | POST | `/api/tail/start`, `/api/tail/stop` | start (optionally with `{"log_path": ...}`) or stop tailing |
 | POST | `/api/replay/start` | replay an old log as if live (`{"log_path": ..., "speed": 10}`); nothing is saved |
+| GET | `/api/analytics/overview`, `encounters`, `encounter`, `actors`, `trend`, `coverage` | predefined DuckDB queries over the data folder (filters: `character`, `server`, `from`, `to`, `enemy`, `min_duration`) |
+| POST | `/api/analytics/sql` | SQL console: one read-only `SELECT` (`{"sql": ...}`), at most 1,000 rows |
 | GET | `/api/live` | Server-Sent Events: a full `snapshot` every second (current encounter with DPS, 10 s rolling DPS, damage taken, healing, overheal, top spells; session totals; last 30 encounters; kill/death feed) |
 
 Realtime figures use the same definitions as the DuckDB queries in `internal/metrics`; a test checks they match for every encounter in the excerpt.

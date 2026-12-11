@@ -8,6 +8,9 @@
 //	POST /api/tail/stop
 //	POST /api/replay/start  replay an old log as if live (JSON {"log_path", "speed"})
 //	GET  /api/live          Server-Sent Events: live.Snapshot once per second
+//	GET  /api/analytics/{overview,encounters,encounter,actors,trend,coverage}
+//	                        predefined DuckDB queries over the data folder
+//	POST /api/analytics/sql the SQL console: one read-only SELECT ({"sql"})
 //	GET  /                  the web UI (web/, built into web/dist), or a
 //	                        minimal fallback page when the UI was not built
 //
@@ -52,10 +55,11 @@ type Server struct {
 	// the configured tail.
 	ReplayOnStart *ReplayRequest
 
-	mu     sync.Mutex
-	cfg    Config
-	tailer *Tailer
-	hub    *live.Hub
+	mu        sync.Mutex
+	cfg       Config
+	tailer    *Tailer
+	hub       *live.Hub
+	analytics analyticsDB
 }
 
 // LiveSnapshot is what /api/live sends.
@@ -116,6 +120,7 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, s.tailer.Status())
 	})
 	mux.HandleFunc("POST /api/replay/start", s.startReplay)
+	s.analyticsRoutes(mux)
 	mux.Handle("GET /api/live", s.hub)
 	mux.Handle("GET /", uiHandler())
 	return guard(mux)
@@ -254,6 +259,7 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	case <-ctx.Done():
 	}
 	s.tailer.Stop()
+	defer s.analytics.close()
 	shutCtx, c2 := context.WithTimeout(context.Background(), 3*time.Second)
 	defer c2()
 	srv.Shutdown(shutCtx) // SSE streams end with their request contexts
