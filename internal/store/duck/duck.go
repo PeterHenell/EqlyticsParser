@@ -131,3 +131,16 @@ func (d *DB) Query(ctx context.Context, query string, args ...any) (*Result, err
 	}
 	return res, rows.Err()
 }
+
+// Has reports whether every dataset has data (and so a view) now.
+func (d *DB) Has(ctx context.Context, datasets ...string) (bool, error) {
+	if err := d.refresh(ctx); err != nil {
+		return false, err
+	}
+	for _, ds := range datasets {
+		if !d.views[ds] {
+			return false, nil
+		}
+	}
+	return true, nil
+}

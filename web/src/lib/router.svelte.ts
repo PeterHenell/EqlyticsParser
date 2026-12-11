@@ -1,21 +1,33 @@
-// Hash routes: #/live (default), #/analytics, #/settings.
+// Hash routes: #/live (default), #/analytics[/tab[/...]], #/settings.
 export type Route = 'live' | 'analytics' | 'settings'
 
 const routes: Route[] = ['live', 'analytics', 'settings']
 
-function parse(): Route {
-  const r = location.hash.replace(/^#\/?/, '') as Route
-  return routes.includes(r) ? r : 'live'
+function parse(): { route: Route; params: string[] } {
+  const parts = location.hash
+    .replace(/^#\/?/, '')
+    .split('/')
+    .map((p) => decodeURIComponent(p))
+  const r = parts[0] as Route
+  return routes.includes(r) ? { route: r, params: parts.slice(1).filter(Boolean) } : { route: 'live', params: [] }
 }
 
 class Router {
-  route = $state<Route>(parse())
+  route = $state<Route>(parse().route)
+  /** Path segments after the route, e.g. ['encounter', logID, '12']. */
+  params = $state<string[]>(parse().params)
   constructor() {
-    addEventListener('hashchange', () => (this.route = parse()))
-  }
-  go(r: Route) {
-    location.hash = '/' + r
+    addEventListener('hashchange', () => {
+      const p = parse()
+      this.route = p.route
+      this.params = p.params
+    })
   }
 }
 
 export const router = new Router()
+
+/** Builds a hash link: href('analytics', 'encounter', id) -> #/analytics/encounter/id */
+export function href(...parts: (string | number)[]): string {
+  return '#/' + parts.map((p) => encodeURIComponent(String(p))).join('/')
+}

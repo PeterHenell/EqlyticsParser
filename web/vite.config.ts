@@ -9,7 +9,7 @@ export default defineConfig({
   build: {
     outDir: '../internal/server/web/dist',
     emptyOutDir: false, // keep .gitkeep
-    chunkSizeWarningLimit: 600,
+    chunkSizeWarningLimit: 800,
   },
   server: {
     proxy: { '/api': 'http://127.0.0.1:7070' },

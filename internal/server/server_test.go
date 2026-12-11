@@ -8,9 +8,12 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/PeterHenell/EqlyticsParser/internal/ingest"
 )
 
 func newTestServer(t *testing.T) (*Server, *httptest.Server, string) {
@@ -174,4 +177,49 @@ func TestReplay(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Fatalf("replay did not finish: %+v", s.snapshot().Status)
+}
+
+func TestAnalyticsEndpoints(t *testing.T) {
+	_, ts, dir := newTestServer(t)
+	if res, m := do(t, "GET", ts.URL+"/api/analytics/encounters", "", nil); res.StatusCode != http.StatusConflict {
+		t.Fatalf("without data folder: %v %v", res.Status, m)
+	}
+	in, err := os.ReadFile("../../testdata/sample-excerpt.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	logPath := filepath.Join(dir, "eqlog_Anamorf_aradune.txt")
+	os.WriteFile(logPath, in, 0o644)
+	data := filepath.Join(dir, "data")
+	if _, err := ingest.Run(t.Context(), ingest.Options{Path: logPath, Data: data}); err != nil {
+		t.Fatal(err)
+	}
+	body, _ := json.Marshal(Config{DataDir: data, CombatGapS: 15})
+	if res, m := do(t, "PUT", ts.URL+"/api/config", string(body), nil); res.StatusCode != 200 {
+		t.Fatalf("config %v %v", res.Status, m)
+	}
+	res, m := do(t, "GET", ts.URL+"/api/analytics/encounters?min_duration=5", "", nil)
+	rows, _ := m["rows"].([]any)
+	if res.StatusCode != 200 || len(rows) == 0 {
+		t.Fatalf("encounters %v %v", res.Status, m)
+	}
+	first := rows[0].(map[string]any)
+	q := "?log_id=" + first["log_id"].(string) + "&id=" + strconv.FormatInt(int64(first["id"].(float64)), 10)
+	if res, m := do(t, "GET", ts.URL+"/api/analytics/encounter"+q, "", nil); res.StatusCode != 200 || m["timeline"] == nil {
+		t.Errorf("detail %v", res.Status)
+	}
+	if res, _ := do(t, "GET", ts.URL+"/api/analytics/encounter?log_id=x&id=1", "", nil); res.StatusCode != 404 {
+		t.Errorf("unknown encounter %v", res.Status)
+	}
+	if res, _ := do(t, "POST", ts.URL+"/api/analytics/sql", `{"sql":"SELECT count(*) AS n FROM events"}`, nil); res.StatusCode != 200 {
+		t.Errorf("sql %v", res.Status)
+	}
+	if res, m := do(t, "POST", ts.URL+"/api/analytics/sql", `{"sql":"DROP VIEW events"}`, nil); res.StatusCode != 400 {
+		t.Errorf("drop accepted: %v %v", res.Status, m)
+	}
+	for _, p := range []string{"overview", "actors", "coverage", "trend?actor=Anamorf"} {
+		if res, _ := do(t, "GET", ts.URL+"/api/analytics/"+p, "", nil); res.StatusCode != 200 {
+			t.Errorf("%s: %v", p, res.Status)
+		}
+	}
 }

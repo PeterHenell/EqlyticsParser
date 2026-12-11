@@ -1,7 +1,7 @@
 # EqlyticsParser → Go migration plan
 
 Status: proposal, for review (rev 2: Peter's answers and real-log analysis folded in)
-Implementation: phases 0 to 5 (Go module, parser core, pipeline and CLI, Parquet and DuckDB, local server with live updates, realtime UI) done, see section 4.
+Implementation: phases 0 to 6 (Go module, parser core, pipeline and CLI, Parquet and DuckDB, local server with live updates, realtime UI, analytics UI) done, see section 4.
 Date: 2026-12-11
 
 ## 1. Summary
@@ -305,6 +305,8 @@ Phase 3 status (2026-12-11): `parse -out data/` writes Hive-partitioned Parquet 
 Phase 4 status (2026-12-11): `eqlytics serve` on 127.0.0.1 with config, log discovery, start/stop tail and status endpoints, Host and Origin checks, and `/api/live` SSE. The shared ingest package drives both `parse` and the server. The realtime aggregator keeps the current encounter, session totals, the last 30 encounters and a kill/death feed; it sends a full snapshot each second instead of deltas, which keeps clients simple (lists are capped, so snapshots stay small). Metric definitions live in `internal/metrics` with their SQL twins, and a test checks realtime damage done, damage taken, healing and duration equal DuckDB's for every encounter of the excerpt. On the sample log the server catches up on 1.18M lines and then follows the file.
 
 Phase 5 status (2026-12-11): Svelte 5 + Vite + TypeScript + Tailwind 4 app in `web/`, built into `internal/server/web/dist` and embedded (the built files are not committed; CI builds them and uploads Windows and Linux binaries). Live view (encounter card, DPS chart with a 6 s average per top-8 actor in uPlot, ranked damage/healing/taken lists for the encounter or session, top heals, recent encounters, kill/death feed), Settings (log discovery, follow, replay, data folder, fight gap, roster, auto start), Analytics placeholder. `serve -replay FILE -speed N` and `POST /api/replay/start` replay a log into a temporary copy on a replay clock, skipping quiet gaps over 60 s; player detection pre-scans the original file. Ranked lists are plain HTML bars rather than ECharts, and TanStack Table waits for the analytics tables; the "group pets with owner" toggle is not there yet (pets always count for their owner).
+
+Phase 6 status (2026-12-11): `internal/analytics` holds the predefined queries (overview, encounter list, encounter detail with per-actor damage/hits/crits/misses/max, spells, healing and overheal, healing received, timeline; actors and per-encounter trends; coverage with unparsed shapes) behind `/api/analytics/*`, plus a SQL console that DuckDB itself checks is a single SELECT (`json_serialize_sql`), capped at 1,000 rows. The server opens DuckDB lazily over the configured data folder. UI: Encounters (virtualised TanStack Table), encounter page (ECharts timelines), Trends, Parser coverage, SQL; the analytics code is a lazily loaded chunk so the Live view stays small. On the sample data every query answers in under 0.2 s. Decided (Peter, 2026-12-11): damage done stays fight-based, so damage an NPC does to another NPC fought in the same encounter counts (on the sample, Cazic-Thule's Death Touch on "an adventurer" is 20.9M of 252M); such NPCs show in italics as non-players.
 
 Phases 5 and 6 can run in parallel once phase 4's API shapes are fixed. A `--replay` mode is important early: it makes the realtime view developable without being logged in to EQ.
 

@@ -23,6 +23,10 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@tanstack/svelte-table": "^9.3.2",
+    "@tanstack/svelte-virtual": "^3.13.60",
+    "@tanstack/virtual-core": "^3.20.0",
+    "echarts": "^6.1.0",
     "uplot": "^1.6.32"
   }
 }

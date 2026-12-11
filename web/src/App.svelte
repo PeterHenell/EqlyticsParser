@@ -4,7 +4,6 @@
   import Header from './components/Header.svelte'
   import LiveView from './components/LiveView.svelte'
   import Settings from './components/Settings.svelte'
-  import Analytics from './components/Analytics.svelte'
 
   live.connect()
 </script>
@@ -14,7 +13,9 @@
   {#if router.route === 'settings'}
     <Settings />
   {:else if router.route === 'analytics'}
-    <Analytics />
+    {#await import('./components/analytics/Analytics.svelte') then m}
+      <m.default />
+    {/await}
   {:else}
     <LiveView />
   {/if}

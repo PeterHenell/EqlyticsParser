@@ -1,0 +1,195 @@
+package analytics
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/PeterHenell/EqlyticsParser/internal/ingest"
+	"github.com/PeterHenell/EqlyticsParser/internal/store/duck"
+)
+
+func newService(t *testing.T) *Service {
+	t.Helper()
+	in, err := os.ReadFile("../../testdata/sample-excerpt.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "eqlog_Anamorf_aradune.txt")
+	os.WriteFile(path, in, 0o644)
+	data := filepath.Join(dir, "data")
+	if _, err := ingest.Run(context.Background(), ingest.Options{Path: path, Data: data}); err != nil {
+		t.Fatal(err)
+	}
+	db, err := duck.Open(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	return &Service{DB: db}
+}
+
+func TestEmptyDataFolder(t *testing.T) {
+	db, err := duck.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	s := &Service{DB: db}
+	ctx := context.Background()
+	if o, err := s.Overview(ctx); err != nil || len(o) != 0 {
+		t.Errorf("overview %v %v", o, err)
+	}
+	if l, err := s.Encounters(ctx, Filter{}, 0, 0); err != nil || l.Total != 0 {
+		t.Errorf("list %v %v", l, err)
+	}
+	if _, err := s.Encounter(ctx, "x", 1); err != ErrNotFound {
+		t.Errorf("detail err %v", err)
+	}
+	if c, err := s.Coverage(ctx, Filter{}); err != nil || c.Lines != 0 {
+		t.Errorf("coverage %v %v", c, err)
+	}
+}
+
+func TestAnalytics(t *testing.T) {
+	s := newService(t)
+	ctx := context.Background()
+
+	ov, err := s.Overview(ctx)
+	if err != nil || len(ov) != 1 || ov[0].Character != "Anamorf" || ov[0].Encounters == 0 {
+		t.Fatalf("overview %+v %v", ov, err)
+	}
+	all, err := s.Encounters(ctx, Filter{}, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if all.Total != ov[0].Encounters || int64(len(all.Rows)) != all.Total {
+		t.Fatalf("list total %d rows %d err %v", all.Total, len(all.Rows), err)
+	}
+	for i := 1; i < len(all.Rows); i++ {
+		if all.Rows[i].Start.After(all.Rows[i-1].Start) {
+			t.Fatal("list not newest first")
+		}
+	}
+	// Filters.
+	top := all.Rows[0]
+	for _, r := range all.Rows {
+		if r.DamageDealt > top.DamageDealt {
+			top = r
+		}
+	}
+	enemy := strings.ToUpper(top.PrimaryEnemy[:4])
+	byEnemy, _ := s.Encounters(ctx, Filter{Enemy: enemy}, 0, 0)
+	if byEnemy.Total == 0 || byEnemy.Total > all.Total {
+		t.Errorf("enemy filter %q: %d of %d", enemy, byEnemy.Total, all.Total)
+	}
+	if l, _ := s.Encounters(ctx, Filter{Character: "Nobody"}, 0, 0); l.Total != 0 {
+		t.Errorf("character filter: %d", l.Total)
+	}
+	if l, _ := s.Encounters(ctx, Filter{MinDuration: 1 << 40}, 0, 0); l.Total != 0 {
+		t.Errorf("duration filter: %d", l.Total)
+	}
+	if l, _ := s.Encounters(ctx, Filter{From: "2099-01-01"}, 0, 0); l.Total != 0 {
+		t.Errorf("date filter: %d", l.Total)
+	}
+	if l, _ := s.Encounters(ctx, Filter{}, 2, 1); len(l.Rows) != 2 || l.Rows[0].ID != all.Rows[1].ID || l.Total != all.Total {
+		t.Errorf("paging %+v", l)
+	}
+
+	// Detail of the biggest encounter adds up to the encounter totals.
+	d, err := s.Encounter(ctx, top.LogID, top.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dmg, heal, over, spellDmg, tl float64
+	for _, a := range d.Damage {
+		dmg += float64(a.Total)
+		if a.Hits == 0 || a.MaxHit <= 0 {
+			t.Errorf("actor %+v", a)
+		}
+	}
+	for _, h := range d.Healing {
+		heal += float64(h.Effective)
+		over += float64(h.Overheal)
+	}
+	for _, sp := range d.DamageSpells {
+		spellDmg += float64(sp.Total)
+	}
+	for _, v := range d.Timeline.Raid {
+		tl += v * float64(d.Timeline.Step)
+	}
+	if int64(dmg) != top.DamageDealt || int64(heal) != top.Healing || int64(over) != top.Overheal {
+		t.Errorf("detail sums dmg %v heal %v over %v, encounter %+v", dmg, heal, over, top)
+	}
+	if spellDmg != dmg || tl != dmg {
+		t.Errorf("spell sum %v timeline sum %v, damage %v", spellDmg, tl, dmg)
+	}
+	if len(d.Fights) == 0 || len(d.Timeline.Actors) == 0 || len(d.Timeline.Points) != len(d.Timeline.Actors) {
+		t.Errorf("fights %d timeline actors %d", len(d.Fights), len(d.Timeline.Actors))
+	}
+	if _, err := s.Encounter(ctx, top.LogID, -5); err != ErrNotFound {
+		t.Errorf("unknown encounter: %v", err)
+	}
+
+	// Trends for the top damage dealer cover every encounter they hit in.
+	actors, err := s.Actors(ctx, Filter{})
+	if err != nil || len(actors) == 0 {
+		t.Fatalf("actors %v %v", actors, err)
+	}
+	tr, err := s.Trend(ctx, Filter{}, actors[0].Name)
+	if err != nil || len(tr) == 0 {
+		t.Fatalf("trend %v %v", tr, err)
+	}
+	var trDmg int64
+	for _, p := range tr {
+		trDmg += p.Damage
+		if p.Share < 0 || p.Share > 1 {
+			t.Errorf("share %+v", p)
+		}
+	}
+	if trDmg != actors[0].Damage {
+		t.Errorf("trend damage %d, actor damage %d", trDmg, actors[0].Damage)
+	}
+
+	cov, err := s.Coverage(ctx, Filter{})
+	if err != nil || cov.Lines != 3166 || cov.Unparsed == 0 || len(cov.Shapes) == 0 || len(cov.ByDate) == 0 {
+		t.Fatalf("coverage lines %d unparsed %d shapes %d err %v", cov.Lines, cov.Unparsed, len(cov.Shapes), err)
+	}
+	if strings.ContainsAny(cov.Shapes[0].Shape, "0123456789") {
+		t.Errorf("shape keeps digits: %q", cov.Shapes[0].Shape)
+	}
+}
+
+func TestConsole(t *testing.T) {
+	s := newService(t)
+	ctx := context.Background()
+	r, err := s.Console(ctx, "SELECT event_type, count(*) AS n, sum(amount) AS total FROM events GROUP BY 1 ORDER BY 2 DESC;")
+	if err != nil || len(r.Rows) == 0 || r.Columns[0] != "event_type" {
+		t.Fatalf("%+v %v", r, err)
+	}
+	if _, ok := r.Rows[0][2].(int64); !ok && r.Rows[0][2] != nil {
+		t.Errorf("hugeint sum not converted: %T", r.Rows[0][2])
+	}
+	if r, err := s.Console(ctx, "FROM events"); err != nil || !r.Truncated || len(r.Rows) != MaxConsoleRows {
+		t.Errorf("limit: %v %v", r != nil && r.Truncated, err)
+	}
+	for _, bad := range []string{
+		"DROP VIEW events",
+		"CREATE TABLE x AS SELECT 1",
+		"SELECT 1; DROP VIEW events",
+		"COPY events TO 'x.csv'",
+		"INSERT INTO t VALUES (1)",
+		"ATTACH 'x.db'",
+		"",
+	} {
+		if _, err := s.Console(ctx, bad); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+	if ok, _ := s.DB.Has(ctx, "events"); !ok {
+		t.Error("events view gone")
+	}
+}
