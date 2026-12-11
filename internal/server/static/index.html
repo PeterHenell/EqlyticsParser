@@ -5,7 +5,7 @@
 <title>eqlytics</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  /* Minimal status page for phase 4. The real UI (Svelte) replaces it in phase 5. */
+  /* Fallback page, served when the web UI (web/) was not built into the binary. */
   :root { color-scheme: dark; --bg:#111418; --fg:#e6e6e6; --dim:#8a919a; --acc:#6cb6ff; --bar:#24476b; }
   body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
   header { display:flex; gap:12px; align-items:center; padding:10px 16px; border-bottom:1px solid #222; flex-wrap:wrap; }
@@ -25,6 +25,7 @@
 </style>
 </head>
 <body>
+<p style="color:#a1a1aa">The full UI is not built into this binary. Run <code>npm ci &amp;&amp; npm run build</code> in <code>web/</code>, then rebuild.</p>
 <header>
   <b>eqlytics</b>
   <span id="state" class="dim">connecting…</span>

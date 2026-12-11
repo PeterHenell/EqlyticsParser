@@ -6,8 +6,10 @@
 //	GET  /api/logs?dir=     eqlog_*.txt files in dir (default: detected EverQuest\Logs)
 //	POST /api/tail/start    follow the configured log (optional JSON {"log_path": ...})
 //	POST /api/tail/stop
+//	POST /api/replay/start  replay an old log as if live (JSON {"log_path", "speed"})
 //	GET  /api/live          Server-Sent Events: live.Snapshot once per second
-//	GET  /                  minimal status page (the real UI comes in phase 5)
+//	GET  /                  the web UI (web/, built into web/dist), or a
+//	                        minimal fallback page when the UI was not built
 //
 // It binds to 127.0.0.1 only and rejects requests whose Host or Origin is
 // not local, so other web pages cannot drive it.
@@ -19,8 +21,10 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -30,9 +34,23 @@ import (
 //go:embed static
 var static embed.FS
 
+// The built UI (npm run build in web/). Only .gitkeep is committed.
+//
+//go:embed all:web/dist
+var webDist embed.FS
+
+// ReplayRequest asks for a replay of an old log.
+type ReplayRequest struct {
+	LogPath string  `json:"log_path"`
+	Speed   float64 `json:"speed"`
+}
+
 // Server holds settings, the tailer and the SSE hub.
 type Server struct {
 	ConfigPath string
+	// ReplayOnStart, when set, makes Serve start this replay instead of
+	// the configured tail.
+	ReplayOnStart *ReplayRequest
 
 	mu     sync.Mutex
 	cfg    Config
@@ -97,9 +115,43 @@ func (s *Server) Handler() http.Handler {
 		s.tailer.Stop()
 		writeJSON(w, s.tailer.Status())
 	})
+	mux.HandleFunc("POST /api/replay/start", s.startReplay)
 	mux.Handle("GET /api/live", s.hub)
-	mux.Handle("GET /", http.FileServer(mustSub(static, "static")))
+	mux.Handle("GET /", uiHandler())
 	return guard(mux)
+}
+
+// uiHandler serves the built UI, or the fallback page when there is none.
+// Hashed assets are cached for a long time; index.html is always revalidated.
+func uiHandler() http.Handler {
+	if _, err := fs.Stat(webDist, "web/dist/index.html"); err != nil {
+		return http.FileServer(mustSub(static, "static"))
+	}
+	files := http.FileServer(mustSub(webDist, "web/dist"))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		files.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) startReplay(w http.ResponseWriter, r *http.Request) {
+	var req ReplayRequest
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&req); err != nil {
+		httpError(w, http.StatusBadRequest, err)
+		return
+	}
+	if req.Speed == 0 {
+		req.Speed = 1
+	}
+	if err := s.tailer.StartReplay(s.Config(), req.LogPath, req.Speed); err != nil {
+		httpError(w, http.StatusBadRequest, err)
+		return
+	}
+	writeJSON(w, s.tailer.Status())
 }
 
 func mustSub(fsys embed.FS, dir string) http.FileSystem {
@@ -187,7 +239,9 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	hubCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	go s.hub.Run(hubCtx)
-	if s.Config().AutoStart && s.Config().LogPath != "" {
+	if rr := s.ReplayOnStart; rr != nil {
+		s.tailer.StartReplay(s.Config(), rr.LogPath, rr.Speed) // errors show in the status
+	} else if s.Config().AutoStart && s.Config().LogPath != "" {
 		s.tailer.Start(s.Config()) // errors show in the status
 	}
 	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}

@@ -48,3 +48,8 @@
 # EverQuest logs: never commit full logs (size, other players' names)
 eqlog_*.txt
 /data/
+
+# web UI
+web/node_modules/
+internal/server/web/dist/*
+!internal/server/web/dist/.gitkeep

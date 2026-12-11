@@ -6,7 +6,7 @@ lives in [legacy/](legacy/) until the Go version reaches parity.
 
 ## Go (work in progress)
 
-Requires Go 1.26+ and a C compiler (cgo, for DuckDB): MinGW-w64 on Windows, gcc on Linux. Supported platforms are Windows (primary) and Linux; macOS is not supported.
+Requires Go 1.26+ and a C compiler (cgo, for DuckDB): MinGW-w64 on Windows, gcc on Linux, plus Node 22+ to build the web UI. Supported platforms are Windows (primary) and Linux; macOS is not supported.
 
 ```sh
 go test ./...                                          # all tests
@@ -23,7 +23,23 @@ go run ./cmd/eqlytics compact -data data                               # merge s
 
 go run ./cmd/eqlytics serve                                            # local web server on http://127.0.0.1:7070
 go run ./cmd/eqlytics serve -log eqlog_Char_server.txt -data data      # start tailing a log right away
+go run ./cmd/eqlytics serve -replay eqlog_Char_server.txt -speed 10    # play an old log back as if live, 10x
 ```
+
+### Web UI
+
+The UI lives in `web/` (Svelte 5, TypeScript, Vite, Tailwind CSS 4, uPlot). `npm run build` writes it to `internal/server/web/dist`, which the Go binary embeds, so build the UI before `go build`:
+
+```sh
+cd web && npm ci && npm run build && cd ..   # build the UI
+go build -o dist/ ./cmd/eqlytics             # one binary with the UI inside
+cd web && npm run dev                        # UI development with hot reload; proxies /api to a running `eqlytics serve`
+npm run check && npm test                    # type check and unit tests (in web/)
+```
+
+Without a built UI the server falls back to a bare status page. CI uploads the Windows and Linux binaries of every build as artifacts.
+
+The Live view shows the current encounter (timer, raid DPS, enemies), DPS over time for the top eight damage dealers, damage done (total, DPS, 10 s rolling DPS), healing (effective, overheal, HPS), damage taken, top heals, recent encounters and a kill/death feed, for the encounter or the whole session. Settings picks the log (found in the usual EverQuest folders), the data folder and the fight gap, and starts following or a replay.
 
 ### Local server
 
@@ -35,9 +51,10 @@ go run ./cmd/eqlytics serve -log eqlog_Char_server.txt -data data      # start t
 | GET, PUT | `/api/config` | log path, log folder, data folder, combat gap, roster, auto start |
 | GET | `/api/logs?dir=` | `eqlog_*.txt` files in a folder (defaults to the usual EQ folders) |
 | POST | `/api/tail/start`, `/api/tail/stop` | start (optionally with `{"log_path": ...}`) or stop tailing |
+| POST | `/api/replay/start` | replay an old log as if live (`{"log_path": ..., "speed": 10}`); nothing is saved |
 | GET | `/api/live` | Server-Sent Events: a full `snapshot` every second (current encounter with DPS, 10 s rolling DPS, damage taken, healing, overheal, top spells; session totals; last 30 encounters; kill/death feed) |
 
-Realtime figures use the same definitions as the DuckDB queries in `internal/metrics`; a test checks they match for every encounter in the excerpt. The page at `/` is a bare test page until the Svelte UI lands.
+Realtime figures use the same definitions as the DuckDB queries in `internal/metrics`; a test checks they match for every encounter in the excerpt.
 
 ### Data folder
 
