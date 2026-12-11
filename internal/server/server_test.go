@@ -141,3 +141,37 @@ func TestListenLoopbackOnly(t *testing.T) {
 	}
 	ln.Close()
 }
+
+func TestReplay(t *testing.T) {
+	s, ts, dir := newTestServer(t)
+	go s.hub.Run(t.Context())
+	src := filepath.Join(dir, "eqlog_Bob_xegony.txt")
+	os.WriteFile(src, []byte(strings.Join([]string{
+		"[Tue Aug 15 21:00:00 2023] You slash a rat for 10 points of damage.",
+		"[Tue Aug 15 21:00:03 2023] You slash a rat for 5 points of damage.",
+		"[Tue Aug 15 21:00:04 2023] a rat has been slain by Bob!",
+		"",
+	}, "\n")), 0o644)
+	res, m := do(t, "POST", ts.URL+"/api/replay/start", `{"log_path":"`+filepath.ToSlash(src)+`","speed":100}`, nil)
+	if res.StatusCode != 200 || m["replay"] == nil {
+		t.Fatalf("start %v %v", res.Status, m)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		snap := s.snapshot()
+		if len(snap.Recent) == 1 && snap.Status.Replay.Done {
+			if r := snap.Recent[0]; r.DamageDealt != 15 || r.Kills != 1 || snap.Status.Character != "Bob" {
+				t.Fatalf("recent %+v status %+v", r, snap.Status)
+			}
+			// Stopping removes the temporary copy.
+			copyPath := snap.Status.LogPath
+			do(t, "POST", ts.URL+"/api/tail/stop", "", nil)
+			if _, err := os.Stat(copyPath); !os.IsNotExist(err) {
+				t.Errorf("replay copy left behind: %v", err)
+			}
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatalf("replay did not finish: %+v", s.snapshot().Status)
+}

@@ -1,0 +1,31 @@
+import type { Config, LogFile, Status } from './types'
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method,
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const text = await res.text()
+  if (!res.ok) {
+    let msg = text
+    try {
+      msg = JSON.parse(text).error ?? text
+    } catch {
+      /* plain text error */
+    }
+    throw new Error(msg.trim() || res.statusText)
+  }
+  return JSON.parse(text) as T
+}
+
+export const api = {
+  status: () => call<Status>('GET', '/api/status'),
+  config: () => call<Config>('GET', '/api/config'),
+  saveConfig: (c: Config) => call<Config>('PUT', '/api/config', c),
+  logs: (dir = '') =>
+    call<{ dir: string; logs: LogFile[] }>('GET', '/api/logs' + (dir ? '?dir=' + encodeURIComponent(dir) : '')),
+  start: (log_path?: string) => call<Status>('POST', '/api/tail/start', log_path ? { log_path } : {}),
+  stop: () => call<Status>('POST', '/api/tail/stop'),
+  replay: (log_path: string, speed: number) => call<Status>('POST', '/api/replay/start', { log_path, speed }),
+}

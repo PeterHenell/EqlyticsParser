@@ -20,6 +20,23 @@ jobs:
       - name: fuzz (short)
         run: go test ./internal/parser -run '^$' -fuzz FuzzParse -fuzztime 15s
 
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+
   # DuckDB needs cgo, so each OS builds natively instead of cross-compiling.
   build:
     strategy:
@@ -33,6 +50,14 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: build the web UI (embedded in the binary)
+        working-directory: web
+        run: npm ci && npm run build
       - run: go build -o dist/ ./cmd/eqlytics
       - name: smoke test (parse -out, query)
         shell: bash
@@ -40,3 +65,8 @@ jobs:
           cp testdata/sample-excerpt.txt eqlog_Anamorf_aradune.txt
           ./dist/eqlytics parse -out smoke eqlog_Anamorf_aradune.txt
           ./dist/eqlytics query -data smoke "SELECT event_type, count(*) FROM events GROUP BY 1 ORDER BY 2 DESC LIMIT 5"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eqlytics-${{ matrix.os }}
+          path: dist/
+          retention-days: 7

@@ -3,12 +3,15 @@ package server
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
 	"github.com/PeterHenell/EqlyticsParser/internal/enrich"
 	"github.com/PeterHenell/EqlyticsParser/internal/ingest"
 	"github.com/PeterHenell/EqlyticsParser/internal/live"
+	"github.com/PeterHenell/EqlyticsParser/internal/replay"
 	"github.com/PeterHenell/EqlyticsParser/internal/source"
 )
 
@@ -24,6 +27,16 @@ type Status struct {
 	LineNo      int64     `json:"line_no"`
 	LinesPerSec float64   `json:"lines_per_sec"`
 	CaughtUp    bool      `json:"caught_up"`
+	// Replay is set while an old log is replayed instead of tailed.
+	Replay *ReplayStatus `json:"replay,omitempty"`
+}
+
+// ReplayStatus describes a running replay.
+type ReplayStatus struct {
+	Source string    `json:"source"`
+	Speed  float64   `json:"speed"`
+	Done   bool      `json:"done"`
+	Clock  time.Time `json:"clock"` // replay log time
 }
 
 // Tailer runs at most one followed log at a time.
@@ -38,6 +51,11 @@ type Tailer struct {
 	rateLine int64
 	// Now overrides the clock that closes quiet fights (tests).
 	Now func() time.Time
+
+	ctx         context.Context
+	replayClock *replay.Clock
+	replayDir   string
+	replayDone  chan struct{}
 }
 
 // NewTailer starts idle.
@@ -49,7 +67,20 @@ func NewTailer() *Tailer {
 func (t *Tailer) Status() Status {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return t.status
+	return t.statusLocked()
+}
+
+// statusLocked copies the status, including the replay part.
+func (t *Tailer) statusLocked() Status {
+	st := t.status
+	if st.Replay != nil {
+		r := *st.Replay
+		if t.replayClock != nil {
+			r.Clock = t.replayClock.Now()
+		}
+		st.Replay = &r
+	}
+	return st
 }
 
 // Aggregator returns the current session's aggregator.
@@ -63,6 +94,57 @@ func (t *Tailer) Aggregator() *live.Aggregator {
 // aggregator. Lines already in the file are read first (resuming from the
 // data folder's manifest when there is one), then new lines as they come.
 func (t *Tailer) Start(cfg Config) error {
+	return t.start(cfg, t.Now, nil, "")
+}
+
+// StartReplay replays src into a temporary log at speed times real time and
+// follows that log, as if the game were writing it now. Nothing is written
+// to the data folder.
+func (t *Tailer) StartReplay(cfg Config, src string, speed float64) error {
+	if speed <= 0 || speed > 1000 {
+		return errors.New("replay speed must be between 0 and 1000")
+	}
+	first, err := replay.FirstTime(src)
+	if err != nil {
+		return err
+	}
+	t.Stop()
+	dir, err := os.MkdirTemp("", "eqlytics-replay-")
+	if err != nil {
+		return err
+	}
+	dst := filepath.Join(dir, filepath.Base(src))
+	if err := os.WriteFile(dst, nil, 0o644); err != nil {
+		os.RemoveAll(dir)
+		return err
+	}
+	clock := replay.NewClock(first.Add(-time.Second), speed)
+	cfg.LogPath, cfg.DataDir = dst, ""
+	rs := &ReplayStatus{Source: src, Speed: speed}
+	if err := t.start(cfg, clock.Now, rs, src); err != nil {
+		os.RemoveAll(dir)
+		return err
+	}
+	t.mu.Lock()
+	t.replayClock, t.replayDir = clock, dir
+	ctx, done := t.ctx, t.replayDone
+	t.mu.Unlock()
+	go func() {
+		defer close(done)
+		err := replay.Run(ctx, src, dst, clock)
+		t.mu.Lock()
+		defer t.mu.Unlock()
+		if t.status.Replay == rs {
+			rs.Done = true
+			if err != nil && !errors.Is(err, context.Canceled) {
+				t.status.State, t.status.Error = "error", err.Error()
+			}
+		}
+	}()
+	return nil
+}
+
+func (t *Tailer) start(cfg Config, now func() time.Time, rs *ReplayStatus, prescan string) error {
 	if cfg.LogPath == "" {
 		return errors.New("no log file configured")
 	}
@@ -72,13 +154,17 @@ func (t *Tailer) Start(cfg Config) error {
 	t.Stop()
 	opt := ingest.Options{
 		Path: cfg.LogPath, Data: cfg.DataDir, Follow: true,
-		Gap: time.Duration(cfg.CombatGapS) * time.Second, RosterPath: cfg.RosterPath, Now: t.Now,
+		Gap: time.Duration(cfg.CombatGapS) * time.Second, RosterPath: cfg.RosterPath, Now: now,
+		PrescanPath: prescan,
 	}
 	_, from, err := ingest.Prepare(&opt)
 	if err != nil {
 		return err
 	}
 	agg := live.NewAggregator()
+	if rs != nil {
+		agg.SetClock(now)
+	}
 	opt.Sinks = []enrich.Sink{agg}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -96,10 +182,14 @@ func (t *Tailer) Start(cfg Config) error {
 	}
 
 	t.mu.Lock()
-	t.agg, t.cancel, t.done = agg, cancel, done
+	t.agg, t.cancel, t.done, t.ctx = agg, cancel, done, ctx
+	t.replayDone = nil
+	if rs != nil {
+		t.replayDone = make(chan struct{})
+	}
 	t.rateAt, t.rateLine = time.Now(), from.LineNo
 	t.status = Status{State: "starting", LogPath: cfg.LogPath, Character: opt.Character, Server: opt.Server,
-		DataDir: cfg.DataDir, StartedAt: time.Now(), LineNo: from.LineNo}
+		DataDir: cfg.DataDir, StartedAt: time.Now(), LineNo: from.LineNo, Replay: rs}
 	t.mu.Unlock()
 
 	go func() {
@@ -119,12 +209,18 @@ func (t *Tailer) Start(cfg Config) error {
 // Stop ends the running tail (flushing the data folder) and waits for it.
 func (t *Tailer) Stop() {
 	t.mu.Lock()
-	cancel, done := t.cancel, t.done
-	t.cancel, t.done = nil, nil
+	cancel, done, rdone, rdir := t.cancel, t.done, t.replayDone, t.replayDir
+	t.cancel, t.done, t.replayDone, t.replayDir, t.replayClock = nil, nil, nil, "", nil
 	t.mu.Unlock()
 	if cancel != nil {
 		cancel()
 		<-done
+	}
+	if rdone != nil {
+		<-rdone
+	}
+	if rdir != "" {
+		os.RemoveAll(rdir)
 	}
 }
 
@@ -137,5 +233,5 @@ func (t *Tailer) tick() Status {
 		t.status.LinesPerSec = float64(t.status.LineNo-t.rateLine) / dt.Seconds()
 		t.rateAt, t.rateLine = now, t.status.LineNo
 	}
-	return t.status
+	return t.statusLocked()
 }

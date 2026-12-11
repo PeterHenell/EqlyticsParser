@@ -39,6 +39,8 @@ type Options struct {
 	Idle func()
 	// Log receives one-line notes (resume position, files written).
 	Log io.Writer
+	// PrescanPath is scanned for players instead of Path (replays).
+	PrescanPath string
 	// Now overrides the clock used to close quiet fights (tests).
 	Now func() time.Time
 }
@@ -132,6 +134,7 @@ func Run(ctx context.Context, opt Options) (*Result, error) {
 
 	en, err := pipeline.Run(ctx, pipeline.Config{
 		Path: opt.Path, From: from, Follow: opt.Follow, Enrich: ecfg, Now: opt.Now,
+		PrescanPath: opt.PrescanPath,
 		Progress: func(pos source.Position, id string) error {
 			if pw != nil {
 				if err := pw.Progress(pos, id); err != nil {

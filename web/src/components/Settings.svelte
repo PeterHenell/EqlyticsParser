@@ -1,0 +1,153 @@
+<script lang="ts">
+  import { api } from '../lib/api'
+  import { live } from '../lib/live.svelte'
+  import { basename, bytes } from '../lib/format'
+  import type { Config, LogFile } from '../lib/types'
+  import Panel from './Panel.svelte'
+
+  let cfg = $state<Config | null>(null)
+  let logs = $state<LogFile[]>([])
+  let logDir = $state('')
+  let error = $state('')
+  let notice = $state('')
+  let busy = $state(false)
+  let speed = $state(10)
+
+  const st = $derived(live.snap?.status)
+  const running = $derived(st?.state === 'tailing' || st?.state === 'starting')
+
+  async function load() {
+    try {
+      cfg = await api.config()
+      await findLogs(cfg.log_dir)
+    } catch (e) {
+      error = (e as Error).message
+    }
+  }
+
+  async function findLogs(dir: string) {
+    try {
+      const r = await api.logs(dir)
+      logs = r.logs
+      logDir = r.dir
+    } catch (e) {
+      logs = []
+      error = (e as Error).message
+    }
+  }
+
+  async function run(what: string, f: () => Promise<unknown>) {
+    busy = true
+    error = notice = ''
+    try {
+      await f()
+      notice = what
+    } catch (e) {
+      error = (e as Error).message
+    } finally {
+      busy = false
+    }
+  }
+
+  const save = () => run('Settings saved', async () => (cfg = await api.saveConfig(cfg!)))
+  const start = () =>
+    run('Following the log', async () => {
+      cfg = await api.saveConfig(cfg!)
+      await api.start()
+      location.hash = '/live'
+    })
+  const replay = () =>
+    run('Replay started', async () => {
+      await api.replay(cfg!.log_path, speed)
+      location.hash = '/live'
+    })
+  const stop = () => run('Stopped', () => api.stop())
+
+  load()
+</script>
+
+<div class="mx-auto max-w-3xl space-y-4">
+  <h1 class="text-xl font-semibold tracking-tight text-zinc-100">Settings</h1>
+
+  {#if error}<p class="rounded-md border border-rose-900 bg-rose-950/50 px-3 py-2 text-sm text-rose-200" role="alert">{error}</p>{/if}
+  {#if notice && !error}<p class="text-sm text-emerald-300" role="status">{notice}</p>{/if}
+
+  {#if cfg}
+    <Panel title="Log file">
+      <form class="space-y-3" onsubmit={(e) => { e.preventDefault(); findLogs(logDir) }}>
+        <label class="block text-xs text-zinc-400" for="logdir">EverQuest Logs folder</label>
+        <div class="flex gap-2">
+          <input id="logdir" bind:value={logDir} placeholder="C:\Users\Public\Daybreak Game Company\Installed Games\EverQuest\Logs"
+            class="flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm" />
+          <button class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800">Look</button>
+        </div>
+      </form>
+      {#if logs.length > 0}
+        <ul class="mt-3 max-h-64 overflow-auto rounded-md border border-zinc-800">
+          {#each logs as l (l.path)}
+            <li>
+              <button
+                class="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-zinc-800 {cfg.log_path === l.path ? 'bg-zinc-800' : ''}"
+                onclick={() => (cfg!.log_path = l.path)}
+              >
+                <span class="text-zinc-100">{l.character}</span>
+                <span class="text-zinc-400">{l.server}</span>
+                <span class="ml-auto num text-xs text-zinc-500">{bytes(l.size)} · {new Date(l.modified).toLocaleString()}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="mt-3 text-sm text-zinc-500">No eqlog_*.txt files found here. Turn on logging in game with /log on.</p>
+      {/if}
+      <label class="mt-4 block text-xs text-zinc-400" for="logpath">Log to follow</label>
+      <input id="logpath" bind:value={cfg.log_path} class="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm" />
+
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        <button disabled={busy || !cfg.log_path} onclick={start}
+          class="rounded-md bg-amber-500 px-4 py-1.5 text-sm font-medium text-zinc-950 hover:bg-amber-400 disabled:opacity-40">Follow log</button>
+        <span class="mx-2 h-5 w-px bg-zinc-800"></span>
+        <button disabled={busy || !cfg.log_path} onclick={replay}
+          class="rounded-md border border-violet-700 px-3 py-1.5 text-sm text-violet-200 hover:bg-violet-950 disabled:opacity-40">Replay</button>
+        <label class="text-xs text-zinc-400" for="speed">at</label>
+        <select id="speed" bind:value={speed} class="rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm">
+          {#each [1, 2, 5, 10, 30, 100] as s (s)}<option value={s}>×{s}</option>{/each}
+        </select>
+        {#if running}
+          <button disabled={busy} onclick={stop} class="ml-auto rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800">Stop</button>
+        {/if}
+      </div>
+      <p class="mt-2 text-xs text-zinc-500">
+        Following reads the whole log, then new lines as you play. A replay plays an old log back as if it were live and saves nothing.
+      </p>
+      {#if st && st.state !== 'idle'}
+        <p class="mt-2 text-xs text-zinc-400">
+          Now: {st.replay ? `replaying ${basename(st.replay.source)}` : `following ${basename(st.log_path ?? '')}`}
+          {#if st.error}<span class="text-rose-300">({st.error})</span>{/if}
+        </p>
+      {/if}
+    </Panel>
+
+    <Panel title="Storage and fights">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="block text-xs text-zinc-400"
+          >Data folder (Parquet, for analytics; empty = do not store)
+          <input bind:value={cfg.data_dir} class="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-200" /></label
+        >
+        <label class="block text-xs text-zinc-400"
+          >Fight ends after this many quiet seconds
+          <input type="number" min="1" max="600" bind:value={cfg.combat_gap_s}
+            class="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-200" /></label
+        >
+        <label class="block text-xs text-zinc-400"
+          >Guild roster file (optional)
+          <input bind:value={cfg.roster_path} class="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-200" /></label
+        >
+        <label class="flex items-center gap-2 self-end pb-2 text-sm text-zinc-300">
+          <input type="checkbox" bind:checked={cfg.auto_start} class="accent-amber-500" /> Follow the log when Eqlytics starts</label
+        >
+      </div>
+      <button disabled={busy} onclick={save} class="mt-4 rounded-md border border-zinc-700 px-4 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-40">Save</button>
+    </Panel>
+  {/if}
+</div>

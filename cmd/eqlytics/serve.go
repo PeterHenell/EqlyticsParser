@@ -22,6 +22,8 @@ func serveCmd(args []string, stdout, stderr io.Writer) error {
 	configPath := fs.String("config", server.DefaultConfigPath(), "settings file")
 	logPath := fs.String("log", "", "log file to follow now (saved to the settings)")
 	data := fs.String("data", "", "Parquet data folder (saved to the settings)")
+	replayPath := fs.String("replay", "", "replay this old log as if it were live (nothing is saved)")
+	speed := fs.Float64("speed", 1, "replay speed, e.g. 10 for ten times real time")
 	noBrowser := fs.Bool("no-browser", false, "do not open the browser")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -47,6 +49,9 @@ func serveCmd(args []string, stdout, stderr io.Writer) error {
 	srv, err := server.New(*configPath)
 	if err != nil {
 		return err
+	}
+	if *replayPath != "" {
+		srv.ReplayOnStart = &server.ReplayRequest{LogPath: *replayPath, Speed: *speed}
 	}
 	ln, err := server.Listen(*addr)
 	if err != nil {

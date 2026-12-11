@@ -82,6 +82,15 @@ type Aggregator struct {
 	unknown   int64
 	sessionAt time.Time
 	wall      func() time.Time
+	clock     func() time.Time // log-time clock (replay); nil = lastTS + wall time since
+}
+
+// SetClock makes the aggregator use clock as the log-time "now" for rolling
+// windows and fight timers (a replay runs on its own clock).
+func (a *Aggregator) SetClock(clock func() time.Time) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.clock = clock
 }
 
 // NewAggregator returns an empty aggregator.
@@ -152,8 +161,11 @@ func (a *Aggregator) Event(ev *model.Event) error {
 	}
 	if ev.Type == model.Slain {
 		item := FeedItem{TS: ev.TS, Kind: "kill", Text: ev.Raw, Actor: ev.Target}
-		if ev.TargetIsPlayer || ev.TargetIsSelf {
+		switch {
+		case ev.TargetIsPlayer || ev.TargetIsSelf:
 			item.Kind = "death"
+		case enrich.PetOwner(ev.Target) != "":
+			item.Kind = "pet_death"
 		}
 		a.feed = append(a.feed, item)
 		if len(a.feed) > maxFeed {
@@ -228,6 +240,9 @@ func (a *Aggregator) History() []EncounterSummary {
 // the wall-clock time since it was seen, so a quiet log decays to zero
 // while a fast replay of an old log still works.
 func (a *Aggregator) refNow() time.Time {
+	if a.clock != nil {
+		return a.clock()
+	}
 	if a.lastTS.IsZero() {
 		return a.lastTS
 	}
@@ -269,6 +284,7 @@ func (a *Aggregator) Snapshot() Snapshot {
 				cur.Damage[i].Rolling = metrics.Rate(sum, int64(RollingWindow/time.Second))
 			}
 		}
+		cur.Series = series(e, dur, cur.Damage)
 		cur.Taken = ranked(e.scope, dur, func(x *actor) int64 { return x.taken }, maxRows)
 		cur.Healing = rankedHeal(e.scope, dur, maxRows)
 		cur.Spells = spells(e.scope)
@@ -345,4 +361,46 @@ func spells(s *scope) []SpellRow {
 		out = out[:maxSpellRows]
 	}
 	return out
+}
+
+// maxSeriesActors and maxSeriesPoints bound the DPS chart data.
+const (
+	maxSeriesActors = 8
+	maxSeriesPoints = 240
+)
+
+// series returns DPS over time for the encounter: the raid total and the
+// top actors, in buckets of Step seconds so there are at most
+// maxSeriesPoints points.
+func series(e *encounter, dur int64, top []Row) *Series {
+	step := (dur + maxSeriesPoints - 1) / maxSeriesPoints
+	if step < 1 {
+		step = 1
+	}
+	n := (dur + step - 1) / step
+	start := e.start.Unix()
+	s := &Series{Start: e.start, Step: step, Raid: make([]float64, n)}
+	bucket := func(buckets map[int64]int64, out []float64) {
+		for sec, v := range buckets {
+			if i := (sec - start) / step; i >= 0 && i < n {
+				out[i] += float64(v)
+			}
+		}
+	}
+	for _, ac := range e.scope.actors {
+		bucket(ac.buckets, s.Raid)
+	}
+	for i := 0; i < len(top) && i < maxSeriesActors; i++ {
+		pts := make([]float64, n)
+		bucket(e.scope.actors[top[i].Actor].buckets, pts)
+		for j := range pts {
+			pts[j] /= float64(step)
+		}
+		s.Actors = append(s.Actors, top[i].Actor)
+		s.Points = append(s.Points, pts)
+	}
+	for j := range s.Raid {
+		s.Raid[j] /= float64(step)
+	}
+	return s
 }

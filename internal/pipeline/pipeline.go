@@ -33,6 +33,9 @@ type Config struct {
 	Idle func() error
 	// NoPrescan skips the player-learning pass over the existing file.
 	NoPrescan bool
+	// PrescanPath, when set, is scanned for players instead of Path (a
+	// replay knows the whole original log up front).
+	PrescanPath string
 	// Now returns the current floating local time (tests override it).
 	Now func() time.Time
 }
@@ -64,7 +67,11 @@ func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error)
 	ecfg := cfg.Enrich
 	ecfg.LogID = logID
 	if !cfg.NoPrescan {
-		if ecfg.Roster, err = Prescan(ctx, cfg.Path, ecfg.Character, ecfg.Roster); err != nil {
+		scan := cfg.Path
+		if cfg.PrescanPath != "" {
+			scan = cfg.PrescanPath
+		}
+		if ecfg.Roster, err = Prescan(ctx, scan, ecfg.Character, ecfg.Roster); err != nil {
 			return nil, err
 		}
 	}

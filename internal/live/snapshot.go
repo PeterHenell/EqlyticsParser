@@ -30,6 +30,17 @@ type Current struct {
 	Taken         []Row        `json:"taken"`   // damage taken from enemies
 	Healing       []Row        `json:"healing"` // Total = effective, Rate = HPS
 	Spells        []SpellRow   `json:"spells"`  // healing by healer and spell
+	Series        *Series      `json:"series"`  // DPS over time
+}
+
+// Series is damage per second over the encounter, in buckets of Step
+// seconds starting at Start: the raid total and the top actors.
+type Series struct {
+	Start  time.Time   `json:"start"`
+	Step   int64       `json:"step_s"`
+	Raid   []float64   `json:"raid"`
+	Actors []string    `json:"actors"`
+	Points [][]float64 `json:"points"` // Points[i] belongs to Actors[i]
 }
 
 // EnemyState is one fight of the encounter.
@@ -81,10 +92,10 @@ type EncounterSummary struct {
 	Taken          []Row     `json:"taken,omitempty"`
 }
 
-// FeedItem is a kill or death.
+// FeedItem is a kill or death (a player, or a pet of anyone).
 type FeedItem struct {
 	TS    time.Time `json:"ts"`
-	Kind  string    `json:"kind"` // kill, death
+	Kind  string    `json:"kind"` // kill, death, pet_death
 	Actor string    `json:"actor"`
 	Text  string    `json:"text"`
 }

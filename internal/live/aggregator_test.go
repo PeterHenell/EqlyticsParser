@@ -61,6 +61,10 @@ func TestSnapshotDuringFight(t *testing.T) {
 	if len(e.Spells) != 1 || e.Spells[0].Spell != "Heal" {
 		t.Errorf("spells %+v", e.Spells)
 	}
+	if sr := e.Series; sr == nil || sr.Step != 1 || len(sr.Raid) != 20 || sr.Raid[12] != 200 ||
+		len(sr.Actors) != 2 || sr.Actors[0] != "Anamorf" || sr.Points[0][19] != 10 {
+		t.Errorf("series %+v", sr)
+	}
 	// 30 s of wall time later the rolling DPS has decayed.
 	wall = wall.Add(30 * time.Second)
 	if r := a.Snapshot().Encounter.Damage[0].Rolling; r != 0 {
