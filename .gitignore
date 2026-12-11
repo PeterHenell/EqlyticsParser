@@ -39,3 +39,11 @@
 /v2/TailApp/EqLogTailApp/.vs/ProjectEvaluation
 /v2/TailApp/EqLogTailApp
 /src/active/output
+
+# Go
+/dist/
+/eqlytics
+/eqlytics.exe
+/internal/parser/testdata/fuzz/
+# EverQuest logs: never commit full logs (size, other players' names)
+eqlog_*.txt
