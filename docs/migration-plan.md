@@ -1,6 +1,7 @@
 # EqlyticsParser → Go migration plan
 
 Status: proposal, for review (rev 2: Peter's answers and real-log analysis folded in)
+Implementation: phases 0 and 1 (Go module, parser core) done, see section 4.
 Date: 2026-12-11
 
 ## 1. Summary
@@ -294,6 +295,8 @@ Each phase ends with something runnable. Sizes are rough (S ≈ days, M ≈ 1 to
 | 5 | Realtime UI | Web app scaffold, embedding, Realtime view against a replayed log (`--replay` flag that feeds a file at original speed or x10). | M |
 | 6 | Analytics UI | Predefined query endpoints and Analytics view, coverage tab, optional SQL console. | L |
 | 7 | Release + retire | goreleaser builds (Windows exe first), README, settings migration from `settings.json`. Delete `legacy/`, `src/active/` Elastic stack, devcontainer switched to Go. | S |
+
+Phase 0 and 1 status (2026-12-11): C# moved to `legacy/`, Go module with CI, all 112 distinct xUnit lines ported as table tests, golden excerpt of 3,166 real lines, every amount-bearing line of the sample log parsed (0 unknown lines with a damage or heal amount; 11% of lines remain unknown, all non-numeric spell landing and system text), full sample parsed in about 4.6 s on one core.
 
 Phases 5 and 6 can run in parallel once phase 4's API shapes are fixed. A `--replay` mode is important early: it makes the realtime view developable without being logged in to EQ.
 
