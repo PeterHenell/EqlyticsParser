@@ -1,35 +1,52 @@
-import type { Config, LogFile, ParserInfo, Status } from './types'
+import type { Config, LogFile, ParserInfo, Status } from "./types";
 
-async function call<T>(method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<T> {
+async function call<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  extra: Record<string, string> = {},
+): Promise<T> {
   const res = await fetch(path, {
     method,
-    headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...extra },
+    headers: {
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...extra,
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
-  })
-  const text = await res.text()
+  });
+  const text = await res.text();
   if (!res.ok) {
-    let msg = text
+    let msg = text;
     try {
-      msg = JSON.parse(text).error ?? text
+      msg = JSON.parse(text).error ?? text;
     } catch {
       /* plain text error */
     }
-    throw new Error(msg.trim() || res.statusText)
+    throw new Error(msg.trim() || res.statusText);
   }
-  return JSON.parse(text) as T
+  return JSON.parse(text) as T;
 }
 
 export const api = {
-  status: () => call<Status>('GET', '/api/status'),
-  config: () => call<Config>('GET', '/api/config'),
-  saveConfig: (c: Config) => call<Config>('PUT', '/api/config', c),
-  importSettings: (path: string) => call<Config>('POST', '/api/config/import', { path }),
-  version: () => call<{ version: string }>('GET', '/api/version'),
-  parsers: () => call<ParserInfo[]>('GET', '/api/parsers'),
-  logs: (dir = '') =>
-    call<{ dir: string; logs: LogFile[] }>('GET', '/api/logs' + (dir ? '?dir=' + encodeURIComponent(dir) : '')),
-  start: (log_path?: string) => call<Status>('POST', '/api/tail/start', log_path ? { log_path } : {}),
-  stop: () => call<Status>('POST', '/api/tail/stop'),
-  quit: () => call<{ stopping: boolean }>('POST', '/api/shutdown', undefined, { 'X-Eqlytics-Quit': '1' }),
-  replay: (log_path: string, speed: number) => call<Status>('POST', '/api/replay/start', { log_path, speed }),
-}
+  status: () => call<Status>("GET", "/api/status"),
+  config: () => call<Config>("GET", "/api/config"),
+  saveConfig: (c: Config) => call<Config>("PUT", "/api/config", c),
+  importSettings: (path: string) =>
+    call<Config>("POST", "/api/config/import", { path }),
+  version: () => call<{ version: string }>("GET", "/api/version"),
+  parsers: () => call<ParserInfo[]>("GET", "/api/parsers"),
+  logs: (dir = "") =>
+    call<{ dir: string; logs: LogFile[] }>(
+      "GET",
+      "/api/logs" + (dir ? "?dir=" + encodeURIComponent(dir) : ""),
+    ),
+  start: (log_path?: string) =>
+    call<Status>("POST", "/api/tail/start", log_path ? { log_path } : {}),
+  stop: () => call<Status>("POST", "/api/tail/stop"),
+  quit: () =>
+    call<{ stopping: boolean }>("POST", "/api/shutdown", undefined, {
+      "X-Eqlytics-Quit": "1",
+    }),
+  replay: (log_path: string, speed: number) =>
+    call<Status>("POST", "/api/replay/start", { log_path, speed }),
+};
