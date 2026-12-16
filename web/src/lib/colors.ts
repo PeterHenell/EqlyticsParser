@@ -15,6 +15,11 @@ export const seriesColors = [
 
 export const raidColor = '#d4d4d8'
 
+// Total damage so far: a quiet filled area behind the DPS lines, read
+// against its own right-hand axis.
+export const totalColor = '#8b8b94'
+export const totalFill = 'rgba(139, 139, 148, 0.14)'
+
 /** Stable actor -> color assignment for one encounter. */
 export class ColorMap {
   private map = new Map<string, string>()

@@ -184,3 +184,28 @@ func TestEventRowValues(t *testing.T) {
 		t.Errorf("ts location %v", dmg.TS.Location())
 	}
 }
+
+func TestFlushEnded(t *testing.T) {
+	data := t.TempDir()
+	w, err := NewWriter(data, "log1", "x.txt", "Anamorf", "aradune", true, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := time.Date(2023, 8, 27, 20, 0, 0, 0, time.UTC)
+	w.CombatEnd(&enrich.Combat{LogID: "log1", CombatID: 1, EncounterID: 1, Start: ts, End: ts, Enemy: "a rat"})
+	if err := w.FlushEnded(); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := countRows[CombatRow](t, data, Combats); n != 0 {
+		t.Fatalf("flushed before the encounter ended: %d combats", n)
+	}
+	w.EncounterEnd(&enrich.Encounter{LogID: "log1", EncounterID: 1, Start: ts, End: ts, PrimaryEnemy: "a rat"})
+	if err := w.FlushEnded(); err != nil {
+		t.Fatal(err)
+	}
+	cb, _ := countRows[CombatRow](t, data, Combats)
+	en, _ := countRows[EncounterRow](t, data, Encounters)
+	if cb != 1 || en != 1 {
+		t.Fatalf("after the encounter ended: combats %d encounters %d", cb, en)
+	}
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { basename, clock, compact, duration, pct, smooth } from './format'
+import { basename, clock, compact, cumulative, duration, pct, ratio, smooth } from './format'
 
 describe('format', () => {
   it('compacts numbers', () => {
@@ -33,5 +33,15 @@ describe('format', () => {
   it('takes file names from both path styles', () => {
     expect(basename('C:\\EQ\\Logs\\eqlog_A_b.txt')).toBe('eqlog_A_b.txt')
     expect(basename('/x/eqlog_A_b.txt')).toBe('eqlog_A_b.txt')
+  })
+
+  it('shows a dash for a ratio of nothing', () => {
+    expect(ratio(0, 0)).toBe('—')
+    expect(ratio(1, 4)).toBe('25%')
+  })
+
+  it('sums per-second buckets into a running total', () => {
+    expect(cumulative([10, 0, 5], 2)).toEqual([20, 20, 30])
+    expect(cumulative([], 1)).toEqual([])
   })
 })

@@ -124,6 +124,37 @@ func TestAnalytics(t *testing.T) {
 	if int64(dmg) != top.DamageDealt || int64(heal) != top.Healing || int64(over) != top.Overheal {
 		t.Errorf("detail sums dmg %v heal %v over %v, encounter %+v", dmg, heal, over, top)
 	}
+	var typeDmg, skillMiss, typeMiss, actorMiss int64
+	for _, ty := range d.DamageTypes {
+		typeDmg += ty.Total
+		typeMiss += ty.Misses
+		if ty.Type == "" || ty.Crits > ty.Hits || ty.CritTotal > ty.Total {
+			t.Errorf("type row %+v", ty)
+		}
+	}
+	melee := false
+	for _, sp := range d.DamageSpells {
+		skillMiss += sp.Misses
+		if sp.Type == "Melee" && strings.HasPrefix(sp.Spell, "Melee: ") && sp.Misses > 0 && sp.Count > 0 {
+			melee = true // hits and misses of one melee skill on the same row
+		}
+		if sp.Count > 0 && (sp.Min <= 0 || sp.Min > sp.Max) {
+			t.Errorf("skill row %+v", sp)
+		}
+	}
+	for _, a := range d.Damage {
+		var n int64
+		for _, v := range a.Outcomes {
+			n += v
+		}
+		if n != a.Misses {
+			t.Errorf("actor %s outcomes %v sum to %d, misses %d", a.Actor, a.Outcomes, n, a.Misses)
+		}
+		actorMiss += a.Misses
+	}
+	if int64(dmg) != typeDmg || skillMiss != typeMiss || actorMiss > skillMiss || !melee {
+		t.Errorf("type damage %d (want %v), misses skill %d type %d actor %d, melee row %v", typeDmg, dmg, skillMiss, typeMiss, actorMiss, melee)
+	}
 	if spellDmg != dmg || tl != dmg {
 		t.Errorf("spell sum %v timeline sum %v, damage %v", spellDmg, tl, dmg)
 	}

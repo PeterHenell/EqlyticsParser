@@ -46,6 +46,11 @@ export function pct(part: number, total: number): string {
   return (v < 10 ? v.toFixed(1) : Math.round(v).toString()) + '%'
 }
 
+/** Like pct, but a dash when there is nothing to divide by (no attempts). */
+export function ratio(part: number, total: number): string {
+  return total > 0 ? pct(part, total) : '—'
+}
+
 /** File size: 106 MB. */
 export function bytes(n: number): string {
   if (n < 1024) return `${n} B`
@@ -67,6 +72,17 @@ export function smooth(xs: number[], window: number): number[] {
     sum += xs[i]
     if (i >= window) sum -= xs[i - window]
     out[i] = sum / Math.min(i + 1, window)
+  }
+  return out
+}
+
+/** Running total of per-second rates in buckets of `step` seconds. */
+export function cumulative(perSecond: number[], step: number): number[] {
+  const out = new Array<number>(perSecond.length)
+  let sum = 0
+  for (let i = 0; i < perSecond.length; i++) {
+    sum += perSecond[i] * step
+    out[i] = sum
   }
   return out
 }

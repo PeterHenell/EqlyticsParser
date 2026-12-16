@@ -57,6 +57,9 @@ export interface ActorDamage {
   crits: number
   misses: number
   max_hit: number
+  /** Damage done only: misses by outcome (miss, dodge, parry, resist, ...). */
+  outcomes?: Record<string, number>
+  crit_total?: number
 }
 
 export interface ActorHealing {
@@ -71,10 +74,27 @@ export interface ActorHealing {
 export interface SpellRow {
   actor: string
   spell: string
+  /** Damage only: Melee, Spell: fire, Damage over time, Damage shield, Proc. */
+  type?: string
   total: number
   overheal?: number
   count: number
   crits: number
+  crit_total?: number
+  misses: number
+  max: number
+  min?: number
+}
+
+/** One actor's damage of one type, summed over its skills. */
+export interface DamageTypeRow {
+  actor: string
+  type: string
+  total: number
+  hits: number
+  crits: number
+  crit_total: number
+  misses: number
   max: number
 }
 
@@ -96,6 +116,7 @@ export interface EncounterDetail {
   healing: ActorHealing[]
   heals_received: ActorHealing[]
   damage_spells: SpellRow[]
+  damage_types: DamageTypeRow[]
   heal_spells: SpellRow[]
   timeline: Timeline
 }

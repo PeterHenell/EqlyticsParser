@@ -76,6 +76,15 @@ func (r rows) strs(i int, col string) []string {
 	return out
 }
 
+func (r rows) i64s(i int, col string) []int64 {
+	l, _ := r.val(i, col).([]any)
+	out := make([]int64, 0, len(l))
+	for _, v := range l {
+		out = append(out, toInt(v))
+	}
+	return out
+}
+
 func toInt(v any) int64 {
 	switch v := v.(type) {
 	case int64:
