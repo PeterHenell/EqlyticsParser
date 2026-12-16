@@ -111,8 +111,16 @@ export interface Config {
   log_dir: string
   data_dir: string
   combat_gap_s: number
+  parser: string
   roster_path: string
   auto_start: boolean
+}
+
+export interface ParserInfo {
+  id: string
+  name: string
+  description: string
+  servers: string[] | null
 }
 
 export interface LogFile {

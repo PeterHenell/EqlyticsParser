@@ -30,6 +30,11 @@ var t0 = time.Date(2023, 8, 15, 21, 0, 0, 0, time.UTC)
 // run feeds "<seconds> <body>" lines through a fresh enricher.
 func run(t *testing.T, roster []Player, script string) *recSink {
 	t.Helper()
+	return runWith(t, parser.Live, roster, script)
+}
+
+func runWith(t *testing.T, p *parser.Parser, roster []Player, script string) *recSink {
+	t.Helper()
 	s := &recSink{}
 	en := New(Config{LogID: "L", Character: "Anamorf", Server: "aradune", Roster: roster}, s)
 	n := int64(0)
@@ -42,7 +47,7 @@ func run(t *testing.T, roster []Player, script string) *recSink {
 		}
 		body = strings.TrimSpace(l[strings.Index(l, " "):])
 		n++
-		ev := parser.Parse(t0.Add(time.Duration(sec)*time.Second), body)
+		ev := p.Parse(t0.Add(time.Duration(sec)*time.Second), body)
 		ev.LineNo = n
 		if err := en.Process(&ev); err != nil {
 			t.Fatal(err)
@@ -158,7 +163,7 @@ func TestDoTOnlyFightAndUnattributedDamage(t *testing.T) {
 // Damage on a friendly with no attacker named joins the latest active fight
 // as damage taken; with no fight going it starts none.
 func TestSourcelessDamageTakenJoinsLatestFight(t *testing.T) {
-	s := run(t, raid, `
+	s := runWith(t, parser.RatquestEmu, raid, `
 0 Lava sears your skin.  You have taken 5 points of damage.
 10 You crush a rat for 100 points of damage.
 11 A rat hits YOU for 20 points of damage.

@@ -5,6 +5,7 @@
 //	PUT  /api/config        change settings (JSON body), saved to disk
 //	POST /api/config/import apply the old app's settings.json ({"path": ...})
 //	GET  /api/version       build version
+//	GET  /api/parsers       the log formats a user can pick (Settings)
 //	GET  /api/logs?dir=     eqlog_*.txt files in dir (default: detected EverQuest\Logs)
 //	POST /api/tail/start    follow the configured log (optional JSON {"log_path": ...})
 //	POST /api/tail/stop
@@ -35,6 +36,7 @@ import (
 
 	"github.com/PeterHenell/EqlyticsParser/internal/buildinfo"
 	"github.com/PeterHenell/EqlyticsParser/internal/live"
+	"github.com/PeterHenell/EqlyticsParser/internal/parser"
 )
 
 //go:embed static
@@ -105,6 +107,19 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/config/import", s.importConfig)
 	mux.HandleFunc("GET /api/version", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]string{"version": buildinfo.String()})
+	})
+	mux.HandleFunc("GET /api/parsers", func(w http.ResponseWriter, r *http.Request) {
+		type info struct {
+			ID          string   `json:"id"`
+			Name        string   `json:"name"`
+			Description string   `json:"description"`
+			Servers     []string `json:"servers"`
+		}
+		out := []info{}
+		for _, p := range parser.Parsers() {
+			out = append(out, info{p.ID, p.Name, p.Description, append([]string{}, p.Servers...)})
+		}
+		writeJSON(w, out)
 	})
 	mux.HandleFunc("GET /api/logs", func(w http.ResponseWriter, r *http.Request) {
 		dir := r.URL.Query().Get("dir")

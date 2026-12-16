@@ -1,4 +1,4 @@
-import type { Config, LogFile, Status } from './types'
+import type { Config, LogFile, ParserInfo, Status } from './types'
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
@@ -25,6 +25,7 @@ export const api = {
   saveConfig: (c: Config) => call<Config>('PUT', '/api/config', c),
   importSettings: (path: string) => call<Config>('POST', '/api/config/import', { path }),
   version: () => call<{ version: string }>('GET', '/api/version'),
+  parsers: () => call<ParserInfo[]>('GET', '/api/parsers'),
   logs: (dir = '') =>
     call<{ dir: string; logs: LogFile[] }>('GET', '/api/logs' + (dir ? '?dir=' + encodeURIComponent(dir) : '')),
   start: (log_path?: string) => call<Status>('POST', '/api/tail/start', log_path ? { log_path } : {}),

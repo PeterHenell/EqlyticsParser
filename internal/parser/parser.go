@@ -2,6 +2,7 @@
 package parser
 
 import (
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -11,21 +12,86 @@ import (
 	"github.com/PeterHenell/EqlyticsParser/internal/model"
 )
 
+// Parser is one set of line shapes. Servers that log differently from the
+// official ones (emulators) get their own Parser; the user picks which one
+// reads a log.
+type Parser struct {
+	ID          string   // stable id used in settings and flags ("live")
+	Name        string   // shown to the user
+	Description string   // one line for the settings page
+	Servers     []string // server names (from eqlog_<char>_<server>.txt) it is chosen for automatically
+	rules       []rule
+}
+
+func newParser(id, name, desc string, servers []string, rules []rule) *Parser {
+	p := &Parser{ID: id, Name: name, Description: desc, Servers: servers, rules: rules}
+	for _, r := range rules {
+		if _, ok := groupIndex[r.re]; ok {
+			continue
+		}
+		idx := map[string]int{}
+		for i, n := range r.re.SubexpNames() {
+			if n != "" {
+				idx[n] = i
+			}
+		}
+		groupIndex[r.re] = idx
+	}
+	return p
+}
+
+// Live reads logs from the official EverQuest servers. It is the default.
+var Live = newParser("live", "EverQuest live", "Official Daybreak servers", nil, liveRules)
+
+// Parsers lists every parser, the default first.
+func Parsers() []*Parser { return []*Parser{Live, RatquestEmu} }
+
+// Lookup finds a parser by id. "" and "auto" choose by server name (from the
+// log file name), falling back to Live.
+func Lookup(id, server string) (*Parser, error) {
+	if id == "" || id == "auto" {
+		for _, p := range Parsers() {
+			for _, s := range p.Servers {
+				if strings.EqualFold(s, server) {
+					return p, nil
+				}
+			}
+		}
+		return Live, nil
+	}
+	for _, p := range Parsers() {
+		if p.ID == id {
+			return p, nil
+		}
+	}
+	ids := make([]string, 0, len(Parsers()))
+	for _, p := range Parsers() {
+		ids = append(ids, p.ID)
+	}
+	return nil, fmt.Errorf("unknown parser %q (have auto, %s)", id, strings.Join(ids, ", "))
+}
+
+// ParseLine parses a full log line with the Live parser.
+func ParseLine(line string) (model.Event, error) { return Live.ParseLine(line) }
+
+// Parse classifies one line body with the Live parser.
+func Parse(ts time.Time, body string) model.Event { return Live.Parse(ts, body) }
+
 // ParseLine parses a full log line including its timestamp prefix. The error
 // is logline.ErrMalformed for lines without a valid timestamp.
-func ParseLine(line string) (model.Event, error) {
+func (p *Parser) ParseLine(line string) (model.Event, error) {
 	ts, body, err := logline.Split(line)
 	if err != nil {
 		return model.Event{}, err
 	}
-	return Parse(ts, body), nil
+	return p.Parse(ts, body), nil
 }
 
 // Parse classifies one line body. It never fails: lines that match no rule
 // come back as model.Unknown so they can be counted and kept.
-func Parse(ts time.Time, body string) model.Event {
-	for i := range rules {
-		r := &rules[i]
+func (p *Parser) Parse(ts time.Time, body string) model.Event {
+	for i := range p.rules {
+		r := &p.rules[i]
 		if len(r.any) > 0 && !containsAny(body, r.any) {
 			continue
 		}
@@ -44,9 +110,9 @@ func Parse(ts time.Time, body string) model.Event {
 }
 
 // RuleNames lists the rules in match order (for reports and tests).
-func RuleNames() []string {
-	out := make([]string, len(rules))
-	for i, r := range rules {
+func (p *Parser) RuleNames() []string {
+	out := make([]string, len(p.rules))
+	for i, r := range p.rules {
 		out[i] = r.name
 	}
 	return out
@@ -75,18 +141,6 @@ func (g groups) s(name string) string {
 }
 
 var groupIndex = map[*regexp.Regexp]map[string]int{}
-
-func init() {
-	for _, r := range rules {
-		idx := map[string]int{}
-		for i, n := range r.re.SubexpNames() {
-			if n != "" {
-				idx[n] = i
-			}
-		}
-		groupIndex[r.re] = idx
-	}
-}
 
 func indexOf(re *regexp.Regexp) map[string]int { return groupIndex[re] }
 

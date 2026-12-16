@@ -39,7 +39,8 @@ func re(s string) *regexp.Regexp { return regexp.MustCompile("^" + s + "$") }
 
 // rules are tried in order; the first match wins. Order matters only where
 // shapes overlap, and the comments say why.
-var rules = []rule{
+// liveRules are the shapes of the official (Daybreak) servers.
+var liveRules = []rule{
 	// Chat first, so quoted text ("... points of damage ...") never
 	// matches a combat shape.
 	{
@@ -64,28 +65,6 @@ var rules = []rule{
 		},
 	},
 	{
-		// Emulator servers (EQEmu): a damage shield hit on someone, no source.
-		// Y was hit by non-melee for N points of damage.
-		// Before "damage", which would read "Y was" as the attacker.
-		name: "damage_shield_hit", typ: model.DamageShield, any: []string{" was hit by non-melee "},
-		re: re(` *(?P<tgt>` + name + `) was hit by non-melee for (?P<amt>` + amt + `) points? of damage\.`),
-		build: func(ev *model.Event, g groups) bool {
-			ev.Target, ev.Verb, ev.DamageType = self(g.s("tgt")), "hit", "non-melee"
-			return setAmount(ev, g.s("amt"))
-		},
-	},
-	{
-		// Emulator servers: a spell landing on you, then the damage, no caster.
-		// Lava sears your skin.  You have taken 387 points of damage.
-		// The landing text is kept as the spell: it is the only name the log gives.
-		name: "spell_taken", typ: model.SpellDamage, any: []string{"You have taken "},
-		re: re(`(?P<spell>.+?)\.\s+You have taken (?P<amt>` + amt + `) points? of damage\.`),
-		build: func(ev *model.Event, g groups) bool {
-			ev.Target, ev.Spell, ev.Verb = model.Self, g.s("spell"), "hit"
-			return setAmount(ev, g.s("amt"))
-		},
-	},
-	{
 		// X slashes Y for N points of damage. (Critical)
 		// X hit Y for N points of fire damage by Spell Rk. II. (Critical Twincast)
 		// X hit Y for N points of non-melee damage.  (proc)
@@ -97,7 +76,6 @@ var rules = []rule{
 			ev.Target = reflexive(self(g.s("tgt")), ev.Source)
 			ev.DamageType = g.s("dtype")
 			ev.Spell = g.s("spell")
-			spellInParens(ev, g)
 			switch {
 			case ev.Spell != "":
 				ev.Type = model.SpellDamage
@@ -169,20 +147,6 @@ var rules = []rule{
 		name: "heal", typ: model.Heal, any: []string{" healed "},
 		re:    re(`(?P<src>` + name + `) healed (?P<tgt>` + name + `)(?P<hot> over time)? for (?P<amt>` + amt + `)(?: \((?P<int>\d+)\))? hit points(?: by (?P<spell>.+?))?\.` + mod),
 		build: buildHeal,
-	},
-	{
-		// Emulator servers: X has healed Y for N points of damage. (Spell)
-		// Pets show as "Pet (Owner: X)"; the spell is in the brackets.
-		name: "heal_emu", typ: model.Heal, any: []string{" has healed "},
-		re:    re(`(?P<src>` + name + `) has healed (?P<tgt>` + name + `) for (?P<amt>` + amt + `) points? of damage\.` + mod),
-		build: buildEmuHeal,
-	},
-	{
-		// Emulator servers: You have been healed for N points of damage.
-		// (lifetap and similar returns; no healer or spell named)
-		name: "heal_emu_passive", typ: model.Heal, any: []string{" been healed for "},
-		re:    re(`(?P<tgt>` + name + `) ha(?:s|ve) been healed for (?P<amt>` + amt + `) points? of damage\.` + mod),
-		build: buildEmuHeal,
 	},
 	{
 		// The gods have healed Y for N points of damage.  (divine intervention)
@@ -397,38 +361,4 @@ func buildDoT(ev *model.Event, g groups) bool {
 	ev.Target = self(g.s("tgt"))
 	ev.Spell = g.s("spell")
 	return setAmount(ev, g.s("amt"))
-}
-
-func buildEmuHeal(ev *model.Event, g groups) bool {
-	if !buildHeal(ev, g) {
-		return false
-	}
-	spellInParens(ev, g)
-	return true
-}
-
-// knownModifiers are the words the live client puts in a trailing bracket
-// ("(Critical Twincast)"). Emulator servers put the spell name there
-// instead ("(Strike of the Chosen)"), so a bracket made of anything else is
-// read as the spell.
-var knownModifiers = map[string]bool{
-	"Critical": true, "Twincast": true, "Lucky": true, "Riposte": true, "Strikethrough": true,
-	"Flurry": true, "Rampage": true, "Wild Rampage": true, "Crippling Blow": true, "Deadly Strike": true,
-	"Finishing Blow": true, "Headshot": true, "Assassinate": true, "Locked": true, "Double Bow Shot": true,
-	"Slay Undead": true,
-}
-
-// spellInParens moves a trailing bracket that is not a modifier list into
-// Spell, when the line named no spell otherwise. It turns non-melee damage
-// with a named spell into spell damage.
-func spellInParens(ev *model.Event, g groups) {
-	if ev.Spell != "" || len(ev.Modifiers) == 0 {
-		return
-	}
-	for _, m := range ev.Modifiers {
-		if !knownModifiers[m] {
-			ev.Spell, ev.Modifiers = g.s("mod"), nil
-			return
-		}
-	}
 }

@@ -31,6 +31,7 @@ func parseCmd(args []string, stdout, stderr io.Writer) error {
 	rosterPath := fs.String("roster", "", "guild or raid dump (/outputfile) to mark players")
 	character := fs.String("character", "", "log owner (default: from the file name eqlog_<Character>_<server>.txt)")
 	server := fs.String("server", "", "server (default: from the file name)")
+	parserID := fs.String("parser", "auto", "log format: "+parserChoices())
 	gap := fs.Duration("gap", 15*time.Second, "a fight ends after this long without damage to or from its enemy")
 	only := fs.String("only", "", "what to print: all, events, combats (combat ends and encounters), players, none\n(default all, or none with -out)")
 	out := fs.String("out", "", "data folder: write Parquet files there, resume where the last run stopped (see -fresh)")
@@ -103,7 +104,7 @@ func parseCmd(args []string, stdout, stderr io.Writer) error {
 	}
 	res, err := ingest.Run(ctx, ingest.Options{
 		Path: path, Data: *out, Follow: *follow, FromEnd: *fromEnd, Fresh: *fresh, From: from,
-		Character: *character, Server: *server, Gap: *gap, RosterPath: *rosterPath,
+		Character: *character, Server: *server, Parser: *parserID, Gap: *gap, RosterPath: *rosterPath,
 		Sinks: sinks, Log: stderr,
 		Progress: func(pos source.Position, logID string) error {
 			if *follow {

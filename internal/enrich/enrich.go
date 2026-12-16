@@ -240,8 +240,8 @@ func (e *Enricher) segment(ev *model.Event) error {
 			// "Lava sears your skin.  You have taken N points of damage.")
 			// belongs to the fight that is going on, not to a new one. The
 			// source stays empty: the log does not say which enemy it was.
+			// It does not keep the fight going (a lingering DoT would).
 			if c := e.latestFight(); c != nil {
-				c.End = ev.TS
 				ev.CombatID = c.CombatID
 				c.DamageTaken += ev.Amount
 			}
