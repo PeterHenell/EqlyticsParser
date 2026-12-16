@@ -1,9 +1,9 @@
 import type { Config, LogFile, ParserInfo, Status } from './types'
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function call<T>(method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<T> {
   const res = await fetch(path, {
     method,
-    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...extra },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const text = await res.text()
@@ -30,5 +30,6 @@ export const api = {
     call<{ dir: string; logs: LogFile[] }>('GET', '/api/logs' + (dir ? '?dir=' + encodeURIComponent(dir) : '')),
   start: (log_path?: string) => call<Status>('POST', '/api/tail/start', log_path ? { log_path } : {}),
   stop: () => call<Status>('POST', '/api/tail/stop'),
+  quit: () => call<{ stopping: boolean }>('POST', '/api/shutdown', undefined, { 'X-Eqlytics-Quit': '1' }),
   replay: (log_path: string, speed: number) => call<Status>('POST', '/api/replay/start', { log_path, speed }),
 }

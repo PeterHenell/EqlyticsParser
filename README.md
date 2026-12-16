@@ -67,6 +67,7 @@ The Live view shows the current encounter (timer, raid DPS, enemies), DPS over t
 | GET | `/api/logs?dir=` | `eqlog_*.txt` files in a folder (defaults to the usual EQ folders) |
 | POST | `/api/tail/start`, `/api/tail/stop` | start (optionally with `{"log_path": ...}`) or stop tailing |
 | POST | `/api/replay/start` | replay an old log as if live (`{"log_path": ..., "speed": 10}`); nothing is saved |
+| POST | `/api/shutdown` | save and exit (the Quit button); needs the `X-Eqlytics-Quit` header |
 | GET | `/api/analytics/overview`, `encounters`, `encounter`, `actors`, `trend`, `coverage` | predefined DuckDB queries over the data folder (filters: `character`, `server`, `from`, `to`, `enemy`, `min_duration`) |
 | POST | `/api/analytics/sql` | SQL console: one read-only `SELECT` (`{"sql": ...}`), at most 1,000 rows |
 | GET | `/api/live` | Server-Sent Events: a full `snapshot` every second (current encounter with DPS, 10 s rolling DPS, damage taken, healing, overheal, top spells; session totals; last 30 encounters; kill/death feed) |

@@ -2,6 +2,22 @@
   import { live } from '../lib/live.svelte'
   import { router, type Route } from '../lib/router.svelte'
   import { basename, compact, pct } from '../lib/format'
+  import { api } from '../lib/api'
+
+  let quitState = $state<'' | 'stopping' | 'stopped'>('')
+  let quitError = $state('')
+  async function quit() {
+    if (!confirm('Quit Eqlytics? Data read so far is saved. Start the app again to continue.')) return
+    quitState = 'stopping'
+    quitError = ''
+    try {
+      await api.quit()
+      quitState = 'stopped'
+    } catch (e) {
+      quitState = ''
+      quitError = e instanceof Error ? e.message : String(e)
+    }
+  }
 
   const st = $derived(live.snap?.status)
   const tabs: { id: Route; label: string }[] = [
@@ -63,6 +79,23 @@
       <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 {pill.cls}" title={st?.error ?? ''}>
         <span class="w-1.5 h-1.5 rounded-full {pill.dot}"></span>{pill.text}
       </span>
+      <button
+        type="button"
+        onclick={quit}
+        disabled={!live.connected || quitState !== ''}
+        class="rounded-md border border-zinc-700 px-2.5 py-1 text-zinc-300 hover:border-rose-500/60 hover:text-rose-300 disabled:opacity-40 disabled:hover:border-zinc-700 disabled:hover:text-zinc-300"
+        title={quitError || 'Stop the Eqlytics server and exit'}>{quitState === 'stopping' ? 'Quitting…' : 'Quit'}</button
+      >
     </div>
   </div>
 </header>
+
+{#if quitState === 'stopped'}
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950">
+    <div class="max-w-md text-center">
+      <img src="/favicon.svg" alt="" class="mx-auto mb-4 w-10 h-10 opacity-70" />
+      <h1 class="text-lg font-semibold text-zinc-100">Eqlytics has stopped</h1>
+      <p class="mt-2 text-sm text-zinc-400">Your data is saved. You can close this tab. Start Eqlytics again to pick up where you left off.</p>
+    </div>
+  </div>
+{/if}

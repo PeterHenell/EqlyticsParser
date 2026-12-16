@@ -10,6 +10,9 @@
 //	POST /api/tail/start    follow the configured log (optional JSON {"log_path": ...})
 //	POST /api/tail/stop
 //	POST /api/replay/start  replay an old log as if live (JSON {"log_path", "speed"})
+//	POST /api/shutdown      stop following (flushing data) and exit; needs
+//	                        the X-Eqlytics-Quit header, which other sites
+//	                        cannot send without a CORS preflight
 //	GET  /api/live          Server-Sent Events: live.Snapshot once per second
 //	GET  /api/analytics/{overview,encounters,encounter,actors,trend,coverage}
 //	                        predefined DuckDB queries over the data folder
@@ -65,6 +68,8 @@ type Server struct {
 	tailer    *Tailer
 	hub       *live.Hub
 	analytics analyticsDB
+	quit      chan struct{}
+	quitOnce  sync.Once
 }
 
 // LiveSnapshot is what /api/live sends.
@@ -79,7 +84,7 @@ func New(configPath string) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{ConfigPath: configPath, cfg: cfg, tailer: NewTailer()}
+	s := &Server{ConfigPath: configPath, cfg: cfg, tailer: NewTailer(), quit: make(chan struct{})}
 	s.hub = live.NewHub(func() any { return s.snapshot() })
 	return s, nil
 }
@@ -87,6 +92,9 @@ func New(configPath string) (*Server, error) {
 func (s *Server) snapshot() LiveSnapshot {
 	return LiveSnapshot{Snapshot: s.tailer.Aggregator().Snapshot(), Status: s.tailer.tick()}
 }
+
+// Quit asks Serve to stop, as Ctrl-C would. Safe to call more than once.
+func (s *Server) Quit() { s.quitOnce.Do(func() { close(s.quit) }) }
 
 // Tailer exposes the tailer (tests, CLI flags).
 func (s *Server) Tailer() *Tailer { return s.tailer }
@@ -142,6 +150,19 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, s.tailer.Status())
 	})
 	mux.HandleFunc("POST /api/replay/start", s.startReplay)
+	mux.HandleFunc("POST /api/shutdown", func(w http.ResponseWriter, r *http.Request) {
+		// A custom header: a cross-site form or fetch cannot set it
+		// without a preflight, which this server never answers.
+		if r.Header.Get("X-Eqlytics-Quit") == "" {
+			http.Error(w, "missing X-Eqlytics-Quit header", http.StatusForbidden)
+			return
+		}
+		writeJSON(w, map[string]bool{"stopping": true})
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
+		s.Quit()
+	})
 	s.analyticsRoutes(mux)
 	mux.Handle("GET /api/live", s.hub)
 	mux.Handle("GET /", uiHandler())
@@ -288,8 +309,8 @@ func (s *Server) startTail(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, s.tailer.Status())
 }
 
-// Serve listens on addr (must be a loopback address) until ctx is done,
-// then stops the tail (flushing data) and shuts down.
+// Serve listens on addr (must be a loopback address) until ctx is done or
+// Quit is called, then stops the tail (flushing data) and shuts down.
 func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	hubCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -299,7 +320,13 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	} else if s.Config().AutoStart && s.Config().LogPath != "" {
 		s.tailer.Start(s.Config()) // errors show in the status
 	}
-	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{
+		Handler:           s.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+		// Request contexts end with hubCtx, so open live streams close
+		// at once on shutdown instead of holding it up.
+		BaseContext: func(net.Listener) context.Context { return hubCtx },
+	}
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
 	select {
@@ -307,12 +334,14 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 		s.tailer.Stop()
 		return err
 	case <-ctx.Done():
+	case <-s.quit:
 	}
+	cancel() // ends the hub and the live streams
 	s.tailer.Stop()
 	defer s.analytics.close()
 	shutCtx, c2 := context.WithTimeout(context.Background(), 3*time.Second)
 	defer c2()
-	srv.Shutdown(shutCtx) // SSE streams end with their request contexts
+	srv.Shutdown(shutCtx)
 	return nil
 }
 
