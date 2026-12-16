@@ -270,3 +270,52 @@ func TestAnalyticsEndpoints(t *testing.T) {
 		}
 	}
 }
+
+// The Quit button: POST /api/shutdown ends Serve promptly, even with a live
+// stream open, and only when the custom header is present.
+func TestShutdown(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", filepath.Join(dir, "xdg"))
+	t.Setenv("LOCALAPPDATA", filepath.Join(dir, "local"))
+	s, err := New(filepath.Join(dir, "config.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ln, err := Listen("127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- s.Serve(t.Context(), ln) }()
+	base := "http://" + ln.Addr().String()
+
+	sse, err := http.Get(base + "/api/live")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sse.Body.Close()
+
+	if res, _ := do(t, "POST", base+"/api/shutdown", "", nil); res.StatusCode != http.StatusForbidden {
+		t.Fatalf("without header: %d, want 403", res.StatusCode)
+	}
+	if res, _ := do(t, "POST", base+"/api/shutdown", "", map[string]string{"X-Eqlytics-Quit": "1", "Origin": "https://evil.example"}); res.StatusCode != http.StatusForbidden {
+		t.Fatalf("foreign origin: %d, want 403", res.StatusCode)
+	}
+	select {
+	case <-done:
+		t.Fatal("server stopped on a rejected request")
+	case <-time.After(50 * time.Millisecond):
+	}
+	res, body := do(t, "POST", base+"/api/shutdown", "", map[string]string{"X-Eqlytics-Quit": "1", "Origin": base})
+	if res.StatusCode != http.StatusOK || body["stopping"] != true {
+		t.Fatalf("shutdown: %d %v", res.StatusCode, body)
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Serve did not return after shutdown")
+	}
+}

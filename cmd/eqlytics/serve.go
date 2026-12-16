@@ -70,7 +70,7 @@ func serveCmd(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	url := "http://" + ln.Addr().String() + "/"
-	fmt.Fprintf(stdout, "Eqlytics %s is running at %s (settings: %s).\nKeep this window open while you use it; close it or press Ctrl-C to stop.\n", buildinfo.String(), url, *configPath)
+	fmt.Fprintf(stdout, "Eqlytics %s is running at %s (settings: %s).\nKeep this window open while you use it. To stop, click Quit in the app, close this window, or press Ctrl-C.\n", buildinfo.String(), url, *configPath)
 	if !*noBrowser {
 		go func() {
 			time.Sleep(300 * time.Millisecond)

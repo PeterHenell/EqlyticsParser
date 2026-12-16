@@ -10,7 +10,7 @@ is sent anywhere.
 1. In EverQuest, turn on logging once with `/log on`.
 2. Unzip the download anywhere and double-click **eqlytics.exe**. A console
    window opens and your browser shows Eqlytics at http://127.0.0.1:7070.
-   Keep the console window open while you use it; close it to stop.
+   Keep the console window open while you use it.
 3. Open **Settings**, pick your character's log from the list (Eqlytics looks
    in the usual EverQuest `Logs` folders; type the folder if yours is
    elsewhere) and press **Follow log**.
@@ -18,6 +18,19 @@ is sent anywhere.
 Eqlytics reads the whole log first (a 100 MB log takes about 15 seconds),
 then keeps up with new lines as you play. Double-clicking eqlytics.exe again
 just opens the browser on the running copy.
+
+## Stop
+
+Click **Quit** at the top right of the page. Eqlytics saves what it has read
+and exits, and the page says it has stopped; close the tab. Closing the
+console window or pressing Ctrl-C in it does the same.
+
+On Linux, starting `eqlytics` from a file manager such as Dolphin opens no
+terminal, so **Quit** is the way to stop it. If the page is already closed,
+open http://127.0.0.1:7070 (or start `eqlytics` again, which just opens the
+running copy) and click **Quit**, or run `pkill -x eqlytics` in a terminal.
+It does not show in `ps -u` without arguments because that lists only
+processes with a terminal; `ps -u "$USER" -f | grep eqlytics` finds it.
 
 Windows may warn that the app is from an unknown publisher (the exe is not
 code-signed). Choose **More info**, then **Run anyway**.
