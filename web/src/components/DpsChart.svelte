@@ -1,8 +1,8 @@
 <script lang="ts">
   import uPlot from 'uplot'
   import type { Series } from '../lib/types'
-  import { raidColor } from '../lib/colors'
-  import { compact, duration, smooth } from '../lib/format'
+  import { raidColor, totalColor, totalFill } from '../lib/colors'
+  import { compact, cumulative, duration, smooth } from '../lib/format'
 
   let { series, colorOf }: { series: Series; colorOf: (actor: string) => string | undefined } = $props()
 
@@ -18,7 +18,10 @@
   const win = $derived(Math.max(1, Math.round(6 / series.step_s)))
   const raid = $derived(smooth(series.raid, win))
   const points = $derived((series.points ?? []).map((p) => smooth(p, win)))
-  const data = $derived([xs, raid, ...points] as uPlot.AlignedData)
+  // Damage so far, on its own right-hand axis so its growth does not
+  // flatten the DPS lines.
+  const total = $derived(cumulative(series.raid, series.step_s))
+  const data = $derived([xs, total, raid, ...points] as uPlot.AlignedData)
 
   function build(width: number) {
     plot?.destroy()
@@ -32,16 +35,18 @@
       {
         width,
         height: 220,
-        padding: [8, 8, 0, 0],
+        padding: [8, 0, 0, 0],
         legend: { show: false },
         cursor: { y: false, points: { size: 8 }, drag: { x: false, y: false } },
-        scales: { x: { time: false } },
+        scales: { x: { time: false }, y: { range: (_u, _min, max) => [0, Math.max(1, max)] }, total: { range: (_u, _min, max) => [0, Math.max(1, max)] } },
         axes: [
           { ...axis, incrs: [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600], values: (_u, v) => v.map((s) => duration(s)) },
           { ...axis, size: 48, values: (_u, v) => v.map((n) => compact(n)) },
+          { ...axis, scale: 'total', side: 1, size: 52, stroke: totalColor, grid: { show: false }, values: (_u, v) => v.map((n) => compact(n)) },
         ],
         series: [
           {},
+          { label: 'Total damage', scale: 'total', stroke: totalColor, fill: totalFill, width: 1, points: { show: false } },
           { label: 'Raid', stroke: raidColor, width: 2, dash: [6, 4], points: { show: false } },
           ...actors.map((a) => ({ label: a, stroke: colorOf(a) ?? '#71717a', width: 2, points: { show: false } })),
         ],
@@ -75,7 +80,7 @@
     const rows = [{ name: 'Raid', color: raidColor, v: raid[hover] }]
     actors.forEach((a, i) => rows.push({ name: a, color: colorOf(a) ?? '#71717a', v: points[i][hover!] }))
     rows.sort((a, b) => (a.name === 'Raid' ? -1 : b.name === 'Raid' ? 1 : b.v - a.v))
-    return { t: xs[hover], rows }
+    return { t: xs[hover], rows, total: total[hover] }
   })
 </script>
 
@@ -90,12 +95,20 @@
         <span class="w-3 h-0.5 rounded" style:background={colorOf(a)}></span>{a}
       </span>
     {/each}
-    <span class="ml-auto text-zinc-500">{win * series.step_s} s average</span>
+    <span class="inline-flex items-center gap-1.5">
+      <span class="h-2.5 w-3 rounded-sm border-t" style:background={totalFill} style:border-color={totalColor}></span>
+      Total damage <span class="text-zinc-500">(right axis)</span>
+    </span>
+    <span class="ml-auto text-zinc-500">DPS: {win * series.step_s} s average</span>
   </div>
-  <div bind:this={el} class="w-full" onmouseleave={() => (hover = null)} role="img" aria-label="Damage per second over the encounter"></div>
+  <div bind:this={el} class="w-full" onmouseleave={() => (hover = null)} role="img" aria-label="Damage per second and total damage over the encounter"></div>
   {#if tip}
-    <div class="pointer-events-none absolute right-2 top-8 rounded-md border border-zinc-700 bg-zinc-900/95 px-3 py-2 text-xs shadow-lg">
+    <div class="pointer-events-none absolute right-16 top-8 rounded-md border border-zinc-700 bg-zinc-900/95 px-3 py-2 text-xs shadow-lg">
       <div class="mb-1 text-zinc-400">{duration(tip.t)}</div>
+      <div class="mb-1 flex items-center gap-2 border-b border-zinc-800 pb-1">
+        <span class="text-zinc-400">Total damage</span>
+        <span class="num ml-auto pl-4 text-zinc-100">{compact(tip.total)}</span>
+      </div>
       {#each tip.rows as r (r.name)}
         <div class="flex items-center gap-2">
           <span class="w-2 h-2 rounded-full" style:background={r.color}></span>

@@ -3,6 +3,7 @@
   import { ColorMap } from '../lib/colors'
   import { clock, compact, duration, grouped, pct } from '../lib/format'
   import type { Row } from '../lib/types'
+  import { href } from '../lib/router.svelte'
   import Panel from './Panel.svelte'
   import RankedBars from './RankedBars.svelte'
   import DpsChart from './DpsChart.svelte'
@@ -30,6 +31,11 @@
     const src = scope === 'session' ? snap?.session : enc
     return { damage: src?.damage ?? [], healing: src?.healing ?? [], taken: src?.taken ?? [] }
   })
+  // A finished encounter is stored when the fight is over; its hit, miss
+  // and crit breakdown is then on the Analytics encounter page.
+  const stored = $derived(!!st?.data_dir && !st?.replay)
+  const analysisLink = (logId: string, id: number) => href('analytics', 'encounter', logId, id)
+  const lastLogId = $derived(enc && !enc.active ? (snap?.recent ?? []).find((r) => r.id === enc.id)?.log_id : undefined)
   const raidDps = $derived(enc ? enc.total_damage / Math.max(1, enc.duration_s) : 0)
   const rollingRaid = $derived((enc?.damage ?? []).reduce((s: number, r: Row) => s + (r.rolling ?? 0), 0))
   // The same enemy name can be fought more than once in an encounter.
@@ -77,6 +83,9 @@
                 <span class="rounded bg-zinc-800 px-1.5 py-0.5">Last encounter</span>
               {/if}
               <span class="num">{clock(enc.start)}</span>
+              {#if stored && lastLogId}
+                <a href={analysisLink(lastLogId, enc.id)} class="text-amber-400 hover:text-amber-300">Fight analysis →</a>
+              {/if}
             </div>
             <h1 class="mt-1 truncate text-2xl font-semibold tracking-tight text-zinc-50">{enc.primary_enemy || '—'}</h1>
             {#if enemies.length > 1}
@@ -125,7 +134,7 @@
       </section>
 
       {#if enc.series && enc.series.raid.length > 1}
-        <Panel title="Damage per second">
+        <Panel title="Damage per second and total damage">
           <DpsChart series={enc.series} {colorOf} />
         </Panel>
       {/if}
@@ -186,7 +195,11 @@
             {#each snap.recent!.slice(0, 15) as r (r.log_id + r.id)}
               <li class="rounded px-2 py-1.5 hover:bg-zinc-800/60">
                 <div class="flex items-baseline gap-2">
-                  <span class="truncate text-zinc-200">{r.primary_enemy}</span>
+                  {#if stored}
+                    <a href={analysisLink(r.log_id, r.id)} class="truncate text-zinc-200 hover:text-amber-300" title="Open the fight analysis">{r.primary_enemy}</a>
+                  {:else}
+                    <span class="truncate text-zinc-200">{r.primary_enemy}</span>
+                  {/if}
                   <span class="num ml-auto text-xs text-zinc-500">{clock(r.start)}</span>
                 </div>
                 <div class="num flex gap-3 text-xs text-zinc-400">

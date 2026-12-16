@@ -180,6 +180,16 @@ func (w *Writer) Tick() error {
 	return nil
 }
 
+// FlushEnded flushes if an encounter has ended since the last flush, so
+// its post-fight analysis can be read at once. Call it when the reader has
+// caught up with a followed log (a batch boundary), not during bulk imports.
+func (w *Writer) FlushEnded() error {
+	if len(w.encounters) > 0 {
+		return w.Flush()
+	}
+	return w.Tick()
+}
+
 // Flush writes all buffered rows and then records the resume position.
 func (w *Writer) Flush() error {
 	if err := flushMap(w, Events, w.events, func(r EventRow) int64 { return r.LineNo }); err != nil {

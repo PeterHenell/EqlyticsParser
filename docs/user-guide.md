@@ -25,13 +25,18 @@ code-signed). Choose **More info**, then **Run anyway**.
 ## What you see
 
 - **Live**: the current encounter with its timer, raid DPS (and the last 10
-  seconds), a DPS chart for the top eight, damage done, healing with
-  overhealing, damage taken, top heals, recent encounters and kills and
-  deaths. Switch between this encounter and the whole session. Pets count
-  for their owner.
+  seconds), a chart of DPS for the top eight with the total damage so far on
+  its own right-hand axis, damage done, healing with overhealing, damage
+  taken, top heals, recent encounters and kills and deaths. Switch between
+  this encounter and the whole session. Pets count for their owner. When an
+  encounter ends it is saved right away, and "Fight analysis" (or a click on
+  it under Recent encounters) opens its breakdown in Analytics.
 - **Analytics**: every saved encounter with filters (character, dates,
-  enemy, length); an encounter page with timelines, damage by spell or skill,
-  crit and hit rates, healing by spell and healing received; trends of one
+  enemy, length); an encounter page with timelines, each player's hits,
+  misses, hit %, crits and crit % with a fight analysis by skill and by
+  damage type (melee, spell by resist type, damage over time, damage shield,
+  proc), how their attacks failed (miss, dodge, parry, block, riposte,
+  absorb, resisted spell), healing by spell and healing received; trends of one
   player's DPS, HPS or share of raid damage; which log lines Eqlytics does not
   understand yet; and a SQL console for your own questions.
 - **Settings**: log file, data folder, fight gap (seconds without damage

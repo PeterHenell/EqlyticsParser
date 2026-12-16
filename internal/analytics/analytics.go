@@ -167,6 +167,10 @@ type ActorDamage struct {
 	Crits    int64   `json:"crits"`
 	Misses   int64   `json:"misses"`
 	MaxHit   int64   `json:"max_hit"`
+	// Set for damage done: misses by outcome (see MissOutcomes) and the
+	// damage of critical hits.
+	Outcomes  map[string]int64 `json:"outcomes,omitempty"`
+	CritTotal int64            `json:"crit_total,omitempty"`
 }
 
 // ActorHealing is healing done (or received) by one actor.
@@ -180,14 +184,19 @@ type ActorHealing struct {
 }
 
 // SpellRow is one actor's damage or healing with one spell or skill.
+// Type, Misses, Min and CritTotal are set for damage only.
 type SpellRow struct {
-	Actor    string `json:"actor"`
-	Spell    string `json:"spell"`
-	Total    int64  `json:"total"`
-	Overheal int64  `json:"overheal,omitempty"`
-	Count    int64  `json:"count"`
-	Crits    int64  `json:"crits"`
-	Max      int64  `json:"max"`
+	Actor     string `json:"actor"`
+	Spell     string `json:"spell"`
+	Type      string `json:"type,omitempty"`
+	Total     int64  `json:"total"`
+	Overheal  int64  `json:"overheal,omitempty"`
+	Count     int64  `json:"count"`
+	Crits     int64  `json:"crits"`
+	CritTotal int64  `json:"crit_total,omitempty"`
+	Misses    int64  `json:"misses"`
+	Max       int64  `json:"max"`
+	Min       int64  `json:"min,omitempty"`
 }
 
 // Timeline is damage (top actors and raid), healing and damage taken per
@@ -204,15 +213,16 @@ type Timeline struct {
 
 // EncounterDetail is everything the encounter page shows.
 type EncounterDetail struct {
-	Encounter     EncounterRow   `json:"encounter"`
-	Fights        []Fight        `json:"fights"`
-	Damage        []ActorDamage  `json:"damage"`
-	Taken         []ActorDamage  `json:"taken"`
-	Healing       []ActorHealing `json:"healing"`
-	HealsReceived []ActorHealing `json:"heals_received"`
-	DamageSpells  []SpellRow     `json:"damage_spells"`
-	HealSpells    []SpellRow     `json:"heal_spells"`
-	Timeline      *Timeline      `json:"timeline"`
+	Encounter     EncounterRow    `json:"encounter"`
+	Fights        []Fight         `json:"fights"`
+	Damage        []ActorDamage   `json:"damage"`
+	Taken         []ActorDamage   `json:"taken"`
+	Healing       []ActorHealing  `json:"healing"`
+	HealsReceived []ActorHealing  `json:"heals_received"`
+	DamageSpells  []SpellRow      `json:"damage_spells"`
+	DamageTypes   []DamageTypeRow `json:"damage_types"`
+	HealSpells    []SpellRow      `json:"heal_spells"`
+	Timeline      *Timeline       `json:"timeline"`
 }
 
 // ErrNotFound is returned for an unknown encounter.
@@ -279,10 +289,23 @@ FROM combats WHERE log_id = $1 AND encounter_id = $2 ORDER BY start_ts, combat_i
 	if d.HealsReceived, err = s.actorHealing(ctx, `coalesce(e.target, '')`, `bool_or(e.target_is_player)`, logID, id, dur); err != nil {
 		return nil, err
 	}
-	if d.DamageSpells, err = s.spells(ctx, `SELECT coalesce(e.source_owner, '') AS actor, `+skill+` AS spell,
-  sum(e.amount)::BIGINT AS total, 0::BIGINT AS overheal, count(*) AS n, count(*) FILTER (`+isCrit+`) AS crits, max(e.amount) AS mx
-`+fightJoin+` AND `+isDamageDone+` GROUP BY ALL ORDER BY total DESC LIMIT 300`, logID, id); err != nil {
+	// Hits, misses and crits per skill and damage type. Misses here also
+	// count resisted spells, so they replace the melee-only actor misses.
+	var outcomes map[string]map[string]int64
+	if d.DamageSpells, d.DamageTypes, outcomes, err = s.damageSkills(ctx, logID, id); err != nil {
 		return nil, err
+	}
+	for i := range d.Damage {
+		a := &d.Damage[i]
+		a.Outcomes, a.Misses = outcomes[a.Actor], 0
+		for _, n := range a.Outcomes {
+			a.Misses += n
+		}
+		for _, sp := range d.DamageSpells {
+			if sp.Actor == a.Actor {
+				a.CritTotal += sp.CritTotal
+			}
+		}
 	}
 	if d.HealSpells, err = s.spells(ctx, `SELECT coalesce(e.source_owner, '') AS actor, coalesce(e.spell, '') AS spell,
   sum(e.amount)::BIGINT AS total, sum(e.overheal)::BIGINT AS overheal, count(*) AS n, count(*) FILTER (`+isCrit+`) AS crits, max(e.amount) AS mx

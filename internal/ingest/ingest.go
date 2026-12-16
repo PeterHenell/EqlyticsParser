@@ -153,7 +153,9 @@ func Run(ctx context.Context, opt Options) (*Result, error) {
 			if pw == nil {
 				return nil
 			}
-			if err := pw.Tick(); err != nil {
+			// Caught up: write a finished encounter now so the Analytics
+			// view can show its breakdown as soon as the fight is over.
+			if err := pw.FlushEnded(); err != nil {
 				return err
 			}
 			if time.Since(lastCompact) > time.Hour {
