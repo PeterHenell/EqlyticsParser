@@ -235,7 +235,7 @@ const (
 WHERE e.log_id = $1 AND e.encounter_id = $2`
 	damageTypes   = `('melee','spell_damage','proc','damage_shield','dot')`
 	isDamageDone  = `e.event_type IN ` + damageTypes + ` AND e.target = c.enemy`
-	isDamageTaken = `e.event_type IN ` + damageTypes + ` AND e.source = c.enemy AND e.target <> c.enemy`
+	isDamageTaken = `e.event_type IN ` + damageTypes + ` AND (e.source = c.enemy OR coalesce(e.source, '') = '') AND e.target <> c.enemy`
 	isCrit        = `list_contains(e.modifiers, 'Critical')`
 	// skill names melee and damage shields, which have no spell.
 	skill = `coalesce(e.spell, CASE e.event_type WHEN 'melee' THEN 'Melee: ' || coalesce(e.verb, '') WHEN 'damage_shield' THEN 'Damage shield' ELSE e.event_type END)`

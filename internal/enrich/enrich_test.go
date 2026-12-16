@@ -155,6 +155,35 @@ func TestDoTOnlyFightAndUnattributedDamage(t *testing.T) {
 	}
 }
 
+// Damage on a friendly with no attacker named joins the latest active fight
+// as damage taken; with no fight going it starts none.
+func TestSourcelessDamageTakenJoinsLatestFight(t *testing.T) {
+	s := run(t, raid, `
+0 Lava sears your skin.  You have taken 5 points of damage.
+10 You crush a rat for 100 points of damage.
+11 A rat hits YOU for 20 points of damage.
+12 You crush a snake for 100 points of damage.
+13 Lava sears your skin.  You have taken 300 points of damage.
+14 a rat was hit by non-melee for 11 points of damage.
+`)
+	if len(s.starts) != 2 {
+		t.Fatalf("fights %+v", s.starts)
+	}
+	got := map[string]Combat{}
+	for _, c := range s.ends {
+		got[c.Enemy] = c
+	}
+	if c := got["a rat"]; c.DamageTaken != 20 || c.DamageDealt != 111 {
+		t.Errorf("rat %+v", c)
+	}
+	if c := got["a snake"]; c.DamageTaken != 300 {
+		t.Errorf("snake %+v", c)
+	}
+	if s.events[0].CombatID != 0 {
+		t.Errorf("damage before any fight joined one: %+v", s.events[0])
+	}
+}
+
 func TestLearnerSpreadsThroughHeals(t *testing.T) {
 	l := NewLearner("Anamorf", nil)
 	for _, body := range []string{

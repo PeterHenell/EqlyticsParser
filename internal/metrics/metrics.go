@@ -27,8 +27,10 @@ func IsDamageDone(ev *model.Event, enemy string) bool {
 }
 
 // IsDamageTaken reports whether ev is damage from the enemy of its fight.
+// Damage with no attacker named counts too: the enricher only puts it in a
+// fight when its target is friendly.
 func IsDamageTaken(ev *model.Event, enemy string) bool {
-	return ev.CombatID != 0 && ev.IsDamage() && ev.Source == enemy && ev.Target != enemy
+	return ev.CombatID != 0 && ev.IsDamage() && (ev.Source == enemy || ev.Source == "") && ev.Target != enemy
 }
 
 // IsHealing reports whether ev is healing inside an encounter.
@@ -56,7 +58,7 @@ GROUP BY 1`
 SELECT coalesce(e.target, '') AS actor, sum(e.amount) AS total
 FROM events e JOIN combats c ON c.log_id = e.log_id AND c.combat_id = e.combat_id
 WHERE e.log_id = $1 AND e.encounter_id = $2
-  AND e.event_type IN ` + damageTypesSQL + ` AND e.source = c.enemy AND e.target <> c.enemy
+  AND e.event_type IN ` + damageTypesSQL + ` AND (e.source = c.enemy OR coalesce(e.source, '') = '') AND e.target <> c.enemy
 GROUP BY 1`
 
 	HealingByActorSQL = `
