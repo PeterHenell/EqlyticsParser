@@ -130,3 +130,16 @@ export interface LogFile {
   size: number
   modified: string
 }
+
+export interface UpdateStatus {
+  current: string
+  latest?: string
+  available: boolean
+  can_install: boolean
+  release_url?: string
+  notes?: string
+  checked_at?: string
+  checking: boolean
+  installing: boolean
+  error?: string
+}

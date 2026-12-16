@@ -3,6 +3,10 @@
   import { router, type Route } from '../lib/router.svelte'
   import { basename, compact, pct } from '../lib/format'
   import { api } from '../lib/api'
+  import { updates } from '../lib/update.svelte'
+
+  updates.start()
+  const upd = $derived(updates.st)
 
   let quitState = $state<'' | 'stopping' | 'stopped'>('')
   let quitError = $state('')
@@ -76,6 +80,27 @@
           <span class="num" title="Lines the parser does not recognise">{pct(live.snap.unknown, live.snap.lines)} unparsed</span>
         {/if}
       {/if}
+      {#if upd?.available && upd.latest}
+        {#if upd.can_install}
+          <button
+            type="button"
+            onclick={() => updates.install()}
+            disabled={updates.phase !== '' || upd.installing}
+            class="rounded-md bg-sky-500/15 px-2.5 py-1 text-sky-300 hover:bg-sky-500/25 disabled:opacity-40"
+            title={updates.error || `You run ${upd.current}. Click to download and install ${upd.latest}.`}
+            >{updates.phase === 'installing' || upd.installing ? 'Updating…' : `Update to ${upd.latest}`}</button
+          >
+        {:else}
+          <a
+            href={upd.release_url}
+            target="_blank"
+            rel="noreferrer"
+            class="rounded-md bg-sky-500/15 px-2.5 py-1 text-sky-300 hover:bg-sky-500/25"
+            title="A newer version is out. This build cannot update itself; download it from the release page."
+            >{upd.latest} available</a
+          >
+        {/if}
+      {/if}
       <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 {pill.cls}" title={st?.error ?? ''}>
         <span class="w-1.5 h-1.5 rounded-full {pill.dot}"></span>{pill.text}
       </span>
@@ -89,6 +114,18 @@
     </div>
   </div>
 </header>
+
+{#if updates.phase !== ''}
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/95">
+    <div class="max-w-md text-center">
+      <img src="/favicon.svg" alt="" class="mx-auto mb-4 w-10 h-10 animate-pulse opacity-70" />
+      <h1 class="text-lg font-semibold text-zinc-100">
+        {updates.phase === 'installing' ? `Downloading Eqlytics ${upd?.latest ?? ''}…` : 'Restarting Eqlytics…'}
+      </h1>
+      <p class="mt-2 text-sm text-zinc-400">Your data is saved. This page reloads by itself when the new version is running.</p>
+    </div>
+  </div>
+{/if}
 
 {#if quitState === 'stopped'}
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950">

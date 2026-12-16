@@ -13,6 +13,10 @@
 //	POST /api/shutdown      stop following (flushing data) and exit; needs
 //	                        the X-Eqlytics-Quit header, which other sites
 //	                        cannot send without a CORS preflight
+//	GET  /api/update        update check result (current/latest version)
+//	POST /api/update/check  check GitHub for a newer release now
+//	POST /api/update/install download, verify and install the latest release,
+//	                        then restart; needs the X-Eqlytics-Update header
 //	GET  /api/live          Server-Sent Events: live.Snapshot once per second
 //	GET  /api/analytics/{overview,encounters,encounter,actors,trend,coverage}
 //	                        predefined DuckDB queries over the data folder
@@ -35,11 +39,13 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/PeterHenell/EqlyticsParser/internal/buildinfo"
 	"github.com/PeterHenell/EqlyticsParser/internal/live"
 	"github.com/PeterHenell/EqlyticsParser/internal/parser"
+	"github.com/PeterHenell/EqlyticsParser/internal/update"
 )
 
 //go:embed static
@@ -62,7 +68,13 @@ type Server struct {
 	// ReplayOnStart, when set, makes Serve start this replay instead of
 	// the configured tail.
 	ReplayOnStart *ReplayRequest
+	// CheckForUpdates makes Serve check GitHub for a new release at start
+	// and every hour.
+	CheckForUpdates bool
+	// Updates checks for and installs new releases.
+	Updates *update.Updater
 
+	restart   atomic.Bool
 	mu        sync.Mutex
 	cfg       Config
 	tailer    *Tailer
@@ -84,7 +96,7 @@ func New(configPath string) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{ConfigPath: configPath, cfg: cfg, tailer: NewTailer(), quit: make(chan struct{})}
+	s := &Server{ConfigPath: configPath, cfg: cfg, tailer: NewTailer(), quit: make(chan struct{}), Updates: update.New(buildinfo.Version)}
 	s.hub = live.NewHub(func() any { return s.snapshot() })
 	return s, nil
 }
@@ -95,6 +107,10 @@ func (s *Server) snapshot() LiveSnapshot {
 
 // Quit asks Serve to stop, as Ctrl-C would. Safe to call more than once.
 func (s *Server) Quit() { s.quitOnce.Do(func() { close(s.quit) }) }
+
+// RestartRequested reports whether Serve stopped because an update was
+// installed; the caller should then run the new binary.
+func (s *Server) RestartRequested() bool { return s.restart.Load() }
 
 // Tailer exposes the tailer (tests, CLI flags).
 func (s *Server) Tailer() *Tailer { return s.tailer }
@@ -163,10 +179,40 @@ func (s *Server) Handler() http.Handler {
 		}
 		s.Quit()
 	})
+	mux.HandleFunc("GET /api/update", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, s.Updates.Status()) })
+	mux.HandleFunc("POST /api/update/check", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, s.Updates.CheckManual(r.Context()))
+	})
+	mux.HandleFunc("POST /api/update/install", s.installUpdate)
 	s.analyticsRoutes(mux)
 	mux.Handle("GET /api/live", s.hub)
 	mux.Handle("GET /", uiHandler())
 	return guard(mux)
+}
+
+// installUpdate installs the latest release and, once the answer is sent,
+// stops the server so the caller can restart into the new binary.
+func (s *Server) installUpdate(w http.ResponseWriter, r *http.Request) {
+	// Same guard as /api/shutdown: other sites cannot set a custom header
+	// without a preflight.
+	if r.Header.Get("X-Eqlytics-Update") == "" {
+		http.Error(w, "missing X-Eqlytics-Update header", http.StatusForbidden)
+		return
+	}
+	// Leaving the page should not abort a half-written binary swap.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Minute)
+	defer cancel()
+	v, err := s.Updates.Install(ctx)
+	if err != nil {
+		httpError(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, map[string]any{"version": v, "restarting": true})
+	if f, ok := w.(http.Flusher); ok {
+		f.Flush()
+	}
+	s.restart.Store(true)
+	s.Quit()
 }
 
 // uiHandler serves the built UI, or the fallback page when there is none.
@@ -315,6 +361,9 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	hubCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	go s.hub.Run(hubCtx)
+	if s.CheckForUpdates {
+		go s.Updates.Run(hubCtx)
+	}
 	if rr := s.ReplayOnStart; rr != nil {
 		s.tailer.StartReplay(s.Config(), rr.LogPath, rr.Speed) // errors show in the status
 	} else if s.Config().AutoStart && s.Config().LogPath != "" {

@@ -83,6 +83,22 @@ In Settings, under *Coming from the old Eqlytics app?*, enter the path to its
 `settings.json` and press **Import**: the log file and fight gap are taken
 over. Or run `eqlytics import-settings path\to\settings.json`.
 
+## Updates
+
+While it runs, Eqlytics asks GitHub once an hour whether a newer release is
+out. When there is one, an **Update to vX.Y.Z** button shows at the top of the
+page; **Settings > Updates** has the same button, a **Check for updates**
+button to ask right away, and a link to what changed.
+
+Installing downloads the release for your system, checks it against the
+release's `SHA256SUMS.txt`, makes sure the new program starts, and puts it in
+place of the old one (kept as `eqlytics.exe.old` until the next start). Eqlytics
+then saves what it has read, restarts in the same window, and the page reloads
+by itself. The folder that holds `eqlytics.exe` must be one you can write to.
+
+Versions before 1.2 cannot update themselves: download that release by hand
+once.
+
 ## Where things are kept
 
 - Settings: `%AppData%\eqlytics\config.json`

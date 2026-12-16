@@ -4,6 +4,7 @@
   import { basename, bytes } from '../lib/format'
   import type { Config, LogFile, ParserInfo } from '../lib/types'
   import Panel from './Panel.svelte'
+  import { updates } from '../lib/update.svelte'
 
   let cfg = $state<Config | null>(null)
   let logs = $state<LogFile[]>([])
@@ -181,6 +182,40 @@
         <button disabled={busy || !legacyPath.trim()} class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-40">Import</button>
       </form>
     </Panel>
-    {#if version}<p class="text-center text-xs text-zinc-600">Eqlytics {version}</p>{/if}
+    <Panel title="Updates">
+      {@const u = updates.st}
+      <p class="text-sm text-zinc-300">
+        You run Eqlytics <span class="num text-zinc-100">{u?.current || version || '…'}</span>.
+        {#if u?.available && u.latest}
+          <span class="text-sky-300">{u.latest} is available.</span>
+        {:else if u?.latest}
+          That is the latest release.
+        {/if}
+      </p>
+      {#if u?.checked_at}
+        <p class="mt-1 text-xs text-zinc-500">
+          Last checked {new Date(u.checked_at).toLocaleString()}. Eqlytics checks GitHub once an hour while it runs.
+        </p>
+      {/if}
+      {#if updates.error || u?.error}<p class="mt-2 text-xs text-rose-300">{updates.error || u?.error}</p>{/if}
+      {#if u?.available && !u.can_install && u.current.startsWith('dev')}
+        <p class="mt-2 text-xs text-zinc-500">This is a development build, so it does not replace itself.</p>
+      {/if}
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <button disabled={!u || u.checking || updates.phase !== ''} onclick={() => updates.check()}
+          class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-40"
+          >{u?.checking ? 'Checking…' : 'Check for updates'}</button
+        >
+        {#if u?.available && u.can_install}
+          <button disabled={updates.phase !== '' || u.installing} onclick={() => updates.install()}
+            class="rounded-md bg-sky-500 px-4 py-1.5 text-sm font-medium text-zinc-950 hover:bg-sky-400 disabled:opacity-40"
+            >Install {u.latest}</button
+          >
+        {/if}
+        {#if u?.release_url && u.available}
+          <a href={u.release_url} target="_blank" rel="noreferrer" class="text-xs text-sky-300 hover:underline">What's new</a>
+        {/if}
+      </div>
+    </Panel>
   {/if}
 </div>

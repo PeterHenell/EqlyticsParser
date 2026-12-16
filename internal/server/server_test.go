@@ -319,3 +319,33 @@ func TestShutdown(t *testing.T) {
 		t.Fatal("Serve did not return after shutdown")
 	}
 }
+
+// The update endpoints: status, a manual check, and an install that needs
+// the custom header and refuses when there is nothing installable.
+func TestUpdateEndpoints(t *testing.T) {
+	s, ts, _ := newTestServer(t)
+	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"tag_name":"v9.9.9","html_url":"https://example.invalid/r","assets":[]}`))
+	}))
+	defer gh.Close()
+	s.Updates.API = gh.URL
+
+	if res, m := do(t, "GET", ts.URL+"/api/update", "", nil); res.StatusCode != 200 || m["current"] == "" || m["available"] != false {
+		t.Fatalf("status: %d %v", res.StatusCode, m)
+	}
+	res, m := do(t, "POST", ts.URL+"/api/update/check", "", nil)
+	if res.StatusCode != 200 || m["latest"] != "v9.9.9" || m["available"] != true || m["can_install"] != false {
+		t.Fatalf("check: %d %v", res.StatusCode, m)
+	}
+	if res, _ := do(t, "POST", ts.URL+"/api/update/install", "", nil); res.StatusCode != http.StatusForbidden {
+		t.Fatalf("install without header: %d, want 403", res.StatusCode)
+	}
+	if res, _ := do(t, "POST", ts.URL+"/api/update/install", "", map[string]string{"X-Eqlytics-Update": "1", "Origin": "https://evil.example"}); res.StatusCode != http.StatusForbidden {
+		t.Fatalf("install from foreign origin: %d, want 403", res.StatusCode)
+	}
+	// A test binary is a dev build with no archive to install.
+	res, m = do(t, "POST", ts.URL+"/api/update/install", "", map[string]string{"X-Eqlytics-Update": "1"})
+	if res.StatusCode != http.StatusInternalServerError || m["error"] == nil || s.RestartRequested() {
+		t.Fatalf("install: %d %v restart=%v", res.StatusCode, m, s.RestartRequested())
+	}
+}

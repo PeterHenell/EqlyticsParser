@@ -15,6 +15,7 @@ import (
 
 	"github.com/PeterHenell/EqlyticsParser/internal/buildinfo"
 	"github.com/PeterHenell/EqlyticsParser/internal/server"
+	"github.com/PeterHenell/EqlyticsParser/internal/update"
 )
 
 // serveCmd implements "eqlytics serve".
@@ -56,7 +57,19 @@ func serveCmd(args []string, stdout, stderr io.Writer) error {
 	if *replayPath != "" {
 		srv.ReplayOnStart = &server.ReplayRequest{LogPath: *replayPath, Speed: *speed}
 	}
+	srv.CheckForUpdates = true
+	restarted := update.Restarted()
+	if restarted {
+		// The browser tab is already open and reconnects by itself.
+		*noBrowser = true
+	}
+	go update.Cleanup()
 	ln, err := server.Listen(*addr)
+	// After an update the old process may hold the port for a moment.
+	for i := 0; err != nil && restarted && i < 40; i++ {
+		time.Sleep(250 * time.Millisecond)
+		ln, err = server.Listen(*addr)
+	}
 	if err != nil {
 		// Already running (a second double-click): show the open one.
 		if running(*addr) {
@@ -79,7 +92,14 @@ func serveCmd(args []string, stdout, stderr io.Writer) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return srv.Serve(ctx, ln)
+	if err := srv.Serve(ctx, ln); err != nil {
+		return err
+	}
+	if srv.RestartRequested() {
+		fmt.Fprintf(stdout, "Updated to %s; restarting.\n", srv.Updates.Status().Latest)
+		return update.Restart()
+	}
+	return nil
 }
 
 func openBrowser(url string) {
