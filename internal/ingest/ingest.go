@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/PeterHenell/EqlyticsParser/internal/enrich"
+	"github.com/PeterHenell/EqlyticsParser/internal/parser"
 	"github.com/PeterHenell/EqlyticsParser/internal/pipeline"
 	"github.com/PeterHenell/EqlyticsParser/internal/source"
 	store "github.com/PeterHenell/EqlyticsParser/internal/store/parquet"
@@ -28,8 +29,11 @@ type Options struct {
 	From *source.Position
 
 	Character, Server string // default: from the file name
-	Gap               time.Duration
-	RosterPath        string
+	// Parser is a parser id ("live", "ratquest-emu"); "" or "auto" picks
+	// one by the server in the file name.
+	Parser     string
+	Gap        time.Duration
+	RosterPath string
 
 	Sinks []enrich.Sink // receive every record, after the store
 
@@ -106,6 +110,11 @@ func Run(ctx context.Context, opt Options) (*Result, error) {
 	if from.LineNo > 0 {
 		logf("starting at line %d", from.LineNo)
 	}
+	p, err := parser.Lookup(opt.Parser, opt.Server)
+	if err != nil {
+		return nil, err
+	}
+	logf("parser: %s", p.Name)
 	ecfg := enrich.Config{CombatGap: opt.Gap, Character: opt.Character, Server: opt.Server}
 	if opt.RosterPath != "" {
 		f, err := os.Open(opt.RosterPath)
@@ -134,7 +143,7 @@ func Run(ctx context.Context, opt Options) (*Result, error) {
 
 	en, err := pipeline.Run(ctx, pipeline.Config{
 		Path: opt.Path, From: from, Follow: opt.Follow, Enrich: ecfg, Now: opt.Now,
-		PrescanPath: opt.PrescanPath,
+		PrescanPath: opt.PrescanPath, Parser: p,
 		Progress: func(pos source.Position, id string) error {
 			if pw != nil {
 				if err := pw.Progress(pos, id); err != nil {

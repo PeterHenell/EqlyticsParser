@@ -38,6 +38,8 @@ type Config struct {
 	PrescanPath string
 	// Now returns the current floating local time (tests override it).
 	Now func() time.Time
+	// Parser reads the lines (default parser.Live).
+	Parser *parser.Parser
 }
 
 // Stats counts what a run saw.
@@ -60,6 +62,9 @@ func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error)
 	if cfg.Now == nil {
 		cfg.Now = FloatingNow
 	}
+	if cfg.Parser == nil {
+		cfg.Parser = parser.Live
+	}
 	logID, err := source.LogID(cfg.Path)
 	if err != nil {
 		return nil, err
@@ -71,7 +76,7 @@ func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error)
 		if cfg.PrescanPath != "" {
 			scan = cfg.PrescanPath
 		}
-		if ecfg.Roster, err = Prescan(ctx, scan, ecfg.Character, ecfg.Roster); err != nil {
+		if ecfg.Roster, err = Prescan(ctx, cfg.Parser, scan, ecfg.Character, ecfg.Roster); err != nil {
 			return nil, err
 		}
 	}
@@ -98,7 +103,7 @@ func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error)
 					out[i].err = err
 					continue
 				}
-				out[i].ev = parser.Parse(ts, body)
+				out[i].ev = cfg.Parser.Parse(ts, body)
 			}
 			select {
 			case events <- out:
@@ -178,7 +183,7 @@ func FloatingNow() time.Time {
 
 // Prescan reads the file as it is now and returns the players it can
 // identify (see enrich.Learner), including the given roster.
-func Prescan(ctx context.Context, path, self string, roster []enrich.Player) ([]enrich.Player, error) {
+func Prescan(ctx context.Context, p *parser.Parser, path, self string, roster []enrich.Player) ([]enrich.Player, error) {
 	l := enrich.NewLearner(self, roster)
 	lines := make(chan []source.Line, 16)
 	errc := make(chan error, 1)
@@ -192,7 +197,7 @@ func Prescan(ctx context.Context, path, self string, roster []enrich.Player) ([]
 			if err != nil || !enrich.Wants(body) {
 				continue
 			}
-			ev := parser.Parse(ts, body)
+			ev := p.Parse(ts, body)
 			l.Observe(&ev)
 		}
 	}

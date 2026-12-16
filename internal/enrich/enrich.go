@@ -235,6 +235,17 @@ func (e *Enricher) segment(ev *model.Event) error {
 		if enemy != "" && damage {
 			e.enemyHits[enemy]++
 		}
+		if enemy == "" && damage && ev.Source == "" && e.friendly(ev.Target) {
+			// Damage on a friendly with no attacker named (emulator servers:
+			// "Lava sears your skin.  You have taken N points of damage.")
+			// belongs to the fight that is going on, not to a new one. The
+			// source stays empty: the log does not say which enemy it was.
+			// It does not keep the fight going (a lingering DoT would).
+			if c := e.latestFight(); c != nil {
+				ev.CombatID = c.CombatID
+				c.DamageTaken += ev.Amount
+			}
+		}
 		if enemy != "" {
 			c, ok := e.fights[enemy]
 			if !ok && damage {
@@ -274,6 +285,17 @@ func (e *Enricher) segment(ev *model.Event) error {
 		}
 	}
 	return nil
+}
+
+// latestFight is the active fight that saw action last (nil when none).
+func (e *Enricher) latestFight() *Combat {
+	var best *Combat
+	for _, c := range e.fights {
+		if best == nil || c.End.After(best.End) || c.End.Equal(best.End) && c.CombatID > best.CombatID {
+			best = c
+		}
+	}
+	return best
 }
 
 func (e *Enricher) startFight(enemy string, ev *model.Event) *Combat {

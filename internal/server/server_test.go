@@ -64,6 +64,22 @@ func TestConfigAndGuard(t *testing.T) {
 	if c, _ := LoadConfig(s.ConfigPath); c.LogPath != logPath || c.CombatGapS != 20 {
 		t.Errorf("saved %+v", c)
 	}
+	if res, _ = do(t, "PUT", ts.URL+"/api/config", `{"parser":"nope"}`, nil); res.StatusCode != 400 {
+		t.Errorf("unknown parser accepted: %v", res.Status)
+	}
+	if res, m = do(t, "PUT", ts.URL+"/api/config", `{"parser":"ratquest-emu"}`, nil); res.StatusCode != 200 || m["parser"] != "ratquest-emu" {
+		t.Errorf("parser not saved: %v %v", res.Status, m)
+	}
+	res, err := http.Get(ts.URL + "/api/parsers")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var parsers []struct{ ID, Name string }
+	json.NewDecoder(res.Body).Decode(&parsers)
+	res.Body.Close()
+	if len(parsers) < 2 || parsers[0].ID != "live" || parsers[1].Name != "Ratquest emu parser" {
+		t.Errorf("parsers %+v", parsers)
+	}
 	if res, _ = do(t, "PUT", ts.URL+"/api/config", `{"log_path":"/nope.txt"}`, nil); res.StatusCode != 400 {
 		t.Errorf("bad path accepted: %v", res.Status)
 	}

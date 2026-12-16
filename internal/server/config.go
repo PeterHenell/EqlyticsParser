@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/PeterHenell/EqlyticsParser/internal/parser"
 	"github.com/PeterHenell/EqlyticsParser/internal/source"
 )
 
@@ -20,6 +21,7 @@ type Config struct {
 	LogDir     string `json:"log_dir"`      // where to look for logs (default: detected EverQuest\Logs)
 	DataDir    string `json:"data_dir"`     // Parquet folder; "" = do not store
 	CombatGapS int    `json:"combat_gap_s"` // default 15
+	Parser     string `json:"parser"`       // parser id; "" or "auto" = by the server in the log file name
 	RosterPath string `json:"roster_path"`
 	AutoStart  bool   `json:"auto_start"` // start following LogPath when the server starts
 }
@@ -34,6 +36,9 @@ func (c *Config) defaults() {
 func (c *Config) Validate() error {
 	if c.CombatGapS < 1 || c.CombatGapS > 600 {
 		return errors.New("combat_gap_s must be between 1 and 600")
+	}
+	if _, err := parser.Lookup(c.Parser, ""); err != nil {
+		return fmt.Errorf("parser: %w", err)
 	}
 	if c.LogPath != "" {
 		if fi, err := os.Stat(c.LogPath); err != nil || fi.IsDir() {

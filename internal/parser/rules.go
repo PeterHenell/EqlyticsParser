@@ -39,7 +39,8 @@ func re(s string) *regexp.Regexp { return regexp.MustCompile("^" + s + "$") }
 
 // rules are tried in order; the first match wins. Order matters only where
 // shapes overlap, and the comments say why.
-var rules = []rule{
+// liveRules are the shapes of the official (Daybreak) servers.
+var liveRules = []rule{
 	// Chat first, so quoted text ("... points of damage ...") never
 	// matches a combat shape.
 	{

@@ -2,7 +2,7 @@
   import { api } from '../lib/api'
   import { live } from '../lib/live.svelte'
   import { basename, bytes } from '../lib/format'
-  import type { Config, LogFile } from '../lib/types'
+  import type { Config, LogFile, ParserInfo } from '../lib/types'
   import Panel from './Panel.svelte'
 
   let cfg = $state<Config | null>(null)
@@ -15,6 +15,13 @@
   let legacyPath = $state('')
   let version = $state('')
   api.version().then((v) => (version = v.version)).catch(() => {})
+  let parsers = $state<ParserInfo[]>([])
+  api.parsers().then((p) => (parsers = p)).catch(() => {})
+  // What "Auto" picks for the selected log: the parser listing its server.
+  const autoParser = $derived.by(() => {
+    const srv = logs.find((l) => l.path === cfg?.log_path)?.server?.toLowerCase() ?? ''
+    return parsers.find((p) => p.servers?.some((s) => s.toLowerCase() === srv)) ?? parsers[0]
+  })
 
   const st = $derived(live.snap?.status)
   const running = $derived(st?.state === 'tailing' || st?.state === 'starting')
@@ -138,6 +145,14 @@
 
     <Panel title="Storage and fights">
       <div class="grid gap-4 sm:grid-cols-2">
+        <label class="block text-xs text-zinc-400 sm:col-span-2"
+          >Log format (parser)
+          <select bind:value={cfg.parser} class="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-200">
+            <option value="">Auto{autoParser ? ` (${autoParser.name})` : ''}</option>
+            {#each parsers as p (p.id)}<option value={p.id}>{p.name}: {p.description}</option>{/each}
+          </select>
+          <span class="mt-1 block text-zinc-500">Custom servers log some lines differently. Auto picks by the server in the log file name. A change applies to lines read from now on.</span></label
+        >
         <label class="block text-xs text-zinc-400"
           >Data folder (Parquet, for analytics; empty = do not store)
           <input bind:value={cfg.data_dir} class="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-200" /></label

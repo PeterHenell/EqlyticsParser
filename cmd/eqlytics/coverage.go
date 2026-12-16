@@ -25,7 +25,16 @@ func shape(body string) string {
 	return capWord.ReplaceAllString(s, "X")
 }
 
-func coverageCmd(r io.Reader, out io.Writer, top int) error {
+// parserChoices lists the -parser values for help texts.
+func parserChoices() string {
+	s := "auto (by the server in the file name)"
+	for _, p := range parser.Parsers() {
+		s += ", " + p.ID + " (" + p.Name + ")"
+	}
+	return s
+}
+
+func coverageCmd(r io.Reader, out io.Writer, top int, p *parser.Parser) error {
 	sc := newScanner(r)
 	counts := map[model.EventType]int{}
 	shapes := map[string]int{}
@@ -39,7 +48,7 @@ func coverageCmd(r io.Reader, out io.Writer, top int) error {
 			malformed++
 			continue
 		}
-		ev := parser.Parse(ts, body)
+		ev := p.Parse(ts, body)
 		counts[ev.Type]++
 		if ev.Type == model.Unknown {
 			if hasAmt.MatchString(body) {

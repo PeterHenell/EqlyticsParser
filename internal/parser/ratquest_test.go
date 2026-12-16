@@ -1,0 +1,91 @@
+package parser
+
+import (
+	"testing"
+
+	"github.com/PeterHenell/EqlyticsParser/internal/model"
+)
+
+// ratquestCases are real lines from a Ratquest (custom EQEmu) log.
+var ratquestCases = []struct {
+	line string
+	want model.Event
+}{
+	// Damage shield on an NPC: "X was" is not an attacker.
+	{"[Wed Dec 09 14:23:54 2026] an elemental warrior was hit by non-melee for 11 points of damage.",
+		model.Event{Type: model.DamageShield, Target: "an elemental warrior", Verb: "hit", DamageType: "non-melee", Amount: 11}},
+	{"[Sun Dec 13 00:11:48 2026]  Tunare was hit by non-melee for 11 points of damage.",
+		model.Event{Type: model.DamageShield, Target: "Tunare", Verb: "hit", DamageType: "non-melee", Amount: 11}},
+	// Enemy spell on you: landing text, then the damage, no caster named.
+	{"[Wed Dec 09 14:30:00 2026] Lava sears your skin.  You have taken 387 points of damage.",
+		model.Event{Type: model.SpellDamage, Target: "You", Verb: "hit", Spell: "Lava sears your skin", Amount: 387}},
+	{"[Wed Dec 09 14:30:00 2026] You are struck by a sudden force.  You have taken 1 point of damage.",
+		model.Event{Type: model.SpellDamage, Target: "You", Verb: "hit", Spell: "You are struck by a sudden force", Amount: 1}},
+	// The bracket after non-melee damage names the spell, not modifiers.
+	{"[Wed Dec 09 14:23:58 2026] Flow hit an elemental warrior for 355 points of non-melee damage. (Press the Attack)",
+		model.Event{Type: model.SpellDamage, Source: "Flow", Target: "an elemental warrior", Verb: "hit", DamageType: "non-melee", Spell: "Press the Attack", Amount: 355}},
+	{"[Thu Dec 10 16:28:58 2026] Bzzzt hit Flow for 50 points of non-melee damage. (Deadly Poison)",
+		model.Event{Type: model.SpellDamage, Source: "Bzzzt", Target: "Flow", Verb: "hit", DamageType: "non-melee", Spell: "Deadly Poison", Amount: 50}},
+	{"[Wed Dec 09 14:23:58 2026] an elemental monstrosity (Owner: Flow) hit an elemental warrior for 71 points of non-melee damage. (Chaotic Feedback)",
+		model.Event{Type: model.SpellDamage, Source: "an elemental monstrosity (Owner: Flow)", Target: "an elemental warrior", Verb: "hit", DamageType: "non-melee", Spell: "Chaotic Feedback", Amount: 71}},
+	// A real modifier bracket is still a modifier.
+	{"[Wed Dec 09 17:28:24 2026] Innoruuk hits YOU for 516 points of damage. (Rampage)",
+		model.Event{Type: model.Melee, Source: "Innoruuk", Target: "You", Verb: "hits", Amount: 516, Modifiers: []string{"Rampage"}}},
+	// Heals.
+	{"[Wed Dec 09 14:30:00 2026] Flow has healed herself for 438 points of damage. (Killing Spree)",
+		model.Event{Type: model.Heal, Source: "Flow", Target: "Flow", Verb: "healed", Spell: "Killing Spree", Amount: 438, Intended: 438}},
+	{"[Sun Dec 13 19:44:58 2026] Flow`s Doppelganger Azia (Owner: Flow) has healed Flow for 516 points of damage. (Healing Burst V)",
+		model.Event{Type: model.Heal, Source: "Flow`s Doppelganger Azia (Owner: Flow)", Target: "Flow", Verb: "healed", Spell: "Healing Burst V", Amount: 516, Intended: 516}},
+	{"[Wed Dec 09 14:30:00 2026] You have been healed for 193 points of damage.",
+		model.Event{Type: model.Heal, Target: "You", Verb: "healed", Amount: 193, Intended: 193}},
+}
+
+func TestRatquestCases(t *testing.T) {
+	for _, tc := range ratquestCases {
+		got, err := RatquestEmu.ParseLine(tc.line)
+		if err != nil {
+			t.Errorf("%s: %v", tc.line, err)
+			continue
+		}
+		checkEvent(t, tc.line, got, tc.want)
+	}
+}
+
+// Ratquest reads live logs the same as Live does.
+func TestRatquestKeepsLiveShapes(t *testing.T) {
+	for _, tc := range gapCases {
+		got, _ := RatquestEmu.ParseLine(tc.line)
+		checkEvent(t, tc.line, got, tc.want)
+	}
+}
+
+// Live keeps reading the bracket as modifiers and does not know the emulator
+// damage shield line.
+func TestLiveIgnoresRatquestShapes(t *testing.T) {
+	got, _ := Live.ParseLine("[Wed Dec 09 14:23:58 2026] Flow hit an elemental warrior for 355 points of non-melee damage. (Press the Attack)")
+	if got.Type != model.Proc || got.Spell != "" {
+		t.Errorf("live read the bracket as a spell: %+v", got)
+	}
+	got, _ = Live.ParseLine("[Wed Dec 09 14:30:00 2026] Lava sears your skin.  You have taken 387 points of damage.")
+	if got.Type != model.Unknown {
+		t.Errorf("live parsed an emulator line: %+v", got)
+	}
+}
+
+func TestLookup(t *testing.T) {
+	for _, tc := range []struct{ id, server, want string }{
+		{"", "ratquest", "ratquest-emu"},
+		{"auto", "RatQuest", "ratquest-emu"},
+		{"", "aradune", "live"},
+		{"live", "ratquest", "live"},
+		{"ratquest-emu", "aradune", "ratquest-emu"},
+	} {
+		p, err := Lookup(tc.id, tc.server)
+		if err != nil || p.ID != tc.want {
+			t.Errorf("Lookup(%q, %q) = %v, %v; want %s", tc.id, tc.server, p, err, tc.want)
+		}
+	}
+	if _, err := Lookup("nope", ""); err == nil {
+		t.Error("unknown id accepted")
+	}
+}

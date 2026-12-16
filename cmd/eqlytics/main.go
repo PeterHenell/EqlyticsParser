@@ -10,7 +10,8 @@
 //	eqlytics import-settings <file>   take the log path and fight gap from the
 //	                                  old C# app's settings.json
 //	eqlytics version
-//	eqlytics coverage <log> [top]     parser coverage report: counts per event
+//	eqlytics coverage [-parser ID] <log> [top]
+//	                                  parser coverage report: counts per event
 //	                                  type, unrecognised lines and their shapes
 //
 // Run "eqlytics <command> -h" for flags.
@@ -24,7 +25,9 @@ import (
 	"strings"
 
 	"github.com/PeterHenell/EqlyticsParser/internal/buildinfo"
+	"github.com/PeterHenell/EqlyticsParser/internal/parser"
 	"github.com/PeterHenell/EqlyticsParser/internal/server"
+	"github.com/PeterHenell/EqlyticsParser/internal/source"
 )
 
 func main() {
@@ -51,6 +54,10 @@ func main() {
 	case "serve":
 		err = serveCmd(args[1:], os.Stdout, os.Stderr)
 	case "coverage":
+		pid := "auto"
+		if len(args) > 2 && (args[1] == "-parser" || args[1] == "--parser") {
+			pid, args = args[2], append(args[:1:1], args[3:]...)
+		}
 		if len(args) < 2 {
 			usage()
 		}
@@ -58,7 +65,12 @@ func main() {
 		if len(args) > 2 {
 			fmt.Sscan(args[2], &top)
 		}
-		err = withFile(args[1], func(r io.Reader) error { return coverageCmd(r, os.Stdout, top) })
+		_, srv, _ := source.CharacterServer(args[1])
+		var p *parser.Parser
+		if p, err = parser.Lookup(pid, srv); err == nil {
+			fmt.Printf("parser: %s\n", p.Name)
+			err = withFile(args[1], func(r io.Reader) error { return coverageCmd(r, os.Stdout, top, p) })
+		}
 	default:
 		usage()
 	}

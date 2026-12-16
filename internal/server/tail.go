@@ -155,6 +155,7 @@ func (t *Tailer) start(cfg Config, now func() time.Time, rs *ReplayStatus, presc
 	opt := ingest.Options{
 		Path: cfg.LogPath, Data: cfg.DataDir, Follow: true,
 		Gap: time.Duration(cfg.CombatGapS) * time.Second, RosterPath: cfg.RosterPath, Now: now,
+		Parser:      cfg.Parser,
 		PrescanPath: prescan,
 	}
 	_, from, err := ingest.Prepare(&opt)

@@ -46,6 +46,24 @@ code-signed). Choose **More info**, then **Run anyway**.
 **Replay** in Settings plays an old log back as if it were happening now, at
 up to 100 times speed, without saving anything: handy to try Eqlytics out.
 
+## Custom servers
+
+Some custom (emulator) servers write the log differently from the official
+servers. Settings has a **Log format (parser)** choice for that:
+
+- **Auto** (the default) picks by the server in the log file name
+  (`eqlog_Char_ratquest.txt` gets the Ratquest parser), else EverQuest live.
+- **EverQuest live**: the official Daybreak servers.
+- **Ratquest emu parser**: the Ratquest custom EQEmu server. It also reads
+  enemy spells landing on you ("Lava sears your skin.  You have taken N points
+  of damage."), damage shields ("X was hit by non-melee for N points of
+  damage."), the spell name in brackets after spell damage, and heals in the
+  "X has healed Y for N points of damage." form.
+
+A change applies to lines read from then on. To read fights you already
+imported again, run `eqlytics parse -out <data folder> -fresh -parser
+ratquest-emu <log>`.
+
 ## Coming from the old Eqlytics app
 
 In Settings, under *Coming from the old Eqlytics app?*, enter the path to its
@@ -70,6 +88,8 @@ On Linux the same files are under `~/.config/eqlytics` and
 eqlytics serve -log C:\...\eqlog_Char_server.txt     follow this log right away
 eqlytics serve -replay eqlog_Char_server.txt -speed 10
 eqlytics parse -out data eqlog_Char_server.txt       import a log without the UI
+eqlytics parse -parser ratquest-emu -out data eqlog_Char_server.txt
+eqlytics coverage -parser ratquest-emu eqlog_Char_server.txt   lines the parser does not know
 eqlytics query -data data "SELECT * FROM encounters ORDER BY damage_dealt DESC LIMIT 10"
 eqlytics version
 ```
