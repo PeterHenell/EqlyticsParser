@@ -80,6 +80,8 @@ servers. Settings has a **Log format (parser)** choice for that:
   own: the ones right after your melee hit show as **Melee lifetap**, the
   rest as **Unnamed heal**. "You perform an exceptional heal! (N)" marks the
   heal after it as a crit, with N as the full heal (the rest is overheal).
+  "Flow scores a critical hit! (N)" and "Flow lands a Crippling Blow!(N)"
+  mark the melee hit before them as a crit.
 
 A change applies to lines read from then on. To read fights you already
 imported again, run `eqlytics parse -out <data folder> -fresh -parser
