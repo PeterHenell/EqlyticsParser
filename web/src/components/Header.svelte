@@ -97,7 +97,7 @@
             target="_blank"
             rel="noreferrer"
             class="rounded-md bg-sky-500/15 px-2.5 py-1 text-sky-300 hover:bg-sky-500/25"
-            title="A newer version is out. This build cannot update itself; download it from the release page."
+            title={upd.reason || 'A newer version is out. Download it from the release page.'}
             >{upd.latest} available</a
           >
         {/if}

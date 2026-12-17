@@ -3,7 +3,7 @@ import type { UpdateStatus } from './types'
 
 /**
  * Update state. The server checks GitHub hourly; the UI reads its result
- * every few minutes, and the user can check now or install from Settings or
+ * every minute (it is local), and the user can check now or install from Settings or
  * the header.
  */
 class Updates {
@@ -16,7 +16,7 @@ class Updates {
   start() {
     if (this.timer) return
     this.refresh()
-    this.timer = setInterval(() => this.refresh(), 5 * 60 * 1000)
+    this.timer = setInterval(() => this.refresh(), 60 * 1000)
   }
 
   async refresh() {

@@ -137,6 +137,8 @@ export interface UpdateStatus {
   latest?: string
   available: boolean
   can_install: boolean
+  reason?: string
+  pending: boolean
   release_url?: string
   notes?: string
   checked_at?: string
