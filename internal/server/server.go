@@ -8,6 +8,9 @@
 //	GET  /api/parsers       the log formats a user can pick (Settings)
 //	GET  /api/logs?dir=     eqlog_*.txt files in dir (default: detected EverQuest\Logs)
 //	POST /api/tail/start    follow the configured log (optional JSON {"log_path": ...})
+//	POST /api/tail/reparse  delete the stored data of the configured log (or
+//	                        JSON {"log_path"}) and follow it again from line
+//	                        1; needs the X-Eqlytics-Reparse header
 //	POST /api/tail/stop
 //	POST /api/replay/start  replay an old log as if live (JSON {"log_path", "speed"})
 //	POST /api/shutdown      stop following (flushing data) and exit; needs
@@ -160,7 +163,15 @@ func (s *Server) Handler() http.Handler {
 		}
 		writeJSON(w, map[string]any{"dir": d, "logs": logs})
 	})
-	mux.HandleFunc("POST /api/tail/start", s.startTail)
+	mux.HandleFunc("POST /api/tail/start", func(w http.ResponseWriter, r *http.Request) { s.startTail(w, r, false) })
+	mux.HandleFunc("POST /api/tail/reparse", func(w http.ResponseWriter, r *http.Request) {
+		// Deletes data: same custom-header guard as /api/shutdown.
+		if r.Header.Get("X-Eqlytics-Reparse") == "" {
+			http.Error(w, "missing X-Eqlytics-Reparse header", http.StatusForbidden)
+			return
+		}
+		s.startTail(w, r, true)
+	})
 	mux.HandleFunc("POST /api/tail/stop", func(w http.ResponseWriter, r *http.Request) {
 		s.tailer.Stop()
 		writeJSON(w, s.tailer.Status())
@@ -323,7 +334,7 @@ func (s *Server) importConfig(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, c)
 }
 
-func (s *Server) startTail(w http.ResponseWriter, r *http.Request) {
+func (s *Server) startTail(w http.ResponseWriter, r *http.Request, reparse bool) {
 	var body struct {
 		LogPath string `json:"log_path"`
 	}
@@ -348,7 +359,11 @@ func (s *Server) startTail(w http.ResponseWriter, r *http.Request) {
 		s.cfg = cfg
 		s.mu.Unlock()
 	}
-	if err := s.tailer.Start(cfg); err != nil {
+	start := s.tailer.Start
+	if reparse {
+		start = s.tailer.Reparse
+	}
+	if err := start(cfg); err != nil {
 		httpError(w, http.StatusBadRequest, err)
 		return
 	}

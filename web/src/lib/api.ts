@@ -23,12 +23,13 @@ export const api = {
   status: () => call<Status>('GET', '/api/status'),
   config: () => call<Config>('GET', '/api/config'),
   saveConfig: (c: Config) => call<Config>('PUT', '/api/config', c),
-  importSettings: (path: string) => call<Config>('POST', '/api/config/import', { path }),
   version: () => call<{ version: string }>('GET', '/api/version'),
   parsers: () => call<ParserInfo[]>('GET', '/api/parsers'),
   logs: (dir = '') =>
     call<{ dir: string; logs: LogFile[] }>('GET', '/api/logs' + (dir ? '?dir=' + encodeURIComponent(dir) : '')),
   start: (log_path?: string) => call<Status>('POST', '/api/tail/start', log_path ? { log_path } : {}),
+  reparse: (log_path?: string) =>
+    call<Status>('POST', '/api/tail/reparse', log_path ? { log_path } : {}, { 'X-Eqlytics-Reparse': '1' }),
   stop: () => call<Status>('POST', '/api/tail/stop'),
   quit: () => call<{ stopping: boolean }>('POST', '/api/shutdown', undefined, { 'X-Eqlytics-Quit': '1' }),
   updateStatus: () => call<UpdateStatus>('GET', '/api/update'),

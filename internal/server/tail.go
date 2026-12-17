@@ -27,6 +27,9 @@ type Status struct {
 	LineNo      int64     `json:"line_no"`
 	LinesPerSec float64   `json:"lines_per_sec"`
 	CaughtUp    bool      `json:"caught_up"`
+	// Reparse is set when this run deleted the log's stored data and reads
+	// it again from line 1.
+	Reparse bool `json:"reparse,omitempty"`
 	// Replay is set while an old log is replayed instead of tailed.
 	Replay *ReplayStatus `json:"replay,omitempty"`
 }
@@ -94,7 +97,18 @@ func (t *Tailer) Aggregator() *live.Aggregator {
 // aggregator. Lines already in the file are read first (resuming from the
 // data folder's manifest when there is one), then new lines as they come.
 func (t *Tailer) Start(cfg Config) error {
-	return t.start(cfg, t.Now, nil, "")
+	return t.start(cfg, t.Now, nil, "", false)
+}
+
+// Reparse stops any running tail, deletes everything the data folder holds
+// for cfg.LogPath (its Parquet parts and manifest entry, like "parse
+// -fresh"), then follows the log again from line 1. Other logs' data is
+// left alone.
+func (t *Tailer) Reparse(cfg Config) error {
+	if cfg.DataDir == "" {
+		return errors.New("no data folder configured, so there is nothing to reparse")
+	}
+	return t.start(cfg, t.Now, nil, "", true)
 }
 
 // StartReplay replays src into a temporary log at speed times real time and
@@ -121,7 +135,7 @@ func (t *Tailer) StartReplay(cfg Config, src string, speed float64) error {
 	clock := replay.NewClock(first.Add(-time.Second), speed)
 	cfg.LogPath, cfg.DataDir = dst, ""
 	rs := &ReplayStatus{Source: src, Speed: speed}
-	if err := t.start(cfg, clock.Now, rs, src); err != nil {
+	if err := t.start(cfg, clock.Now, rs, src, false); err != nil {
 		os.RemoveAll(dir)
 		return err
 	}
@@ -144,7 +158,7 @@ func (t *Tailer) StartReplay(cfg Config, src string, speed float64) error {
 	return nil
 }
 
-func (t *Tailer) start(cfg Config, now func() time.Time, rs *ReplayStatus, prescan string) error {
+func (t *Tailer) start(cfg Config, now func() time.Time, rs *ReplayStatus, prescan string, fresh bool) error {
 	if cfg.LogPath == "" {
 		return errors.New("no log file configured")
 	}
@@ -157,6 +171,7 @@ func (t *Tailer) start(cfg Config, now func() time.Time, rs *ReplayStatus, presc
 		Gap: time.Duration(cfg.CombatGapS) * time.Second, RosterPath: cfg.RosterPath, Now: now,
 		Parser:      cfg.Parser,
 		PrescanPath: prescan,
+		Fresh:       fresh,
 	}
 	_, from, err := ingest.Prepare(&opt)
 	if err != nil {
@@ -190,7 +205,7 @@ func (t *Tailer) start(cfg Config, now func() time.Time, rs *ReplayStatus, presc
 	}
 	t.rateAt, t.rateLine = time.Now(), from.LineNo
 	t.status = Status{State: "starting", LogPath: cfg.LogPath, Character: opt.Character, Server: opt.Server,
-		DataDir: cfg.DataDir, StartedAt: time.Now(), LineNo: from.LineNo, Replay: rs}
+		DataDir: cfg.DataDir, StartedAt: time.Now(), LineNo: from.LineNo, Replay: rs, Reparse: fresh}
 	t.mu.Unlock()
 
 	go func() {

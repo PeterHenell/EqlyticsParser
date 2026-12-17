@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/PeterHenell/EqlyticsParser/internal/ingest"
+	"github.com/PeterHenell/EqlyticsParser/internal/source"
+	parquetstore "github.com/PeterHenell/EqlyticsParser/internal/store/parquet"
 )
 
 func newTestServer(t *testing.T) (*Server, *httptest.Server, string) {
@@ -347,5 +349,89 @@ func TestUpdateEndpoints(t *testing.T) {
 	res, m = do(t, "POST", ts.URL+"/api/update/install", "", map[string]string{"X-Eqlytics-Update": "1"})
 	if res.StatusCode != http.StatusInternalServerError || m["error"] == nil || s.RestartRequested() {
 		t.Fatalf("install: %d %v restart=%v", res.StatusCode, m, s.RestartRequested())
+	}
+}
+
+func TestReparseDeletesOnlyThatLogsData(t *testing.T) {
+	s, ts, dir := newTestServer(t)
+	data := filepath.Join(dir, "data")
+	logA := filepath.Join(dir, "eqlog_Bob_xegony.txt")
+	logB := filepath.Join(dir, "eqlog_Ann_xegony.txt")
+	os.WriteFile(logA, []byte("[Tue Aug 15 21:00:00 2023] You slash a rat for 10 points of damage.\n"), 0o644)
+	os.WriteFile(logB, []byte("[Tue Aug 15 22:00:00 2023] You slash a cat for 7 points of damage.\n"), 0o644)
+	for _, p := range []string{logA, logB} {
+		if _, err := ingest.Run(t.Context(), ingest.Options{Path: p, Data: data}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	parts := func(root string) []string {
+		var out []string
+		filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+			if err == nil && !d.IsDir() && strings.HasSuffix(p, ".parquet") {
+				out = append(out, p)
+			}
+			return nil
+		})
+		return out
+	}
+	idA, _ := source.LogID(logA)
+	idB, _ := source.LogID(logB)
+	var aFiles, bFiles []string
+	for _, p := range parts(data) {
+		switch {
+		case strings.Contains(filepath.Base(p), idA):
+			aFiles = append(aFiles, p)
+		case strings.Contains(filepath.Base(p), idB):
+			bFiles = append(bFiles, p)
+		}
+	}
+	if len(aFiles) == 0 || len(bFiles) == 0 {
+		t.Fatalf("parts A %v B %v", aFiles, bFiles)
+	}
+	// A stray old part of A that a resumed run would never touch.
+	stray := filepath.Join(filepath.Dir(aFiles[0]), "..", "date=2020-01-01", "part-"+idA+"-777-777.parquet")
+	os.MkdirAll(filepath.Dir(stray), 0o755)
+	b, _ := os.ReadFile(aFiles[0])
+	os.WriteFile(stray, b, 0o644)
+
+	s.mu.Lock()
+	s.cfg.LogPath, s.cfg.DataDir = logA, data
+	s.mu.Unlock()
+	// Follow A first: reparse must stop that tail and restart it.
+	if res, m := do(t, "POST", ts.URL+"/api/tail/start", "", nil); res.StatusCode != 200 {
+		t.Fatalf("start %v %v", res.Status, m)
+	}
+	if res, _ := do(t, "POST", ts.URL+"/api/tail/reparse", "", nil); res.StatusCode != 403 {
+		t.Fatalf("reparse without header: %v", res.Status)
+	}
+	res, m := do(t, "POST", ts.URL+"/api/tail/reparse", "", map[string]string{"X-Eqlytics-Reparse": "1"})
+	if res.StatusCode != 200 || m["reparse"] != true {
+		t.Fatalf("reparse %v %v", res.Status, m)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for !s.tailer.Status().CaughtUp && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	s.tailer.Stop()
+	if st := s.tailer.Status(); st.Error != "" || !st.CaughtUp {
+		t.Fatalf("status %+v", st)
+	}
+	if _, err := os.Stat(stray); !os.IsNotExist(err) {
+		t.Errorf("stray part of A survived the reparse: %v", err)
+	}
+	for _, p := range bFiles {
+		if _, err := os.Stat(p); err != nil {
+			t.Errorf("B's data was touched: %v", err)
+		}
+	}
+	if pos, ok, _ := parquetstore.Resume(data, idA); !ok || pos.LineNo != 1 {
+		t.Errorf("A's manifest after reparse: %v %v", pos, ok)
+	}
+	// Without a data folder there is nothing to reparse.
+	s.mu.Lock()
+	s.cfg.DataDir = ""
+	s.mu.Unlock()
+	if res, _ := do(t, "POST", ts.URL+"/api/tail/reparse", "", map[string]string{"X-Eqlytics-Reparse": "1"}); res.StatusCode != 400 {
+		t.Errorf("reparse without data folder: %v", res.Status)
 	}
 }
