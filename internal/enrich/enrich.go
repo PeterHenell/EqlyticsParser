@@ -18,6 +18,10 @@ type Config struct {
 	// enemy (default 15 s, as in the old settings.json).
 	CombatGap time.Duration
 	Roster    []Player
+	// CritAfterHit: the log puts melee crits on their own line after the
+	// hit (emulator servers), so each melee hit waits for the next line
+	// before it goes to the sink.
+	CritAfterHit bool
 }
 
 // Combat is one fight: damage between the friendly side and one enemy name.
@@ -76,6 +80,10 @@ type Enricher struct {
 	// selfMelee is the time of the log owner's latest melee hit, to name
 	// the unnamed heals that melee lifetap gives.
 	selfMelee time.Time
+	// critHeals holds "X performs an exceptional heal! (N)" by healer until
+	// X's heal in the same second.
+	critHeals map[string]*model.Event
+	hold      *holdSink // wraps the sink given to New
 }
 
 // New returns an enricher writing to sink.
@@ -83,7 +91,8 @@ func New(cfg Config, sink Sink) *Enricher {
 	if cfg.CombatGap <= 0 {
 		cfg.CombatGap = 15 * time.Second
 	}
-	e := &Enricher{cfg: cfg, sink: sink, players: map[string]*Player{}, fights: map[string]*Combat{}, enemyHits: map[string]int{}}
+	hold := &holdSink{next: sink, off: !cfg.CritAfterHit}
+	e := &Enricher{cfg: cfg, sink: hold, hold: hold, players: map[string]*Player{}, fights: map[string]*Combat{}, enemyHits: map[string]int{}, critHeals: map[string]*model.Event{}}
 	for i := range cfg.Roster {
 		p := cfg.Roster[i]
 		e.players[p.Name] = &p
@@ -184,7 +193,32 @@ func (e *Enricher) Process(ev *model.Event) error {
 // nameHeal names the log owner's unnamed heals: one in the same second as
 // their own melee hit is melee lifetap (the server heals for a share of the
 // hit, logged right after it).
+//
+// A heal right after its healer's "exceptional heal! (N)" line in the same
+// second is a crit: it gets the Critical modifier, and N (the full heal) as
+// the intended amount, so the rest is overheal.
+//
+// A melee "scores a critical hit! (N)" line marks the hit before it.
 func (e *Enricher) nameHeal(ev *model.Event) {
+	if ev.Type == model.Crit && ev.Verb == "melee" {
+		e.hold.markCrit(ev)
+	}
+	if ev.Type == model.Crit && ev.Verb == "heal" {
+		c := *ev
+		e.critHeals[ev.Source] = &c
+	}
+	// Caster-less heals (lifetap) are never what the crit line announced.
+	if ev.IsHeal() && ev.Spell != model.UnnamedHeal {
+		if c := e.critHeals[ev.Source]; c != nil {
+			delete(e.critHeals, ev.Source)
+			if c.TS.Equal(ev.TS) && ev.Amount <= c.Amount && !contains(ev.Modifiers, "Critical") {
+				ev.Modifiers = append(ev.Modifiers, "Critical")
+				if c.Amount > ev.Intended {
+					ev.Intended, ev.Overheal = c.Amount, c.Amount-ev.Amount
+				}
+			}
+		}
+	}
 	switch {
 	case ev.Type == model.Melee && ev.SourceIsSelf && ev.Amount > 0:
 		e.selfMelee = ev.TS
@@ -390,11 +424,17 @@ func (e *Enricher) Idle(now time.Time) error {
 	if now.Before(e.lastTS) {
 		now = e.lastTS
 	}
-	return e.expire(now)
+	if err := e.expire(now); err != nil {
+		return err
+	}
+	return e.Flush()
 }
 
 // Close ends all open fights (end of input, or the log was reset).
 func (e *Enricher) Close() error {
+	if err := e.Flush(); err != nil {
+		return err
+	}
 	var open []*Combat
 	for _, c := range e.fights {
 		open = append(open, c)
@@ -417,6 +457,7 @@ func (e *Enricher) Reset(logID string) error {
 	e.cfg.LogID = logID
 	e.lastTS = time.Time{}
 	e.selfMelee = time.Time{}
+	clear(e.critHeals)
 	return nil
 }
 

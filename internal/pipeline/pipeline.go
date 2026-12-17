@@ -80,6 +80,7 @@ func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error)
 			return nil, err
 		}
 	}
+	ecfg.CritAfterHit = cfg.Parser.CritAfterHit
 	en := enrich.New(ecfg, sink)
 	res := &Enrichment{Enricher: en, Stats: Stats{ByType: map[model.EventType]int64{}}}
 
@@ -149,6 +150,9 @@ func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error)
 			if procErr = en.Process(&p.ev); procErr != nil {
 				break
 			}
+		}
+		if procErr == nil && cfg.Progress != nil {
+			procErr = en.Flush()
 		}
 		if procErr == nil && cfg.Progress != nil {
 			last := batch[len(batch)-1].line

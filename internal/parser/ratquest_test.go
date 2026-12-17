@@ -31,7 +31,16 @@ var ratquestCases = []struct {
 	// A real modifier bracket is still a modifier.
 	{"[Wed Dec 09 17:28:24 2026] Innoruuk hits YOU for 516 points of damage. (Rampage)",
 		model.Event{Type: model.Melee, Source: "Innoruuk", Target: "You", Verb: "hits", Amount: 516, Modifiers: []string{"Rampage"}}},
+	// Melee crits, logged after the hit.
+	{"[Wed Dec 16 08:44:05 2026] Flow scores a critical hit! (700)",
+		model.Event{Type: model.Crit, Source: "Flow", Verb: "melee", Amount: 700}},
+	{"[Wed Dec 16 09:50:47 2026] Flow lands a Crippling Blow!(18067)",
+		model.Event{Type: model.Crit, Source: "Flow", Verb: "melee", Amount: 18067, Modifiers: []string{"Crippling Blow"}}},
 	// Heals.
+	{"[Wed Dec 16 08:44:07 2026] You perform an exceptional heal! (622)",
+		model.Event{Type: model.Crit, Source: "You", Verb: "heal", Amount: 622}},
+	{"[Wed Dec 16 08:44:07 2026] Chikubi performs an exceptional heal! (1244)",
+		model.Event{Type: model.Crit, Source: "Chikubi", Verb: "heal", Amount: 1244}},
 	{"[Wed Dec 09 14:30:00 2026] Flow has healed herself for 438 points of damage. (Killing Spree)",
 		model.Event{Type: model.Heal, Source: "Flow", Target: "Flow", Verb: "healed", Spell: "Killing Spree", Amount: 438, Intended: 438}},
 	{"[Sun Dec 13 19:44:58 2026] Flow`s Doppelganger Azia (Owner: Flow) has healed Flow for 516 points of damage. (Healing Burst V)",

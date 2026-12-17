@@ -36,7 +36,7 @@ func run(t *testing.T, roster []Player, script string) *recSink {
 func runWith(t *testing.T, p *parser.Parser, roster []Player, script string) *recSink {
 	t.Helper()
 	s := &recSink{}
-	en := New(Config{LogID: "L", Character: "Anamorf", Server: "aradune", Roster: roster}, s)
+	en := New(Config{LogID: "L", Character: "Anamorf", Server: "aradune", Roster: roster, CritAfterHit: p.CritAfterHit}, s)
 	n := int64(0)
 	for _, l := range strings.Split(strings.TrimSpace(script), "\n") {
 		var sec int
@@ -267,5 +267,63 @@ func TestRatquestUnnamedHeals(t *testing.T) {
 		if e := s.events[i]; e.Source != "Anamorf" || e.SourceOwner != "Anamorf" || !e.SourceIsSelf || !e.SourceIsPlayer {
 			t.Errorf("unnamed heal %d not credited to self: %+v", i, e)
 		}
+	}
+}
+
+// "You perform an exceptional heal! (N)" makes the next heal by the same
+// healer in that second a crit, with N as its full size.
+func TestRatquestCritHeals(t *testing.T) {
+	s := runWith(t, parser.RatquestEmu, nil, `
+0 You perform an exceptional heal! (622)
+0 Anamorf has healed herself for 622 points of damage. (Strike of the Chosen)
+1 You perform an exceptional heal! (1244)
+1 Anamorf has healed herself for 300 points of damage. (Strike of the Chosen)
+2 You perform an exceptional heal! (622)
+2 You have been healed for 100 points of damage.
+3 Anamorf has healed herself for 311 points of damage. (Strike of the Chosen)
+`)
+	type want struct {
+		crit               bool
+		intended, overheal int64
+	}
+	for i, w := range map[int]want{1: {true, 622, 0}, 3: {true, 1244, 944}, 5: {false, 100, 0}, 6: {false, 311, 0}} {
+		e := s.events[i]
+		if contains(e.Modifiers, "Critical") != w.crit || e.Intended != w.intended || e.Overheal != w.overheal {
+			t.Errorf("event %d: %+v, want %+v", i, e, w)
+		}
+	}
+	if s.events[0].Type != model.Crit || s.events[0].Source != "Anamorf" {
+		t.Errorf("crit line: %+v", s.events[0])
+	}
+}
+
+// Ratquest logs a melee crit after the hit, sometimes with the lifetap heal
+// in between; the hit gets marked and order is kept.
+func TestRatquestMeleeCrits(t *testing.T) {
+	s := runWith(t, parser.RatquestEmu, nil, `
+0 You crush a dracoliche for 700 points of damage.
+0 Anamorf scores a critical hit! (700)
+1 You crush a dracoliche for 18067 points of damage.
+1 You have been healed for 8194 points of damage.
+1 Anamorf lands a Crippling Blow!(18067)
+2 You crush a dracoliche for 300 points of damage.
+2 Anamorf scores a critical hit! (999)
+3 You crush a dracoliche for 5 points of damage.
+`)
+	var hits [][]string
+	for i, e := range s.events {
+		if e.Type == model.Melee {
+			hits = append(hits, e.Modifiers)
+		}
+		if i > 0 && e.LineNo < s.events[i-1].LineNo {
+			t.Errorf("out of order: line %d after %d", e.LineNo, s.events[i-1].LineNo)
+		}
+	}
+	want := [][]string{{"Critical"}, {"Critical", "Crippling Blow"}, nil, nil}
+	if fmt.Sprint(hits) != fmt.Sprint(want) {
+		t.Errorf("melee modifiers %v, want %v", hits, want)
+	}
+	if len(s.events) != 8 {
+		t.Errorf("%d events, want 8 (last hit flushed on close)", len(s.events))
 	}
 }

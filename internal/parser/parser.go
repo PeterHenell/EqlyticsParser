@@ -20,7 +20,10 @@ type Parser struct {
 	Name        string   // shown to the user
 	Description string   // one line for the settings page
 	Servers     []string // server names (from eqlog_<char>_<server>.txt) it is chosen for automatically
-	rules       []rule
+	// CritAfterHit: melee crits come on their own line after the hit
+	// (model.Crit with Verb "melee"), for the enricher to mark the hit.
+	CritAfterHit bool
+	rules        []rule
 }
 
 func newParser(id, name, desc string, servers []string, rules []rule) *Parser {

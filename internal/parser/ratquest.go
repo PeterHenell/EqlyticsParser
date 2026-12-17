@@ -15,8 +15,15 @@ import (
 //   - "X has healed Y for N points of damage. (Spell)" and
 //     "You have been healed for N points of damage." (no caster: the one
 //     healed is the source, the spell is model.UnnamedHeal)
-var RatquestEmu = newParser("ratquest-emu", "Ratquest emu parser",
-	"Ratquest custom EQEmu server", []string{"ratquest"}, ratquestRules())
+//   - "You perform an exceptional heal! (N)" before a critical heal
+//   - "Flow scores a critical hit! (N)" / "Flow lands a Crippling Blow!(N)"
+//     after a critical melee hit
+var RatquestEmu = func() *Parser {
+	p := newParser("ratquest-emu", "Ratquest emu parser",
+		"Ratquest custom EQEmu server", []string{"ratquest"}, ratquestRules())
+	p.CritAfterHit = true
+	return p
+}()
 
 func ratquestRules() []rule {
 	extra := []rule{
@@ -48,6 +55,33 @@ func ratquestRules() []rule {
 			name: "heal_emu", typ: model.Heal, any: []string{" has healed "},
 			re:    re(`(?P<src>` + name + `) has healed (?P<tgt>` + name + `) for (?P<amt>` + amt + `) points? of damage\.` + mod),
 			build: buildEmuHeal,
+		},
+		{
+			// You perform an exceptional heal! (622)
+			// Comes right before the heal it makes critical (or alone when
+			// the target was at full health). Verb "heal"; the enricher
+			// marks the heal.
+			name: "heal_crit", typ: model.Crit, any: []string{" an exceptional heal! "},
+			re: re(`(?P<src>` + name + `) performs? an exceptional heal! \((?P<amt>` + amt + `)\)`),
+			build: func(ev *model.Event, g groups) bool {
+				ev.Source, ev.Verb = self(g.s("src")), "heal"
+				return setAmount(ev, g.s("amt"))
+			},
+		},
+		{
+			// Flow scores a critical hit! (700)
+			// Flow lands a Crippling Blow!(18067)
+			// Logged after the melee hit they make critical; the enricher
+			// marks the hit. Verb "melee".
+			name: "melee_crit", typ: model.Crit, any: []string{" scores a critical hit! ", " lands a Crippling Blow!"},
+			re: re(`(?P<src>` + name + `) (?:scores a critical hit! |lands a (?P<cb>Crippling Blow)!)\((?P<amt>` + amt + `)\)`),
+			build: func(ev *model.Event, g groups) bool {
+				ev.Source, ev.Verb = self(g.s("src")), "melee"
+				if cb := g.s("cb"); cb != "" {
+					ev.Modifiers = []string{cb}
+				}
+				return setAmount(ev, g.s("amt"))
+			},
 		},
 		{
 			// You have been healed for N points of damage.
