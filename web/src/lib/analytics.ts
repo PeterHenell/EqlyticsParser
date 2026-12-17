@@ -219,14 +219,12 @@ export const analytics = {
   coverage: (f: Filter) => get<Coverage>('coverage', fp(f)),
   /**
    * Names an encounter. The parsed rows are not changed: a copy is written
-   * under the name, so the returned row can have a new log_id and id.
-   * '' on a renamed copy undoes the rename.
+   * under the name, so the returned row can have a new log_id and id
+   * (the original stays). A copy is renamed in place.
    */
   rename: (log_id: string, id: number, name: string) => send<EncounterRow>('PUT', 'encounter/name', { log_id, id, name }),
   /** Copies several encounters into one new, named encounter. */
   merge: (encounters: { log_id: string; id: number }[], name: string) => send<EncounterRow>('POST', 'encounters/merge', { encounters, name }),
-  /** Deletes a renamed or merged copy; returns the first encounter it was made from. */
-  undo: (log_id: string, id: number) => send<EncounterRow>('POST', 'encounter/undo', { log_id, id }),
   sql: async (sql: string) =>
     parse<ConsoleResult>(
       await fetch('/api/analytics/sql', {

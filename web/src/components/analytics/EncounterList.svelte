@@ -158,8 +158,7 @@
         <button type="submit" disabled={busy} class="rounded-md bg-amber-500 px-3 py-1 font-medium text-zinc-950 hover:bg-amber-400 disabled:opacity-50">Merge</button>
         <button type="button" class="px-2 py-1 text-zinc-400 hover:text-zinc-200" onclick={() => (merging = false)}>Cancel</button>
         <p class="basis-full text-xs text-zinc-500">
-          The merged encounter is a new copy of their rows; the originals are hidden, not changed, and come back if you undo the merge. Reparsing the log
-          deletes merges and renames.
+          The merged encounter is a new copy of their rows; the originals stay as they are. Reparsing the log deletes merges and renames.
         </p>
         {#if mergeError}<p class="basis-full text-xs text-rose-300" role="alert">{mergeError}</p>{/if}
       </form>

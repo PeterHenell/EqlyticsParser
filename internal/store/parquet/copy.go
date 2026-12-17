@@ -18,8 +18,8 @@ import (
 // Copies: renaming or merging encounters never rewrites the parsed data.
 // Instead the rows of the source encounters (events, fights, encounter) are
 // copied into new part files under a log id of their own ("copy" + hex),
-// with the new name, and the copy lists its sources so queries can hide
-// them. A reparse purges only the parsed log's own parts, so copies survive
+// with the new name, and the copy lists its sources. The sources stay as
+// they are and are still listed. A reparse purges only the parsed log's own parts, so copies survive
 // Reparsing a log (purge) deletes the copies made from it too, so the user
 // renames and merges again on the fresh data (Peter's call, 2026-12-17).
 
@@ -225,7 +225,7 @@ func RenameCopy(data string, ref EncounterRef, name string) (*EncounterRow, erro
 	return nil, ErrNoEncounter
 }
 
-// DeleteCopy removes a copy's files, so its sources show again.
+// DeleteCopy removes a copy's files.
 func DeleteCopy(data, logID string) error {
 	if !IsCopy(logID) {
 		return errors.New("only copies can be deleted")

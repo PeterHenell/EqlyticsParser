@@ -60,9 +60,9 @@ code-signed). Choose **More info**, then **Run anyway**.
   crits, crit %, healing, damage taken and more) side by side for the whole
   encounter and for one player, with their DPS over time and skill by skill.
   Renaming and merging never change the parsed data: they save a copy of the
-  encounter's rows under the new name and hide the originals. **Undo merge**
-  (or clearing a name) deletes the copy and shows the originals again. The
-  enemy filter also finds your names.
+  encounters' rows under the new name, and the originals stay in the list.
+  Renaming a copy just changes its name. The enemy filter also finds your
+  names.
 - **SQL**: run your own queries over the saved fights and see the results.
   Only a single read-only SELECT is allowed, and it can read nothing outside
   the data folder, so a query cannot change or damage your data.

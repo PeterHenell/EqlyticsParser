@@ -32,10 +32,6 @@ type Filter struct {
 	MinDuration int64  `json:"min_duration"`
 }
 
-// notReplaced keeps encounters (alias en) that no copy was made from:
-// renamed and merged encounters show as their copy instead.
-const notReplaced = `(en.log_id || ':' || en.encounter_id::VARCHAR) NOT IN (SELECT unnest(sources) FROM encounters)`
-
 // where returns the encounter filter for alias en, using $1..$6. The enemy
 // text also matches the names given to copies.
 func (f Filter) where() (string, []any) {
@@ -44,8 +40,7 @@ func (f Filter) where() (string, []any) {
   AND en.start_ts::DATE <= coalesce(try_cast($4 AS DATE), DATE '9999-12-31')
   AND ($5 = '' OR len(list_filter(en.enemies, lambda x: contains(lower(x), lower($5)))) > 0
     OR contains(lower(coalesce(en.name, '')), lower($5)))
-  AND en.duration_s >= $6
-  AND ` + notReplaced + `)`, []any{f.Character, f.Server, f.From, f.To, f.Enemy, f.MinDuration}
+  AND en.duration_s >= $6)`, []any{f.Character, f.Server, f.From, f.To, f.Enemy, f.MinDuration}
 }
 
 func (s *Service) query(ctx context.Context, q string, args ...any) (rows, error) {
@@ -82,7 +77,7 @@ func (s *Service) Overview(ctx context.Context) ([]CharacterSummary, error) {
 	}
 	r, err := s.query(ctx, `SELECT character, server, min(start_ts) AS first, max(start_ts) AS last,
   count(*) AS n, sum(duration_s)::BIGINT AS secs, sum(damage_dealt)::BIGINT AS dmg
-FROM encounters en WHERE `+notReplaced+` GROUP BY ALL ORDER BY last DESC`)
+FROM encounters GROUP BY ALL ORDER BY last DESC`)
 	if err != nil {
 		return nil, err
 	}

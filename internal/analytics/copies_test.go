@@ -12,7 +12,7 @@ import (
 	"github.com/PeterHenell/EqlyticsParser/internal/store/parquet"
 )
 
-func TestRenameMergeUndoReparse(t *testing.T) {
+func TestRenameMergeReparse(t *testing.T) {
 	in, err := os.ReadFile("../../testdata/sample-excerpt.txt")
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +50,7 @@ func TestRenameMergeUndoReparse(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Rename: a copy replaces the original in the list, with the same numbers.
+	// Rename: a copy with the same numbers is listed next to the original.
 	c, err := s.Rename(ctx, orig.LogID, orig.ID, "  Dummy   test  1 ")
 	if err != nil {
 		t.Fatal(err)
@@ -58,14 +58,8 @@ func TestRenameMergeUndoReparse(t *testing.T) {
 	if !c.IsCopy || c.Name != "Dummy test 1" || c.LogID == orig.LogID || c.DamageDealt != orig.DamageDealt {
 		t.Fatalf("copy %+v", c)
 	}
-	after := list()
-	if len(after) != len(before) {
+	if after := list(); len(after) != len(before)+1 {
 		t.Fatalf("list %d -> %d", len(before), len(after))
-	}
-	for _, r := range after {
-		if r.LogID == orig.LogID && r.ID == orig.ID {
-			t.Fatal("original still listed")
-		}
 	}
 	cd, err := s.Encounter(ctx, c.LogID, c.ID)
 	if err != nil {
@@ -96,8 +90,8 @@ func TestRenameMergeUndoReparse(t *testing.T) {
 	if m.DamageDealt != orig.DamageDealt+a.DamageDealt+b.DamageDealt || m.DurationS != orig.DurationS+a.DurationS+b.DurationS {
 		t.Fatalf("merge sums %+v", m)
 	}
-	if n := len(list()); n != len(before)-2 {
-		t.Fatalf("after merge %d rows, want %d", n, len(before)-2)
+	if n := len(list()); n != len(before)+2 {
+		t.Fatalf("after merge %d rows, want %d", n, len(before)+2)
 	}
 	md, err := s.Encounter(ctx, m.LogID, m.ID)
 	if err != nil {
@@ -118,18 +112,7 @@ func TestRenameMergeUndoReparse(t *testing.T) {
 		t.Errorf("merged damage %d, want %d", sum, want)
 	}
 
-	// Undo the merge: the renamed copy and the two others come back.
-	if _, err := s.DeleteCopy(ctx, m.LogID, m.ID); err != nil {
-		t.Fatal(err)
-	}
-	if n := len(list()); n != len(before) {
-		t.Fatalf("after undo %d rows, want %d", n, len(before))
-	}
-
-	// Merge again, then reparse: every copy of that log is gone.
-	if _, err := s.Merge(ctx, []parquet.EncounterRef{{LogID: c.LogID, ID: c.ID}, {LogID: a.LogID, ID: a.ID}}, "Again"); err != nil {
-		t.Fatal(err)
-	}
+	// Reparse: every copy made from that log is gone.
 	if _, err := ingest.Run(ctx, ingest.Options{Path: path, Data: data, Fresh: true}); err != nil {
 		t.Fatal(err)
 	}

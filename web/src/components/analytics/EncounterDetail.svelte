@@ -57,18 +57,6 @@
       saving = false
     }
   }
-  async function undo() {
-    if (!d) return
-    saving = true
-    try {
-      const r = await analytics.undo(d.encounter.log_id, d.encounter.id)
-      location.hash = (r.log_id ? href('analytics', 'encounter', r.log_id, r.id) : href('analytics', 'encounters')).slice(1)
-    } catch (err) {
-      renameError = (err as Error).message
-    } finally {
-      saving = false
-    }
-  }
   const merged = $derived((d?.encounter.sources?.length ?? 0) > 1)
   const focus = (el: HTMLInputElement) => {
     el.focus()
@@ -209,11 +197,6 @@
                 >Save</button
               >
               <button type="button" class="px-2 py-1 text-sm text-zinc-400 hover:text-zinc-200" onclick={() => (editing = false)}>Cancel</button>
-              {#if e.name && !merged}
-                <button type="button" disabled={saving} class="px-2 py-1 text-sm text-zinc-400 hover:text-zinc-200" onclick={() => saveName('')}
-                  >Use the enemy name</button
-                >
-              {/if}
             </form>
             {#if renameError}<p class="mt-1 text-xs text-rose-300" role="alert">{renameError}</p>{/if}
           {:else}
@@ -223,11 +206,6 @@
                 >Rename</button
               >
               <a href={compareHref(e)} class="shrink-0 text-xs text-zinc-500 hover:text-amber-300" title="Compare this encounter with another one">Compare…</a>
-              {#if merged}
-                <button class="shrink-0 text-xs text-zinc-500 hover:text-amber-300" disabled={saving} onclick={undo} title="Delete this merged copy; the encounters it was made from show again"
-                  >Undo merge</button
-                >
-              {/if}
             </div>
             {#if e.name || merged}<div class="mt-0.5 text-xs text-zinc-500">
                 {#if merged}Merged from {e.sources!.length} encounters{" · "}{/if}Enemy: {e.primary_enemy}

@@ -71,11 +71,8 @@ func notFound(err error) error {
 // Rename names an encounter and returns it; its log id and id change when
 // a copy is made, so callers should follow the returned row.
 //
-//   - A parsed encounter is copied under the new name (its copy replaces it
-//     in lists).
-//   - A copy keeps its rows and gets the new name.
-//   - An empty name on a renamed (one-source) copy deletes the copy, so the
-//     original shows again; on a merge it clears the name.
+//   - A parsed encounter is copied under the new name; the original stays.
+//   - A copy keeps its rows and gets the new name ("" clears it).
 func (s *Service) Rename(ctx context.Context, logID string, id int64, name string) (*EncounterRow, error) {
 	name, err := CleanName(name)
 	if err != nil {
@@ -99,8 +96,6 @@ func (s *Service) Rename(ctx context.Context, logID string, id int64, name strin
 			return nil, notFound(err)
 		}
 		return s.row(ctx, c.LogID, c.EncounterID)
-	case name == "" && len(cur.Sources) == 1:
-		return s.DeleteCopy(ctx, logID, id)
 	default:
 		if _, err := parquet.RenameCopy(data, ref, name); err != nil {
 			return nil, notFound(err)
@@ -110,7 +105,7 @@ func (s *Service) Rename(ctx context.Context, logID string, id int64, name strin
 }
 
 // Merge copies the rows of several encounters into one new encounter named
-// name, and returns it. The merged encounters are hidden from lists.
+// name, and returns it. The merged encounters stay as they are.
 func (s *Service) Merge(ctx context.Context, refs []parquet.EncounterRef, name string) (*EncounterRow, error) {
 	if len(refs) < 2 {
 		return nil, errors.New("pick at least two encounters to merge")
@@ -128,34 +123,4 @@ func (s *Service) Merge(ctx context.Context, refs []parquet.EncounterRef, name s
 		return nil, notFound(err)
 	}
 	return s.row(ctx, c.LogID, c.EncounterID)
-}
-
-// DeleteCopy removes a renamed or merged copy, so the encounters it was
-// made from show again, and returns the first of them.
-func (s *Service) DeleteCopy(ctx context.Context, logID string, id int64) (*EncounterRow, error) {
-	data, err := s.data()
-	if err != nil {
-		return nil, err
-	}
-	cur, err := s.row(ctx, logID, id)
-	if err != nil {
-		return nil, err
-	}
-	if !cur.IsCopy {
-		return nil, errors.New("only a renamed or merged encounter can be undone")
-	}
-	if err := parquet.DeleteCopy(data, logID); err != nil {
-		return nil, err
-	}
-	if len(cur.Sources) > 0 {
-		var ref parquet.EncounterRef
-		if i := strings.LastIndexByte(cur.Sources[0], ':'); i > 0 {
-			fmt.Sscan(cur.Sources[0][i+1:], &ref.ID)
-			ref.LogID = cur.Sources[0][:i]
-			if e, err := s.row(ctx, ref.LogID, ref.ID); err == nil {
-				return e, nil
-			}
-		}
-	}
-	return &EncounterRow{}, nil
 }

@@ -26,8 +26,7 @@ func TestEncountersViewAddsCopyColumns(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	r, err := db.Query(context.Background(), `SELECT log_id, name, sources FROM encounters
-WHERE (log_id || ':' || encounter_id::VARCHAR) NOT IN (SELECT unnest(sources) FROM encounters)`)
+	r, err := db.Query(context.Background(), `SELECT log_id, name, sources FROM encounters`)
 	if err != nil {
 		t.Fatal(err)
 	}
