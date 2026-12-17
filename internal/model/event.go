@@ -28,6 +28,7 @@ const (
 	Chat         EventType = "chat"          // X tells the guild, '...'
 	Who          EventType = "who"           // [85 Cleric] X (Iksar) <Guild>  (/who output: Verb=class, Amount=level, Item=guild)
 	Affected     EventType = "affected"      // X is <spell landing text>.
+	Crit         EventType = "crit"          // X performs an exceptional heal! (N) (emulator: announces the next heal as a crit)
 	Unknown      EventType = "unknown"       // nothing matched
 )
 

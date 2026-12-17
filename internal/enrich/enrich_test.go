@@ -269,3 +269,30 @@ func TestRatquestUnnamedHeals(t *testing.T) {
 		}
 	}
 }
+
+// "You perform an exceptional heal! (N)" makes the next heal by the same
+// healer in that second a crit, with N as its full size.
+func TestRatquestCritHeals(t *testing.T) {
+	s := runWith(t, parser.RatquestEmu, nil, `
+0 You perform an exceptional heal! (622)
+0 Anamorf has healed herself for 622 points of damage. (Strike of the Chosen)
+1 You perform an exceptional heal! (1244)
+1 Anamorf has healed herself for 300 points of damage. (Strike of the Chosen)
+2 You perform an exceptional heal! (622)
+2 You have been healed for 100 points of damage.
+3 Anamorf has healed herself for 311 points of damage. (Strike of the Chosen)
+`)
+	type want struct {
+		crit               bool
+		intended, overheal int64
+	}
+	for i, w := range map[int]want{1: {true, 622, 0}, 3: {true, 1244, 944}, 5: {false, 100, 0}, 6: {false, 311, 0}} {
+		e := s.events[i]
+		if contains(e.Modifiers, "Critical") != w.crit || e.Intended != w.intended || e.Overheal != w.overheal {
+			t.Errorf("event %d: %+v, want %+v", i, e, w)
+		}
+	}
+	if s.events[0].Type != model.Crit || s.events[0].Source != "Anamorf" {
+		t.Errorf("crit line: %+v", s.events[0])
+	}
+}

@@ -15,6 +15,7 @@ import (
 //   - "X has healed Y for N points of damage. (Spell)" and
 //     "You have been healed for N points of damage." (no caster: the one
 //     healed is the source, the spell is model.UnnamedHeal)
+//   - "You perform an exceptional heal! (N)" before a critical heal
 var RatquestEmu = newParser("ratquest-emu", "Ratquest emu parser",
 	"Ratquest custom EQEmu server", []string{"ratquest"}, ratquestRules())
 
@@ -48,6 +49,18 @@ func ratquestRules() []rule {
 			name: "heal_emu", typ: model.Heal, any: []string{" has healed "},
 			re:    re(`(?P<src>` + name + `) has healed (?P<tgt>` + name + `) for (?P<amt>` + amt + `) points? of damage\.` + mod),
 			build: buildEmuHeal,
+		},
+		{
+			// You perform an exceptional heal! (622)
+			// Comes right before the heal it makes critical (or alone when
+			// the target was at full health). Verb "heal"; the enricher
+			// marks the heal.
+			name: "heal_crit", typ: model.Crit, any: []string{" an exceptional heal! "},
+			re: re(`(?P<src>` + name + `) performs? an exceptional heal! \((?P<amt>` + amt + `)\)`),
+			build: func(ev *model.Event, g groups) bool {
+				ev.Source, ev.Verb = self(g.s("src")), "heal"
+				return setAmount(ev, g.s("amt"))
+			},
 		},
 		{
 			// You have been healed for N points of damage.

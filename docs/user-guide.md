@@ -78,7 +78,8 @@ servers. Settings has a **Log format (parser)** choice for that:
   "X has healed Y for N points of damage." form. Heals the server logs with
   no caster ("You have been healed for N points of damage.") count as your
   own: the ones right after your melee hit show as **Melee lifetap**, the
-  rest as **Unnamed heal**.
+  rest as **Unnamed heal**. "You perform an exceptional heal! (N)" marks the
+  heal after it as a crit, with N as the full heal (the rest is overheal).
 
 A change applies to lines read from then on. To read fights you already
 imported again, run `eqlytics parse -out <data folder> -fresh -parser

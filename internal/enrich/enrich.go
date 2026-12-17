@@ -76,6 +76,9 @@ type Enricher struct {
 	// selfMelee is the time of the log owner's latest melee hit, to name
 	// the unnamed heals that melee lifetap gives.
 	selfMelee time.Time
+	// critHeals holds "X performs an exceptional heal! (N)" by healer until
+	// X's heal in the same second.
+	critHeals map[string]*model.Event
 }
 
 // New returns an enricher writing to sink.
@@ -83,7 +86,7 @@ func New(cfg Config, sink Sink) *Enricher {
 	if cfg.CombatGap <= 0 {
 		cfg.CombatGap = 15 * time.Second
 	}
-	e := &Enricher{cfg: cfg, sink: sink, players: map[string]*Player{}, fights: map[string]*Combat{}, enemyHits: map[string]int{}}
+	e := &Enricher{cfg: cfg, sink: sink, players: map[string]*Player{}, fights: map[string]*Combat{}, enemyHits: map[string]int{}, critHeals: map[string]*model.Event{}}
 	for i := range cfg.Roster {
 		p := cfg.Roster[i]
 		e.players[p.Name] = &p
@@ -184,7 +187,27 @@ func (e *Enricher) Process(ev *model.Event) error {
 // nameHeal names the log owner's unnamed heals: one in the same second as
 // their own melee hit is melee lifetap (the server heals for a share of the
 // hit, logged right after it).
+//
+// A heal right after its healer's "exceptional heal! (N)" line in the same
+// second is a crit: it gets the Critical modifier, and N (the full heal) as
+// the intended amount, so the rest is overheal.
 func (e *Enricher) nameHeal(ev *model.Event) {
+	if ev.Type == model.Crit && ev.Verb == "heal" {
+		c := *ev
+		e.critHeals[ev.Source] = &c
+	}
+	// Caster-less heals (lifetap) are never what the crit line announced.
+	if ev.IsHeal() && ev.Spell != model.UnnamedHeal {
+		if c := e.critHeals[ev.Source]; c != nil {
+			delete(e.critHeals, ev.Source)
+			if c.TS.Equal(ev.TS) && ev.Amount <= c.Amount && !contains(ev.Modifiers, "Critical") {
+				ev.Modifiers = append(ev.Modifiers, "Critical")
+				if c.Amount > ev.Intended {
+					ev.Intended, ev.Overheal = c.Amount, c.Amount-ev.Amount
+				}
+			}
+		}
+	}
 	switch {
 	case ev.Type == model.Melee && ev.SourceIsSelf && ev.Amount > 0:
 		e.selfMelee = ev.TS
@@ -417,6 +440,7 @@ func (e *Enricher) Reset(logID string) error {
 	e.cfg.LogID = logID
 	e.lastTS = time.Time{}
 	e.selfMelee = time.Time{}
+	clear(e.critHeals)
 	return nil
 }
 
