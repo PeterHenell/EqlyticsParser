@@ -191,9 +191,13 @@ func TestUpToDateAndDev(t *testing.T) {
 		t.Errorf("dev: %+v", st)
 	}
 
-	// No archive for this OS: link to the page instead.
+	if st := u.Status(); !strings.Contains(st.Reason, "development build") || st.Pending {
+		t.Errorf("dev reason: %+v", st)
+	}
+
+	// No archive for this OS (yet): pending, with a reason, retried soon.
 	u, _ = newTest(t, srv, "v1.0.0", "windows")
-	if st := u.Check(context.Background()); !st.Available || st.CanInstall || st.ReleaseURL == "" {
+	if st := u.Check(context.Background()); !st.Available || st.CanInstall || !st.Pending || st.Reason == "" || st.ReleaseURL == "" {
 		t.Errorf("no windows asset: %+v", st)
 	}
 }

@@ -219,8 +219,8 @@
         </p>
       {/if}
       {#if updates.error || u?.error}<p class="mt-2 text-xs text-rose-300">{updates.error || u?.error}</p>{/if}
-      {#if u?.available && !u.can_install && u.current.startsWith('dev')}
-        <p class="mt-2 text-xs text-zinc-500">This is a development build, so it does not replace itself.</p>
+      {#if u?.available && !u.can_install && u.reason}
+        <p class="mt-2 text-xs text-amber-300">{u.reason}</p>
       {/if}
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <button disabled={!u || u.checking || updates.phase !== ''} onclick={() => updates.check()}

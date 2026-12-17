@@ -112,6 +112,10 @@ out. When there is one, an **Update to vX.Y.Z** button shows at the top of the
 page; **Settings > Updates** has the same button, a **Check for updates**
 button to ask right away, and a link to what changed.
 
+Right after a release is published, its downloads take a few minutes to
+appear. Until then Eqlytics shows the new version without an install button
+and says why, and it checks again every two minutes.
+
 Installing downloads the release for your system, checks it against the
 release's `SHA256SUMS.txt`, makes sure the new program starts, and puts it in
 place of the old one (kept as `eqlytics.exe.old` until the next start). Eqlytics

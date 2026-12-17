@@ -38,6 +38,9 @@ const DefaultAPI = "https://api.github.com/repos/PeterHenell/EqlyticsParser/rele
 // Interval between automatic checks.
 const Interval = time.Hour
 
+// RetryInterval between checks while a new release's downloads are missing.
+const RetryInterval = 2 * time.Minute
+
 // maxArchive caps a download (the archives are about 30 MB).
 const maxArchive = 512 << 20
 
@@ -48,7 +51,13 @@ type Status struct {
 	Available bool   `json:"available"`
 	// CanInstall is false for dev builds and when no archive for this OS
 	// is attached to the release; the UI then links to the release page.
-	CanInstall bool      `json:"can_install"`
+	CanInstall bool `json:"can_install"`
+	// Reason says why an available update cannot be installed from the app.
+	Reason string `json:"reason,omitempty"`
+	// Pending is true while the release exists but its downloads are not
+	// all uploaded yet (the release build takes a few minutes); Run then
+	// checks again every RetryInterval.
+	Pending    bool      `json:"pending"`
 	ReleaseURL string    `json:"release_url,omitempty"`
 	Notes      string    `json:"notes,omitempty"`
 	CheckedAt  time.Time `json:"checked_at,omitzero"`
@@ -125,14 +134,18 @@ func (u *Updater) Status() Status {
 	return u.st
 }
 
-// Run checks now and then every Interval until ctx is done.
+// Run checks now and then every Interval (RetryInterval while a new
+// release's downloads are still being uploaded) until ctx is done.
 func (u *Updater) Run(ctx context.Context) {
-	t := time.NewTicker(Interval)
-	defer t.Stop()
 	for {
-		u.Check(ctx)
+		wait := Interval
+		if u.Check(ctx).Pending {
+			wait = RetryInterval
+		}
+		t := time.NewTimer(wait)
 		select {
 		case <-ctx.Done():
+			t.Stop()
 			return
 		case <-t.C:
 		}
@@ -166,8 +179,21 @@ func (u *Updater) Check(ctx context.Context) Status {
 	u.st.ReleaseURL = rel.HTMLURL
 	u.st.Notes = rel.Body
 	u.st.Available = Newer(rel.TagName, u.Current)
-	_, ok := u.archiveFor(rel)
-	u.st.CanInstall = u.st.Available && ok && isRelease(u.Current)
+	_, hasArchive := u.archiveFor(rel)
+	hasSums := false
+	for _, a := range rel.Assets {
+		hasSums = hasSums || a.Name == "SHA256SUMS.txt"
+	}
+	u.st.Pending = u.st.Available && (!hasArchive || !hasSums)
+	u.st.CanInstall = u.st.Available && hasArchive && hasSums && isRelease(u.Current)
+	u.st.Reason = ""
+	switch {
+	case !u.st.Available || u.st.CanInstall:
+	case !isRelease(u.Current):
+		u.st.Reason = "This is a development build (" + u.Current + "), so it does not replace itself."
+	case u.st.Pending:
+		u.st.Reason = "The downloads for " + rel.TagName + " are not on GitHub yet (the release build takes a few minutes). Eqlytics checks again every few minutes."
+	}
 	return u.st
 }
 
