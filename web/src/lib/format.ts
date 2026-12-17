@@ -86,3 +86,8 @@ export function cumulative(perSecond: number[], step: number): number[] {
   }
   return out
 }
+
+/** Escapes text for HTML strings (chart tooltips). */
+export function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+}

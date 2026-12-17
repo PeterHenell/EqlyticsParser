@@ -7,6 +7,7 @@ package analytics
 import (
 	"context"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -31,13 +32,20 @@ type Filter struct {
 	MinDuration int64  `json:"min_duration"`
 }
 
-// where returns the encounter filter for alias en, using $1..$6.
+// notReplaced keeps encounters (alias en) that no copy was made from:
+// renamed and merged encounters show as their copy instead.
+const notReplaced = `(en.log_id || ':' || en.encounter_id::VARCHAR) NOT IN (SELECT unnest(sources) FROM encounters)`
+
+// where returns the encounter filter for alias en, using $1..$6. The enemy
+// text also matches the names given to copies.
 func (f Filter) where() (string, []any) {
 	return `(($1 = '' OR en.character = $1) AND ($2 = '' OR en.server = $2)
   AND en.start_ts::DATE >= coalesce(try_cast($3 AS DATE), DATE '0001-01-01')
   AND en.start_ts::DATE <= coalesce(try_cast($4 AS DATE), DATE '9999-12-31')
-  AND ($5 = '' OR len(list_filter(en.enemies, lambda x: contains(lower(x), lower($5)))) > 0)
-  AND en.duration_s >= $6)`, []any{f.Character, f.Server, f.From, f.To, f.Enemy, f.MinDuration}
+  AND ($5 = '' OR len(list_filter(en.enemies, lambda x: contains(lower(x), lower($5)))) > 0
+    OR contains(lower(coalesce(en.name, '')), lower($5)))
+  AND en.duration_s >= $6
+  AND ` + notReplaced + `)`, []any{f.Character, f.Server, f.From, f.To, f.Enemy, f.MinDuration}
 }
 
 func (s *Service) query(ctx context.Context, q string, args ...any) (rows, error) {
@@ -74,7 +82,7 @@ func (s *Service) Overview(ctx context.Context) ([]CharacterSummary, error) {
 	}
 	r, err := s.query(ctx, `SELECT character, server, min(start_ts) AS first, max(start_ts) AS last,
   count(*) AS n, sum(duration_s)::BIGINT AS secs, sum(damage_dealt)::BIGINT AS dmg
-FROM encounters GROUP BY ALL ORDER BY last DESC`)
+FROM encounters en WHERE `+notReplaced+` GROUP BY ALL ORDER BY last DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -96,13 +104,19 @@ type EncounterRow struct {
 	Start        time.Time `json:"start"`
 	DurationS    int64     `json:"duration_s"`
 	PrimaryEnemy string    `json:"primary_enemy"`
-	Enemies      int64     `json:"enemies"`
-	DamageDealt  int64     `json:"damage_dealt"`
-	DamageTaken  int64     `json:"damage_taken"`
-	Healing      int64     `json:"healing"`
-	Overheal     int64     `json:"overheal"`
-	Kills        int64     `json:"kills"`
-	DPS          float64   `json:"dps"`
+	// Name is the name the user gave a copy (renamed or merged encounters).
+	Name string `json:"name,omitempty"`
+	// IsCopy marks a renamed or merged encounter; Sources are the
+	// "log_id:id" of the encounters it was copied from.
+	IsCopy      bool     `json:"is_copy,omitempty"`
+	Sources     []string `json:"sources,omitempty"`
+	Enemies     int64    `json:"enemies"`
+	DamageDealt int64    `json:"damage_dealt"`
+	DamageTaken int64    `json:"damage_taken"`
+	Healing     int64    `json:"healing"`
+	Overheal    int64    `json:"overheal"`
+	Kills       int64    `json:"kills"`
+	DPS         float64  `json:"dps"`
 }
 
 // EncounterList is a page of encounters, newest first.
@@ -126,7 +140,7 @@ func (s *Service) Encounters(ctx context.Context, f Filter, limit, offset int) (
 	}
 	w, args := f.where()
 	q := `SELECT en.log_id, en.encounter_id, en.character, en.server, en.start_ts, en.duration_s,
-  en.primary_enemy, len(en.enemies) AS n_enemies, en.damage_dealt, en.damage_taken, en.healing, en.overheal, en.kills,
+  en.primary_enemy, en.name, en.sources, len(en.enemies) AS n_enemies, en.damage_dealt, en.damage_taken, en.healing, en.overheal, en.kills,
   count(*) OVER () AS total
 FROM encounters en WHERE ` + w + `
 ORDER BY en.start_ts DESC, en.encounter_id DESC LIMIT ` + fmt.Sprint(limit) + ` OFFSET ` + fmt.Sprint(max(offset, 0))
@@ -141,6 +155,7 @@ ORDER BY en.start_ts DESC, en.encounter_id DESC LIMIT ` + fmt.Sprint(limit) + ` 
 			PrimaryEnemy: r.str(i, "primary_enemy"), Enemies: r.i64(i, "n_enemies"), DamageDealt: r.i64(i, "damage_dealt"),
 			DamageTaken: r.i64(i, "damage_taken"), Healing: r.i64(i, "healing"), Overheal: r.i64(i, "overheal"), Kills: r.i64(i, "kills")}
 		e.DPS = metrics.Rate(e.DamageDealt, e.DurationS)
+		e.setCopy(r, i)
 		out.Total = r.i64(i, "total")
 		out.Rows = append(out.Rows, e)
 	}
@@ -256,8 +271,8 @@ func (s *Service) Encounter(ctx context.Context, logID string, id int64) (*Encou
 	} else if !ok {
 		return nil, ErrNotFound
 	}
-	r, err := s.query(ctx, `SELECT log_id, encounter_id, character, server, start_ts, duration_s, primary_enemy,
-  len(enemies) AS n_enemies, damage_dealt, damage_taken, healing, overheal, kills
+	r, err := s.query(ctx, `SELECT log_id, encounter_id, character, server, start_ts, end_ts, duration_s, primary_enemy,
+  name, sources, len(enemies) AS n_enemies, damage_dealt, damage_taken, healing, overheal, kills
 FROM encounters WHERE log_id = $1 AND encounter_id = $2 LIMIT 1`, logID, id)
 	if err != nil {
 		return nil, err
@@ -271,6 +286,13 @@ FROM encounters WHERE log_id = $1 AND encounter_id = $2 LIMIT 1`, logID, id)
 		Healing: r.i64(0, "healing"), Overheal: r.i64(0, "overheal"), Kills: r.i64(0, "kills")}}
 	dur := d.Encounter.DurationS
 	d.Encounter.DPS = metrics.Rate(d.Encounter.DamageDealt, dur)
+	d.Encounter.setCopy(r, 0)
+	// A merged encounter's parts can have gaps between them: its timeline
+	// spans first start to last end, while rates use the summed durations.
+	span := dur
+	if end := r.ts(0, "end_ts"); !end.IsZero() {
+		span = max(span, int64(math.Ceil(end.Sub(d.Encounter.Start).Seconds())))
+	}
 
 	d.Queries = map[string]string{}
 	record := func(key, q string) string {
@@ -328,7 +350,7 @@ FROM events e WHERE e.log_id = $1 AND e.encounter_id = $2 AND e.event_type IN ('
 GROUP BY ALL ORDER BY total DESC LIMIT 300`), logID, id); err != nil {
 		return nil, err
 	}
-	if d.Timeline, err = s.timeline(ctx, d, record, logID, id); err != nil {
+	if d.Timeline, err = s.timeline(ctx, d, span, record, logID, id); err != nil {
 		return nil, err
 	}
 	return d, nil
@@ -404,8 +426,8 @@ const (
 	maxTimelinePoints = 300
 )
 
-func (s *Service) timeline(ctx context.Context, d *EncounterDetail, record func(key, q string) string, logID string, id int64) (*Timeline, error) {
-	dur := max(d.Encounter.DurationS, 1)
+func (s *Service) timeline(ctx context.Context, d *EncounterDetail, span int64, record func(key, q string) string, logID string, id int64) (*Timeline, error) {
+	dur := max(span, 1)
 	step := max((dur+maxTimelinePoints-1)/maxTimelinePoints, 1)
 	n := (dur + step - 1) / step
 	t := &Timeline{Start: d.Encounter.Start, Step: step, Raid: make([]float64, n), Healing: make([]float64, n), Taken: make([]float64, n), Actors: []string{}, Points: [][]float64{}}
@@ -491,6 +513,7 @@ type TrendPoint struct {
 	ID           int64     `json:"id"`
 	Start        time.Time `json:"start"`
 	PrimaryEnemy string    `json:"primary_enemy"`
+	Name         string    `json:"name,omitempty"`
 	DurationS    int64     `json:"duration_s"`
 	Damage       int64     `json:"damage"`
 	DPS          float64   `json:"dps"`
@@ -513,7 +536,7 @@ dmg AS (SELECT e.log_id, e.encounter_id, sum(e.amount)::BIGINT AS dmg
 heal AS (SELECT e.log_id, e.encounter_id, sum(e.amount)::BIGINT AS heal
   FROM events e JOIN en USING (log_id, encounter_id)
   WHERE e.event_type IN ('heal','hot') AND e.source_owner = $7 GROUP BY 1, 2)
-SELECT en.log_id, en.encounter_id, en.start_ts, en.primary_enemy, en.duration_s, en.damage_dealt,
+SELECT en.log_id, en.encounter_id, en.start_ts, en.primary_enemy, en.name, en.duration_s, en.damage_dealt,
   coalesce(dmg.dmg, 0) AS dmg, coalesce(heal.heal, 0) AS heal
 FROM en LEFT JOIN dmg USING (log_id, encounter_id) LEFT JOIN heal USING (log_id, encounter_id)
 WHERE dmg.dmg IS NOT NULL OR heal.heal IS NOT NULL
@@ -523,7 +546,7 @@ ORDER BY en.start_ts LIMIT 5000`, append(args, actor)...)
 	}
 	for i := range r.Rows {
 		p := TrendPoint{LogID: r.str(i, "log_id"), ID: r.i64(i, "encounter_id"), Start: r.ts(i, "start_ts"),
-			PrimaryEnemy: r.str(i, "primary_enemy"), DurationS: r.i64(i, "duration_s"), Damage: r.i64(i, "dmg"), Healing: r.i64(i, "heal")}
+			PrimaryEnemy: r.str(i, "primary_enemy"), Name: r.str(i, "name"), DurationS: r.i64(i, "duration_s"), Damage: r.i64(i, "dmg"), Healing: r.i64(i, "heal")}
 		p.DPS, p.HPS = metrics.Rate(p.Damage, p.DurationS), metrics.Rate(p.Healing, p.DurationS)
 		if total := r.i64(i, "damage_dealt"); total > 0 {
 			p.Share = float64(p.Damage) / float64(total)

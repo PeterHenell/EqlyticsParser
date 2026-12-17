@@ -191,7 +191,8 @@
         <div class="mt-3 rounded-md border border-rose-900 bg-rose-950/40 p-3 text-sm text-rose-100" role="alertdialog" aria-labelledby="reparse-q">
           <p id="reparse-q">
             This deletes all stored fights and events from <span class="font-medium">{basename(cfg.log_path)}</span>, then
-            parses the whole file again. Data from other logs stays.
+            parses the whole file again. Fights you renamed or merged from this log are deleted too, so rename and merge them again
+            afterwards. Data from other logs stays.
             {#if running}It stops what runs now ({st?.replay ? 'the replay' : 'following the log'}) and follows this log when done.{:else}It keeps following the log afterwards.{/if}
             A big log takes a minute or so; analytics for it are incomplete until it has caught up.
           </p>

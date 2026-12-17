@@ -12,6 +12,7 @@ import (
 
 	"github.com/PeterHenell/EqlyticsParser/internal/analytics"
 	"github.com/PeterHenell/EqlyticsParser/internal/store/duck"
+	"github.com/PeterHenell/EqlyticsParser/internal/store/parquet"
 )
 
 // queryTimeout bounds one analytics request.
@@ -104,6 +105,37 @@ func (s *Server) analyticsRoutes(mux *http.ServeMux) {
 			return nil, errors.New("id: " + err.Error())
 		}
 		return svc.Encounter(ctx, r.URL.Query().Get("log_id"), id)
+	})
+	handle("PUT", "encounter/name", func(ctx context.Context, svc *analytics.Service, r *http.Request) (any, error) {
+		var body struct {
+			LogID string `json:"log_id"`
+			ID    int64  `json:"id"`
+			Name  string `json:"name"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<14)).Decode(&body); err != nil {
+			return nil, err
+		}
+		return svc.Rename(ctx, body.LogID, body.ID, body.Name)
+	})
+	handle("POST", "encounters/merge", func(ctx context.Context, svc *analytics.Service, r *http.Request) (any, error) {
+		var body struct {
+			Encounters []parquet.EncounterRef `json:"encounters"`
+			Name       string                 `json:"name"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&body); err != nil {
+			return nil, err
+		}
+		return svc.Merge(ctx, body.Encounters, body.Name)
+	})
+	handle("POST", "encounter/undo", func(ctx context.Context, svc *analytics.Service, r *http.Request) (any, error) {
+		var body struct {
+			LogID string `json:"log_id"`
+			ID    int64  `json:"id"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<14)).Decode(&body); err != nil {
+			return nil, err
+		}
+		return svc.DeleteCopy(ctx, body.LogID, body.ID)
 	})
 	handle("GET", "actors", func(ctx context.Context, svc *analytics.Service, r *http.Request) (any, error) {
 		return svc.Actors(ctx, filterFrom(r))

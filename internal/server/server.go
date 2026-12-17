@@ -23,6 +23,13 @@
 //	GET  /api/live          Server-Sent Events: live.Snapshot once per second
 //	GET  /api/analytics/{overview,encounters,encounter,actors,trend,coverage}
 //	                        predefined DuckDB queries over the data folder
+//	PUT  /api/analytics/encounter/name    rename ({"log_id", "id", "name"}):
+//	                        writes a copy of the encounter's rows under the
+//	                        name (a copy is renamed in place; "" undoes a rename)
+//	POST /api/analytics/encounters/merge  copy several encounters into one
+//	                        ({"encounters": [{"log_id", "id"}], "name"})
+//	POST /api/analytics/encounter/undo    delete a renamed/merged copy
+//	                        ({"log_id", "id"}): its sources show again
 //	POST /api/analytics/sql the SQL console: one read-only SELECT ({"sql"})
 //	GET  /                  the web UI (web/, built into web/dist), or a
 //	                        minimal fallback page when the UI was not built

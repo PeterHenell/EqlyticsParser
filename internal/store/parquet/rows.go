@@ -80,6 +80,10 @@ type EncounterRow struct {
 	Overheal     int64     `parquet:"overheal"`
 	Kills        int64     `parquet:"kills"`
 	CombatIDs    []int64   `parquet:"combat_ids,list"`
+	// Set on copies only (see CopyEncounters): the name the user gave it,
+	// and the "log_id:encounter_id" of the encounters it was copied from.
+	Name    string   `parquet:"name,optional"`
+	Sources []string `parquet:"sources,list"`
 }
 
 // PlayerRow is one known player on a server.
@@ -128,5 +132,5 @@ func encounterRow(e *enrich.Encounter) EncounterRow {
 	return EncounterRow{LogID: e.LogID, EncounterID: e.EncounterID, StartTS: e.Start, EndTS: e.End,
 		DurationS: e.DurationS, PrimaryEnemy: e.PrimaryEnemy, Enemies: append([]string{}, e.Enemies...),
 		DamageDealt: e.DamageDealt, DamageTaken: e.DamageTaken, Healing: e.Healing, Overheal: e.Overheal,
-		Kills: int64(e.Kills), CombatIDs: append([]int64{}, e.CombatIDs...)}
+		Kills: int64(e.Kills), CombatIDs: append([]int64{}, e.CombatIDs...), Sources: []string{}}
 }
