@@ -29,6 +29,11 @@ export interface EncounterRow {
   start: string
   duration_s: number
   primary_enemy: string
+  /** The name the user gave the encounter, if any. */
+  name?: string
+  /** A renamed or merged copy; sources are the "log_id:id" it was made from. */
+  is_copy?: boolean
+  sources?: string[]
   enemies: number
   damage_dealt: number
   damage_taken: number
@@ -135,6 +140,7 @@ export interface TrendPoint {
   id: number
   start: string
   primary_enemy: string
+  name?: string
   duration_s: number
   damage: number
   dps: number
@@ -190,6 +196,18 @@ async function parse<T>(res: Response): Promise<T> {
   return JSON.parse(text) as T
 }
 
+/** An encounter's display title: the user's name for it, else the main enemy. */
+export const encounterTitle = (e: { name?: string; primary_enemy: string }) => e.name || e.primary_enemy || '(no enemy)'
+
+/** Longest custom encounter name, in characters (analytics.MaxNameLen). */
+export const maxNameLength = 120
+
+async function send<T>(method: string, path: string, body: unknown): Promise<T> {
+  return parse<T>(
+    await fetch('/api/analytics/' + path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+  )
+}
+
 const fp = (f: Filter) => ({ ...f }) as unknown as Record<string, string | number>
 
 export const analytics = {
@@ -199,6 +217,14 @@ export const analytics = {
   actors: (f: Filter) => get<Actor[]>('actors', fp(f)),
   trend: (f: Filter, actor: string) => get<TrendPoint[]>('trend', { ...fp(f), actor }),
   coverage: (f: Filter) => get<Coverage>('coverage', fp(f)),
+  /**
+   * Names an encounter. The parsed rows are not changed: a copy is written
+   * under the name, so the returned row can have a new log_id and id
+   * (the original stays). A copy is renamed in place.
+   */
+  rename: (log_id: string, id: number, name: string) => send<EncounterRow>('PUT', 'encounter/name', { log_id, id, name }),
+  /** Copies several encounters into one new, named encounter. */
+  merge: (encounters: { log_id: string; id: number }[], name: string) => send<EncounterRow>('POST', 'encounters/merge', { encounters, name }),
   sql: async (sql: string) =>
     parse<ConsoleResult>(
       await fetch('/api/analytics/sql', {

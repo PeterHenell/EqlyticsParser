@@ -53,6 +53,16 @@ code-signed). Choose **More info**, then **Run anyway**.
   player's DPS, HPS or share of raid damage; which log lines Eqlytics does not
   understand yet. Click the title of a section (marked SQL) to open the
   query behind it in the SQL tab.
+- **Rename, merge and compare**: on an encounter page, **Rename** gives it
+  your own name (handy for test dummy parses). In the encounter list, tick
+  encounters to **Merge…** them into one named encounter, or tick two and
+  press **Compare** to see every KPI (DPS, damage, hits, misses, hit %,
+  crits, crit %, healing, damage taken and more) side by side for the whole
+  encounter and for one player, with their DPS over time and skill by skill.
+  Renaming and merging never change the parsed data: they save a copy of the
+  encounters' rows under the new name, and the originals stay in the list.
+  Renaming a copy just changes its name. The enemy filter also finds your
+  names.
 - **SQL**: run your own queries over the saved fights and see the results.
   Only a single read-only SELECT is allowed, and it can read nothing outside
   the data folder, so a query cannot change or damage your data.
@@ -93,7 +103,9 @@ After an update that parses more lines, or parses them better, the fights you
 already stored keep the old results. **Settings > Reparse the whole log**
 fixes that for the selected log: after you confirm, it deletes everything
 stored from that log (other logs' data stays), reads the file again from the
-first line with the current parser, and keeps following it. Whatever was
+first line with the current parser, and keeps following it. Encounters you
+renamed or merged from that log are deleted too: rename and merge them again
+on the fresh data. Whatever was
 running (following or a replay) is stopped first. The header shows
 **Reparsing** until it has caught up.
 

@@ -82,6 +82,9 @@ func (d *DB) sandbox() error {
 	return nil
 }
 
+// Dir is the data folder.
+func (d *DB) Dir() string { return d.data }
+
 // Close releases the database.
 func (d *DB) Close() error { return d.db.Close() }
 
@@ -122,6 +125,11 @@ func (d *DB) refresh(ctx context.Context) error {
 		}
 		q := fmt.Sprintf(`CREATE OR REPLACE VIEW %s AS SELECT * FROM read_parquet('%s', hive_partitioning = true, union_by_name = true)`,
 			ds, strings.ReplaceAll(d.glob(ds), "'", "''"))
+		if ds == parquet.Encounters {
+			// Data written before copies existed has no name or sources
+			// columns: add them, so the view always has them.
+			q += ` UNION ALL BY NAME SELECT * FROM (SELECT NULL::VARCHAR AS name, []::VARCHAR[] AS sources) WHERE false`
+		}
 		if _, err := d.db.ExecContext(ctx, q); err != nil {
 			return fmt.Errorf("view %s: %w", ds, err)
 		}

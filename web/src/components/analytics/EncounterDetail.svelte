@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { analytics, type ActorDamage, type ActorHealing, type DamageTypeRow, type EncounterDetail, type SpellRow } from '../../lib/analytics'
+  import { compareHref } from '../../lib/compare.svelte'
+  import { analytics, encounterTitle, maxNameLength, type ActorDamage, type ActorHealing, type DamageTypeRow, type EncounterDetail, type SpellRow } from '../../lib/analytics'
   import { href } from '../../lib/router.svelte'
   import { compact, duration, grouped, pct, ratio, smooth } from '../../lib/format'
   import { longDateTime } from '../../lib/datetime'
@@ -29,6 +30,38 @@
       })
       .catch((e) => (error = (e as Error).message))
   })
+
+  // Renaming: the title becomes a text field.
+  let editing = $state(false)
+  let draft = $state('')
+  let saving = $state(false)
+  let renameError = $state('')
+  function startRename() {
+    draft = d?.encounter.name ?? ''
+    renameError = ''
+    editing = true
+  }
+  async function saveName(name: string) {
+    if (!d) return
+    saving = true
+    try {
+      const r = await analytics.rename(d.encounter.log_id, d.encounter.id, name)
+      editing = false
+      renameError = ''
+      // A rename writes a copy under a new id: follow it.
+      if (r.log_id !== d.encounter.log_id || r.id !== d.encounter.id) location.hash = href('analytics', 'encounter', r.log_id, r.id).slice(1)
+      else d.encounter.name = r.name
+    } catch (err) {
+      renameError = (err as Error).message
+    } finally {
+      saving = false
+    }
+  }
+  const merged = $derived((d?.encounter.sources?.length ?? 0) > 1)
+  const focus = (el: HTMLInputElement) => {
+    el.focus()
+    el.select()
+  }
 
   const e = $derived(d?.encounter)
   const qs = $derived(d?.queries ?? {})
@@ -143,7 +176,42 @@
       <div class="flex flex-wrap items-start gap-x-10 gap-y-3">
         <div class="min-w-0">
           <div class="text-xs text-zinc-400">{longDateTime(e.start)} · {e.character} · {e.server}</div>
-          <h1 class="mt-1 truncate text-2xl font-semibold tracking-tight text-zinc-50">{e.primary_enemy}</h1>
+          {#if editing}
+            <form
+              class="mt-1 flex flex-wrap items-center gap-2"
+              onsubmit={(ev) => {
+                ev.preventDefault()
+                saveName(draft)
+              }}
+            >
+              <input
+                use:focus
+                bind:value={draft}
+                maxlength={maxNameLength}
+                placeholder={e.primary_enemy}
+                aria-label="Encounter name"
+                class="w-80 max-w-full rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 text-lg text-zinc-50 focus:border-amber-500 focus:outline-none"
+                onkeydown={(ev) => ev.key === 'Escape' && (editing = false)}
+              />
+              <button type="submit" disabled={saving} class="rounded-md bg-amber-500 px-3 py-1 text-sm font-medium text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+                >Save</button
+              >
+              <button type="button" class="px-2 py-1 text-sm text-zinc-400 hover:text-zinc-200" onclick={() => (editing = false)}>Cancel</button>
+            </form>
+            {#if renameError}<p class="mt-1 text-xs text-rose-300" role="alert">{renameError}</p>{/if}
+          {:else}
+            <div class="mt-1 flex items-baseline gap-3">
+              <h1 class="truncate text-2xl font-semibold tracking-tight text-zinc-50">{encounterTitle(e)}</h1>
+              <button class="shrink-0 text-xs text-zinc-500 hover:text-amber-300" onclick={startRename} title="Give this encounter your own name, e.g. what a dummy test was about"
+                >Rename</button
+              >
+              <a href={compareHref(e)} class="shrink-0 text-xs text-zinc-500 hover:text-amber-300" title="Compare this encounter with another one">Compare…</a>
+            </div>
+            {#if e.name || merged}<div class="mt-0.5 text-xs text-zinc-500">
+                {#if merged}Merged from {e.sources!.length} encounters{" · "}{/if}Enemy: {e.primary_enemy}
+              </div>{/if}
+            {#if renameError}<p class="mt-1 text-xs text-rose-300" role="alert">{renameError}</p>{/if}
+          {/if}
           {#if d.fights.length > 1}
             <div class="mt-2 flex flex-wrap gap-1.5">
               {#each enemyGroups.slice(0, 14) as g (g.enemy)}

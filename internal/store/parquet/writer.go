@@ -100,7 +100,7 @@ func (w *Writer) purge(logID string) error {
 		}
 	}
 	delete(w.manifest.Logs, logID)
-	return nil
+	return purgeCopiesOf(w.data, logID)
 }
 
 // Resume returns where a previous run stopped writing this log, if anywhere.

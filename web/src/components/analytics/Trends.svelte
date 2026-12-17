@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { analytics, type Actor, type CharacterSummary, type TrendPoint } from '../../lib/analytics'
+  import { analytics, encounterTitle, type Actor, type CharacterSummary, type TrendPoint } from '../../lib/analytics'
   import { filter } from '../../lib/filter.svelte'
   import { href } from '../../lib/router.svelte'
-  import { compact, duration, pct } from '../../lib/format'
+  import { compact, duration, escapeHtml, pct } from '../../lib/format'
   import { dateTime } from '../../lib/datetime'
   import FilterBar from './FilterBar.svelte'
   import DataTable from './DataTable.svelte'
@@ -79,7 +79,7 @@
       trigger: 'item',
       formatter: (p: { dataIndex: number }) => {
         const t = points[p.dataIndex]
-        return `<b>${t.primary_enemy}</b><br>${dateTime(t.start)} · ${duration(t.duration_s)}<br>${metrics.find((m) => m.id === metric)!.label}: <b>${fmt(t[metric])}</b>`
+        return `<b>${escapeHtml(encounterTitle(t))}</b><br>${dateTime(t.start)} · ${duration(t.duration_s)}<br>${metrics.find((m) => m.id === metric)!.label}: <b>${fmt(t[metric])}</b>`
       },
     },
     dataZoom: [{ type: 'inside' }, { type: 'slider', height: 18, bottom: 8, borderColor: '#3f3f46', textStyle: { color: '#71717a' } }],
@@ -155,7 +155,7 @@
         onRowClick={open}
         columns={[
           { id: 'start', header: 'Start', value: (p) => p.start, text: (p) => dateTime(p.start), width: '9.5rem' },
-          { id: 'enemy', header: 'Enemy', value: (p) => p.primary_enemy },
+          { id: 'enemy', header: 'Encounter', value: (p) => encounterTitle(p) },
           { id: 'duration', header: 'Duration', value: (p) => p.duration_s, text: (p) => duration(p.duration_s), numeric: true, width: '5.5rem' },
           { id: 'damage', header: 'Damage', value: (p) => p.damage, numeric: true },
           { id: 'dps', header: 'DPS', value: (p) => p.dps, numeric: true },

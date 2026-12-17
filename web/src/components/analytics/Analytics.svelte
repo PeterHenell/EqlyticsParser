@@ -5,10 +5,12 @@
   import EncounterDetail from './EncounterDetail.svelte'
   import Trends from './Trends.svelte'
   import CoverageTab from './CoverageTab.svelte'
+  import Compare from './Compare.svelte'
 
-  type Tab = 'encounters' | 'trends' | 'coverage'
+  type Tab = 'encounters' | 'compare' | 'trends' | 'coverage'
   const tabs: { id: Tab; label: string }[] = [
     { id: 'encounters', label: 'Encounters' },
+    { id: 'compare', label: 'Compare' },
     { id: 'trends', label: 'Trends' },
     { id: 'coverage', label: 'Parser coverage' },
   ]
@@ -62,6 +64,8 @@
   {/if}
   {#if tab === 'encounter'}
     <EncounterDetail logId={router.params[1]} id={Number(router.params[2])} />
+  {:else if tab === 'compare'}
+    <Compare params={router.params.slice(1)} />
   {:else if tab === 'trends'}
     <Trends {characters} />
   {:else if tab === 'coverage'}
