@@ -13,7 +13,8 @@ import (
 //   - "X hit Y for N points of non-melee damage. (Spell)": the bracket names
 //     the spell, where the live client lists modifiers
 //   - "X has healed Y for N points of damage. (Spell)" and
-//     "You have been healed for N points of damage."
+//     "You have been healed for N points of damage." (no caster: the one
+//     healed is the source, the spell is model.UnnamedHeal)
 var RatquestEmu = newParser("ratquest-emu", "Ratquest emu parser",
 	"Ratquest custom EQEmu server", []string{"ratquest"}, ratquestRules())
 
@@ -50,10 +51,22 @@ func ratquestRules() []rule {
 		},
 		{
 			// You have been healed for N points of damage.
-			// (lifetap and similar returns; no healer or spell named)
+			// The server logs this for heals with no caster (melee lifetap,
+			// lifetap returns, scripted heals), so the one healed is the
+			// source. No spell is named: it is model.UnnamedHeal until the
+			// enricher can tell more.
 			name: "heal_emu_passive", typ: model.Heal, any: []string{" been healed for "},
-			re:    re(`(?P<tgt>` + name + `) ha(?:s|ve) been healed for (?P<amt>` + amt + `) points? of damage\.` + mod),
-			build: buildEmuHeal,
+			re: re(`(?P<tgt>` + name + `) ha(?:s|ve) been healed for (?P<amt>` + amt + `) points? of damage\.` + mod),
+			build: func(ev *model.Event, g groups) bool {
+				if !buildEmuHeal(ev, g) {
+					return false
+				}
+				ev.Source = ev.Target
+				if ev.Spell == "" {
+					ev.Spell = model.UnnamedHeal
+				}
+				return true
+			},
 		},
 	}
 	var out []rule

@@ -71,7 +71,10 @@ servers. Settings has a **Log format (parser)** choice for that:
   enemy spells landing on you ("Lava sears your skin.  You have taken N points
   of damage."), damage shields ("X was hit by non-melee for N points of
   damage."), the spell name in brackets after spell damage, and heals in the
-  "X has healed Y for N points of damage." form.
+  "X has healed Y for N points of damage." form. Heals the server logs with
+  no caster ("You have been healed for N points of damage.") count as your
+  own: the ones right after your melee hit show as **Melee lifetap**, the
+  rest as **Unnamed heal**.
 
 A change applies to lines read from then on. To read fights you already
 imported again, run `eqlytics parse -out <data folder> -fresh -parser

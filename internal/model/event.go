@@ -35,6 +35,16 @@ const (
 // The enricher (phase 2) replaces it with the character name.
 const Self = "You"
 
+// Names for heals whose log line names no spell. Emulator servers log
+// caster-less heals (melee lifetap, lifetap returns, damage shield heals,
+// scripted heals) as "You have been healed for N points of damage.": the
+// parser marks them UnnamedHeal and the enricher renames the ones that land
+// right after your own melee hit MeleeLifetap.
+const (
+	UnnamedHeal  = "Unnamed heal"
+	MeleeLifetap = "Melee lifetap"
+)
+
 // Event is one parsed log line. Fields that do not apply to a type are empty.
 // The parser fills the line-level fields; the enricher fills identity,
 // self/pet/player flags and combat ids.
