@@ -37,7 +37,7 @@ var ratquestCases = []struct {
 	{"[Sun Dec 13 19:44:58 2026] Flow`s Doppelganger Azia (Owner: Flow) has healed Flow for 516 points of damage. (Healing Burst V)",
 		model.Event{Type: model.Heal, Source: "Flow`s Doppelganger Azia (Owner: Flow)", Target: "Flow", Verb: "healed", Spell: "Healing Burst V", Amount: 516, Intended: 516}},
 	{"[Wed Dec 09 14:30:00 2026] You have been healed for 193 points of damage.",
-		model.Event{Type: model.Heal, Target: "You", Verb: "healed", Amount: 193, Intended: 193}},
+		model.Event{Type: model.Heal, Source: "You", Target: "You", Verb: "healed", Spell: model.UnnamedHeal, Amount: 193, Intended: 193}},
 }
 
 func TestRatquestCases(t *testing.T) {

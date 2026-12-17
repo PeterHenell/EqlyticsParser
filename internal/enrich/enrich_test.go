@@ -247,3 +247,25 @@ func TestPetOwnerAndCanonical(t *testing.T) {
 		t.Error("canonical")
 	}
 }
+
+// Ratquest logs caster-less heals without a spell; the ones right after
+// your own melee hit are melee lifetap and count as your healing.
+func TestRatquestUnnamedHeals(t *testing.T) {
+	s := runWith(t, parser.RatquestEmu, nil, `
+0 You slash an imperial guard for 1717 points of damage.
+0 You have been healed for 858 points of damage.
+1 Anamorf has healed herself for 506 points of damage. (Strike of the Chosen)
+3 You have been healed for 11 points of damage.
+`)
+	want := []string{"", model.MeleeLifetap, "Strike of the Chosen", model.UnnamedHeal}
+	for i, w := range want {
+		if s.events[i].Spell != w {
+			t.Errorf("event %d spell %q, want %q", i, s.events[i].Spell, w)
+		}
+	}
+	for _, i := range []int{1, 3} {
+		if e := s.events[i]; e.Source != "Anamorf" || e.SourceOwner != "Anamorf" || !e.SourceIsSelf || !e.SourceIsPlayer {
+			t.Errorf("unnamed heal %d not credited to self: %+v", i, e)
+		}
+	}
+}

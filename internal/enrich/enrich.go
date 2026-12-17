@@ -73,6 +73,9 @@ type Enricher struct {
 	// enemyHits counts damage events per enemy name; names seen as enemies
 	// at least hostileMin times are never learned as players through heals.
 	enemyHits map[string]int
+	// selfMelee is the time of the log owner's latest melee hit, to name
+	// the unnamed heals that melee lifetap gives.
+	selfMelee time.Time
 }
 
 // New returns an enricher writing to sink.
@@ -150,6 +153,7 @@ func (e *Enricher) Process(ev *model.Event) error {
 	if o := PetOwner(ev.Source); o != "" {
 		ev.SourceOwner, _ = e.resolveSelf(o)
 	}
+	e.nameHeal(ev)
 	e.learn(ev)
 	_, ev.SourceIsPlayer = e.players[ev.Source]
 	_, ev.TargetIsPlayer = e.players[ev.Target]
@@ -175,6 +179,18 @@ func (e *Enricher) Process(ev *model.Event) error {
 		}
 	}
 	return nil
+}
+
+// nameHeal names the log owner's unnamed heals: one in the same second as
+// their own melee hit is melee lifetap (the server heals for a share of the
+// hit, logged right after it).
+func (e *Enricher) nameHeal(ev *model.Event) {
+	switch {
+	case ev.Type == model.Melee && ev.SourceIsSelf && ev.Amount > 0:
+		e.selfMelee = ev.TS
+	case ev.Spell == model.UnnamedHeal && ev.TargetIsSelf && !e.selfMelee.IsZero() && ev.TS.Equal(e.selfMelee):
+		ev.Spell = model.MeleeLifetap
+	}
 }
 
 // learn grows the player set from what the log shows.
@@ -400,6 +416,7 @@ func (e *Enricher) Reset(logID string) error {
 	}
 	e.cfg.LogID = logID
 	e.lastTS = time.Time{}
+	e.selfMelee = time.Time{}
 	return nil
 }
 
