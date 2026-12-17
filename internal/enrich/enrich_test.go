@@ -327,3 +327,30 @@ func TestRatquestMeleeCrits(t *testing.T) {
 		t.Errorf("%d events, want 8 (last hit flushed on close)", len(s.events))
 	}
 }
+
+// "You deliver a critical blast! (N) (Spell)" marks the caster's next
+// damage with that spell in the same second, also when partly absorbed.
+func TestRatquestSpellCrits(t *testing.T) {
+	s := runWith(t, parser.RatquestEmu, nil, `
+0 You deliver a critical blast! (622) (Strike of the Chosen)
+0 Anamorf has healed herself for 622 points of damage. (Strike of the Chosen)
+0 Anamorf hit a dracoliche for 622 points of non-melee damage. (Strike of the Chosen)
+1 You deliver a critical blast! (1006) (Scream of Death Strike)
+1 Anamorf hit a dracoliche for 311 points of non-melee damage. (Strike of the Chosen)
+1 Anamorf hit a dracoliche for 705 points of non-melee damage. (Scream of Death Strike)
+2 You deliver a critical blast! (622) (Strike of the Chosen)
+3 Anamorf hit a dracoliche for 311 points of non-melee damage. (Strike of the Chosen)
+`)
+	var crits []bool
+	for _, e := range s.events {
+		if e.Type == model.SpellDamage {
+			crits = append(crits, contains(e.Modifiers, "Critical"))
+		}
+	}
+	if fmt.Sprint(crits) != "[true false true false]" {
+		t.Errorf("spell damage crits %v, want [true false true false]", crits)
+	}
+	if contains(s.events[1].Modifiers, "Critical") {
+		t.Errorf("the heal was marked by the blast: %+v", s.events[1])
+	}
+}

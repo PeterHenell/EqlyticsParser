@@ -92,3 +92,32 @@ func (h *holdSink) markCrit(crit *model.Event) {
 // Flush sends on events held back to wait for their crit line. Call it
 // before saving the read position, so a resume does not skip them.
 func (e *Enricher) Flush() error { return e.hold.flush() }
+
+// markSpellCrit: "X delivers a critical blast! (N) (Spell)" comes a few
+// lines before X's damage with Spell in the same second (heals and emotes
+// can sit between). That damage gets the Critical modifier; it can be less
+// than N when a rune or spell shield absorbed part of it.
+func (e *Enricher) markSpellCrit(ev *model.Event) {
+	if ev.Type == model.Crit && ev.Verb == "spell" {
+		c := *ev
+		e.critSpells[ev.Source] = &c
+		return
+	}
+	if !ev.IsDamage() || ev.Type == model.Melee || ev.Source == "" {
+		return
+	}
+	c := e.critSpells[ev.Source]
+	if c == nil {
+		return
+	}
+	if !c.TS.Equal(ev.TS) {
+		delete(e.critSpells, ev.Source)
+		return
+	}
+	if (c.Spell == "" || c.Spell == ev.Spell) && ev.Amount <= c.Amount {
+		delete(e.critSpells, ev.Source)
+		if !contains(ev.Modifiers, "Critical") {
+			ev.Modifiers = append(ev.Modifiers, "Critical")
+		}
+	}
+}

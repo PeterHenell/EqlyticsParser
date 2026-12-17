@@ -36,6 +36,9 @@ var ratquestCases = []struct {
 		model.Event{Type: model.Crit, Source: "Flow", Verb: "melee", Amount: 700}},
 	{"[Wed Dec 16 09:50:47 2026] Flow lands a Crippling Blow!(18067)",
 		model.Event{Type: model.Crit, Source: "Flow", Verb: "melee", Amount: 18067, Modifiers: []string{"Crippling Blow"}}},
+	// Spell crits, logged before the damage.
+	{"[Wed Dec 16 08:44:09 2026] You deliver a critical blast! (622) (Strike of the Chosen)",
+		model.Event{Type: model.Crit, Source: "You", Verb: "spell", Spell: "Strike of the Chosen", Amount: 622}},
 	// Heals.
 	{"[Wed Dec 16 08:44:07 2026] You perform an exceptional heal! (622)",
 		model.Event{Type: model.Crit, Source: "You", Verb: "heal", Amount: 622}},
