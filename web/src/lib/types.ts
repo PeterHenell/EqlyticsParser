@@ -92,6 +92,7 @@ export interface Status {
   line_no: number
   lines_per_sec: number
   caught_up: boolean
+  reparse?: boolean
   replay?: ReplayStatus
 }
 

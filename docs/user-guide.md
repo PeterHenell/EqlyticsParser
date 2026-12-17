@@ -85,14 +85,25 @@ servers. Settings has a **Log format (parser)** choice for that:
   blast! (N) (Spell)" marks your next damage with that spell.
 
 A change applies to lines read from then on. To read fights you already
-imported again, run `eqlytics parse -out <data folder> -fresh -parser
-ratquest-emu <log>`.
+imported again, use **Reparse the whole log** (below).
+
+## Reparse the whole log
+
+After an update that parses more lines, or parses them better, the fights you
+already stored keep the old results. **Settings > Reparse the whole log**
+fixes that for the selected log: after you confirm, it deletes everything
+stored from that log (other logs' data stays), reads the file again from the
+first line with the current parser, and keeps following it. Whatever was
+running (following or a replay) is stopped first. The header shows
+**Reparsing** until it has caught up.
+
+The command line equivalent is `eqlytics parse -out <data folder> -fresh
+<log>` (run it while Eqlytics is not following that log).
 
 ## Coming from the old Eqlytics app
 
-In Settings, under *Coming from the old Eqlytics app?*, enter the path to its
-`settings.json` and press **Import**: the log file and fight gap are taken
-over. Or run `eqlytics import-settings path\to\settings.json`.
+Run `eqlytics import-settings path\to\settings.json` to take over the log
+file and fight gap from its `settings.json`.
 
 ## Updates
 

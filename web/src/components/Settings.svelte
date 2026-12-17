@@ -13,7 +13,7 @@
   let notice = $state('')
   let busy = $state(false)
   let speed = $state(10)
-  let legacyPath = $state('')
+  let confirmReparse = $state(false)
   let version = $state('')
   api.version().then((v) => (version = v.version)).catch(() => {})
   let parsers = $state<ParserInfo[]>([])
@@ -73,10 +73,12 @@
       location.hash = '/live'
     })
   const stop = () => run('Stopped', () => api.stop())
-  const importOld = () =>
-    run('Imported the log file and fight gap from the old app', async () => {
-      cfg = await api.importSettings(legacyPath.trim())
-      await findLogs(cfg.log_dir)
+  const reparse = () =>
+    run('Reparsing the whole log', async () => {
+      confirmReparse = false
+      cfg = await api.saveConfig(cfg!)
+      await api.reparse()
+      location.hash = '/live'
     })
 
   load()
@@ -138,7 +140,7 @@
       </p>
       {#if st && st.state !== 'idle'}
         <p class="mt-2 text-xs text-zinc-400">
-          Now: {st.replay ? `replaying ${basename(st.replay.source)}` : `following ${basename(st.log_path ?? '')}`}
+          Now: {st.replay ? `replaying ${basename(st.replay.source)}` : `${st.reparse && !st.caught_up ? 'reparsing' : 'following'} ${basename(st.log_path ?? '')}`}
           {#if st.error}<span class="text-rose-300">({st.error})</span>{/if}
         </p>
       {/if}
@@ -174,13 +176,32 @@
       <button disabled={busy} onclick={save} class="mt-4 rounded-md border border-zinc-700 px-4 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-40">Save</button>
     </Panel>
 
-    <Panel title="Coming from the old Eqlytics app?">
-      <p class="text-sm text-zinc-400">Point to its <code class="text-zinc-300">settings.json</code> to take over the log file and fight gap.</p>
-      <form class="mt-3 flex gap-2" onsubmit={(e) => { e.preventDefault(); importOld() }}>
-        <input bind:value={legacyPath} aria-label="Path to the old settings.json" placeholder="C:\Eqlytics\settings.json"
-          class="flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm" />
-        <button disabled={busy || !legacyPath.trim()} class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-40">Import</button>
-      </form>
+    <Panel title="Reparse the whole log">
+      <p class="text-sm text-zinc-400">
+        Reads the selected log again from the first line with the current parser. Use it after an update that parses more
+        lines or parses them better, so fights you already stored get the fixes too.
+      </p>
+      {#if !confirmReparse}
+        <button disabled={busy || !cfg.log_path || !cfg.data_dir} onclick={() => (confirmReparse = true)}
+          class="mt-3 rounded-md border border-rose-800 px-3 py-1.5 text-sm text-rose-200 hover:bg-rose-950 disabled:opacity-40"
+          >Reparse whole log…</button
+        >
+        {#if !cfg.data_dir}<p class="mt-2 text-xs text-zinc-500">Nothing is stored without a data folder, so there is nothing to reparse.</p>{/if}
+      {:else}
+        <div class="mt-3 rounded-md border border-rose-900 bg-rose-950/40 p-3 text-sm text-rose-100" role="alertdialog" aria-labelledby="reparse-q">
+          <p id="reparse-q">
+            This deletes all stored fights and events from <span class="font-medium">{basename(cfg.log_path)}</span>, then
+            parses the whole file again. Data from other logs stays.
+            {#if running}It stops what runs now ({st?.replay ? 'the replay' : 'following the log'}) and follows this log when done.{:else}It keeps following the log afterwards.{/if}
+            A big log takes a minute or so; analytics for it are incomplete until it has caught up.
+          </p>
+          <div class="mt-3 flex gap-2">
+            <button disabled={busy} onclick={reparse}
+              class="rounded-md bg-rose-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-rose-500 disabled:opacity-40">Delete and reparse</button>
+            <button onclick={() => (confirmReparse = false)} class="rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800">Cancel</button>
+          </div>
+        </div>
+      {/if}
     </Panel>
     <Panel title="Updates">
       {@const u = updates.st}

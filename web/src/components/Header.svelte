@@ -42,7 +42,7 @@
           }
         return st.caught_up
           ? { text: 'Live', cls: 'bg-emerald-500/15 text-emerald-300', dot: 'bg-emerald-400 animate-pulse' }
-          : { text: 'Catching up', cls: 'bg-amber-500/15 text-amber-300', dot: 'bg-amber-400 animate-pulse' }
+          : { text: st.reparse ? 'Reparsing' : 'Catching up', cls: 'bg-amber-500/15 text-amber-300', dot: 'bg-amber-400 animate-pulse' }
       case 'starting':
         return { text: 'Starting', cls: 'bg-amber-500/15 text-amber-300', dot: 'bg-amber-400' }
       case 'error':
