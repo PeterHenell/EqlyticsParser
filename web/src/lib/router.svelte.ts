@@ -1,13 +1,15 @@
-// Hash routes: #/live (default), #/analytics[/tab[/...]], #/settings.
-export type Route = 'live' | 'analytics' | 'settings'
+// Hash routes: #/live (default), #/analytics[/tab[/...]], #/sql[/query], #/settings.
+export type Route = 'live' | 'analytics' | 'sql' | 'settings'
 
-const routes: Route[] = ['live', 'analytics', 'settings']
+const routes: Route[] = ['live', 'analytics', 'sql', 'settings']
 
 function parse(): { route: Route; params: string[] } {
   const parts = location.hash
     .replace(/^#\/?/, '')
     .split('/')
     .map((p) => decodeURIComponent(p))
+  // The SQL console used to be a tab of Analytics.
+  if (parts[0] === 'analytics' && parts[1] === 'sql') parts.splice(0, 2, 'sql')
   const r = parts[0] as Route
   return routes.includes(r) ? { route: r, params: parts.slice(1).filter(Boolean) } : { route: 'live', params: [] }
 }

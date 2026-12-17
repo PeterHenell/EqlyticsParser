@@ -5,6 +5,8 @@
   import { longDateTime } from '../../lib/datetime'
   import { raidColor, seriesColors } from '../../lib/colors'
   import DataTable from './DataTable.svelte'
+  import SqlLink from '../SqlLink.svelte'
+  import { forActor } from '../../lib/sql.svelte'
   import EChart, { axis, tooltip, type Option } from './EChart.svelte'
 
   let { logId, id }: { logId: string; id: number } = $props()
@@ -29,6 +31,8 @@
   })
 
   const e = $derived(d?.encounter)
+  const qs = $derived(d?.queries ?? {})
+  const byActor = (q: string | undefined, actor: string) => (q && actor ? forActor(q, actor) : q)
   const color = (actor: string) => {
     const i = d?.timeline.actors.indexOf(actor) ?? -1
     return i >= 0 ? seriesColors[i] : undefined
@@ -165,18 +169,18 @@
 
     <div class="grid gap-4 xl:grid-cols-[3fr_2fr]">
       <section class={panel}>
-        <h2 class="mb-2 text-sm font-medium text-zinc-300">Damage per second</h2>
+        <h2 class="mb-2 text-sm font-medium text-zinc-300"><SqlLink sql={qs.timeline}>Damage per second</SqlLink></h2>
         {#if dpsOption}<EChart option={dpsOption} height={280} />{/if}
       </section>
       <section class={panel}>
-        <h2 class="mb-2 text-sm font-medium text-zinc-300">Healing and damage taken per second</h2>
+        <h2 class="mb-2 text-sm font-medium text-zinc-300"><SqlLink sql={qs.timeline}>Healing and damage taken per second</SqlLink></h2>
         {#if hpOption}<EChart option={hpOption} height={280} />{/if}
       </section>
     </div>
     <p class="-mt-2 text-xs text-zinc-500">Scroll on a chart to zoom. Lines show a {win * d.timeline.step_s} s average.</p>
 
     <section class={panel}>
-      <h2 class="mb-3 text-sm font-medium text-zinc-300">Damage done <span class="text-xs font-normal text-zinc-500">· pick a row for its fight analysis</span></h2>
+      <h2 class="mb-3 text-sm font-medium text-zinc-300"><SqlLink sql={qs.damage}>Damage done</SqlLink> <span class="text-xs font-normal text-zinc-500">· pick a row for its fight analysis</span></h2>
       <DataTable
         data={d.damage}
         rowKey={(a) => a.actor}
@@ -201,7 +205,10 @@
 
     <section class={panel} aria-label="Fight analysis">
       <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <h2 class="text-sm font-medium text-zinc-300">Fight analysis · <span class="text-zinc-100">{dmgActor || '—'}</span></h2>
+        <h2 class="text-sm font-medium text-zinc-300">
+          <SqlLink sql={byActor(breakdown === 'skill' ? qs.damage_skills : qs.damage_types, dmgActor)}>Fight analysis</SqlLink> ·
+          <span class="text-zinc-100">{dmgActor || '—'}</span>
+        </h2>
         <div class="ml-auto inline-flex rounded-md border border-zinc-800 p-0.5 text-xs" role="tablist" aria-label="Break down by">
           {#each [['skill', 'By skill'], ['type', 'By damage type']] as [id, label] (id)}
             <button
@@ -288,7 +295,7 @@
 
     <div class="grid gap-4 xl:grid-cols-2">
       <section class={panel}>
-        <h2 class="mb-3 text-sm font-medium text-zinc-300">Healing done <span class="text-xs font-normal text-zinc-500">· pick a row to see its spells</span></h2>
+        <h2 class="mb-3 text-sm font-medium text-zinc-300"><SqlLink sql={qs.healing}>Healing done</SqlLink> <span class="text-xs font-normal text-zinc-500">· pick a row to see its spells</span></h2>
         <DataTable
           data={d.healing}
           rowKey={(a) => a.actor}
@@ -309,7 +316,9 @@
         />
       </section>
       <section class={panel}>
-        <h2 class="mb-3 text-sm font-medium text-zinc-300">Healing by spell · <span class="text-zinc-100">{healActor || '—'}</span></h2>
+        <h2 class="mb-3 text-sm font-medium text-zinc-300">
+          <SqlLink sql={byActor(qs.heal_spells, healActor)}>Healing by spell</SqlLink> · <span class="text-zinc-100">{healActor || '—'}</span>
+        </h2>
         <DataTable
           data={healSpells}
           rowKey={(s) => s.spell}
@@ -329,7 +338,7 @@
       </section>
 
       <section class={panel}>
-        <h2 class="mb-3 text-sm font-medium text-zinc-300">Damage taken</h2>
+        <h2 class="mb-3 text-sm font-medium text-zinc-300"><SqlLink sql={qs.taken}>Damage taken</SqlLink></h2>
         <DataTable
           data={d.taken}
           rowKey={(a) => a.actor}
@@ -347,7 +356,7 @@
         />
       </section>
       <section class={panel}>
-        <h2 class="mb-3 text-sm font-medium text-zinc-300">Healing received</h2>
+        <h2 class="mb-3 text-sm font-medium text-zinc-300"><SqlLink sql={qs.heals_received}>Healing received</SqlLink></h2>
         <DataTable
           data={d.heals_received}
           rowKey={(a) => a.actor}

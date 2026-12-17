@@ -119,6 +119,8 @@ export interface EncounterDetail {
   damage_types: DamageTypeRow[]
   heal_spells: SpellRow[]
   timeline: Timeline
+  /** The SQL behind each section, with this encounter's values filled in. */
+  queries?: Partial<Record<'fights' | 'damage' | 'taken' | 'healing' | 'heals_received' | 'damage_skills' | 'damage_types' | 'heal_spells' | 'timeline', string>>
 }
 
 export interface Actor {
@@ -147,6 +149,7 @@ export interface Coverage {
   by_type: { type: string; count: number }[]
   by_date: { date: string; lines: number; unparsed: number }[]
   shapes: { shape: string; count: number; example: string }[]
+  queries?: Partial<Record<'by_type' | 'by_date' | 'shapes', string>>
 }
 
 export interface ConsoleResult {
@@ -191,7 +194,7 @@ const fp = (f: Filter) => ({ ...f }) as unknown as Record<string, string | numbe
 
 export const analytics = {
   overview: () => get<CharacterSummary[]>('overview'),
-  encounters: (f: Filter, limit = 5000) => get<{ total: number; rows: EncounterRow[] }>('encounters', { ...fp(f), limit }),
+  encounters: (f: Filter, limit = 5000) => get<{ total: number; rows: EncounterRow[]; sql?: string }>('encounters', { ...fp(f), limit }),
   encounter: (log_id: string, id: number) => get<EncounterDetail>('encounter', { log_id, id }),
   actors: (f: Filter) => get<Actor[]>('actors', fp(f)),
   trend: (f: Filter, actor: string) => get<TrendPoint[]>('trend', { ...fp(f), actor }),

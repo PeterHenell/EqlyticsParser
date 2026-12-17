@@ -16,6 +16,10 @@
     {#await import('./components/analytics/Analytics.svelte') then m}
       <m.default />
     {/await}
+  {:else if router.route === 'sql'}
+    {#await import('./components/SqlView.svelte') then m}
+      <m.default />
+    {/await}
   {:else}
     <LiveView />
   {/if}

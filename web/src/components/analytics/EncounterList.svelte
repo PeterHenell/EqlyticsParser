@@ -6,11 +6,13 @@
   import { dateTime } from '../../lib/datetime'
   import FilterBar from './FilterBar.svelte'
   import DataTable, { type Col } from './DataTable.svelte'
+  import SqlLink from '../SqlLink.svelte'
 
   let { characters }: { characters: CharacterSummary[] } = $props()
 
   let rows = $state<EncounterRow[]>([])
   let total = $state(0)
+  let sql = $state<string | undefined>()
   let loading = $state(true)
   let error = $state('')
   let seq = 0
@@ -25,6 +27,7 @@
         if (mine !== seq) return
         rows = r.rows
         total = r.total
+        sql = r.sql
         error = ''
       })
       .catch((e) => mine === seq && (error = (e as Error).message))
@@ -58,7 +61,7 @@
 
   <section class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
     <header class="mb-3 flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
-      <h2 class="font-medium text-zinc-300">Encounters</h2>
+      <h2 class="font-medium text-zinc-300"><SqlLink {sql}>Encounters</SqlLink></h2>
       <span class="num text-zinc-400"
         >{grouped(total)} encounter{total === 1 ? '' : 's'}{#if rows.length < total}, showing the newest {grouped(rows.length)}{/if}</span
       >

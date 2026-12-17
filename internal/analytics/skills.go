@@ -40,20 +40,18 @@ type DamageTypeRow struct {
 	Max       int64  `json:"max"`
 }
 
-// damageSkills returns one row per actor and skill with hits, crits and
-// misses (resisted spells count as misses of that spell), the same rows
-// summed per damage type, and each actor's misses by outcome.
-func (s *Service) damageSkills(ctx context.Context, logID string, id int64) ([]SpellRow, []DamageTypeRow, map[string]map[string]int64, error) {
-	r, err := s.query(ctx, `WITH hits AS (
+// damageSkillsSQL is one row per actor and skill: hits, crits, misses and
+// misses by outcome (o_names, o_counts).
+const damageSkillsSQL = `WITH hits AS (
   SELECT coalesce(e.source_owner, '') AS actor,
-    CASE WHEN e.event_type = 'melee' THEN `+meleeSkill+` ELSE `+skill+` END AS spell,
-    mode(`+damageKind+`) AS kind,
-    sum(e.amount)::BIGINT AS total, count(*) AS n, count(*) FILTER (`+isCrit+`) AS crits,
-    coalesce(sum(e.amount) FILTER (`+isCrit+`), 0)::BIGINT AS crit_total, max(e.amount) AS mx, min(e.amount) AS mn
-  `+fightJoin+` AND `+isDamageDone+` GROUP BY 1, 2),
+    CASE WHEN e.event_type = 'melee' THEN ` + meleeSkill + ` ELSE ` + skill + ` END AS spell,
+    mode(` + damageKind + `) AS kind,
+    sum(e.amount)::BIGINT AS total, count(*) AS n, count(*) FILTER (` + isCrit + `) AS crits,
+    coalesce(sum(e.amount) FILTER (` + isCrit + `), 0)::BIGINT AS crit_total, max(e.amount) AS mx, min(e.amount) AS mn
+  ` + fightJoin + ` AND ` + isDamageDone + ` GROUP BY 1, 2),
 missed AS (
   SELECT coalesce(e.source_owner, '') AS actor,
-    CASE WHEN e.event_type = 'miss' THEN `+meleeSkill+` ELSE coalesce(e.spell, '') END AS spell,
+    CASE WHEN e.event_type = 'miss' THEN ` + meleeSkill + ` ELSE coalesce(e.spell, '') END AS spell,
     CASE WHEN e.event_type = 'resist' THEN 'resist' ELSE coalesce(nullif(e.outcome, ''), 'other') END AS outcome,
     count(*) AS n
   FROM events e LEFT JOIN combats c ON c.log_id = e.log_id AND c.combat_id = e.combat_id
@@ -68,7 +66,20 @@ SELECT coalesce(h.actor, m.actor) AS actor, coalesce(h.spell, m.spell) AS spell,
   coalesce(h.total, 0) AS total, coalesce(h.n, 0) AS n, coalesce(h.crits, 0) AS crits, coalesce(h.crit_total, 0) AS crit_total,
   coalesce(h.mx, 0) AS mx, coalesce(h.mn, 0) AS mn, coalesce(m.misses, 0) AS misses, m.o_names, m.o_counts
 FROM hits h FULL JOIN misses m ON h.actor = m.actor AND h.spell = m.spell
-ORDER BY total DESC, actor, spell`, logID, id)
+ORDER BY total DESC, actor, spell`
+
+// damageTypesSQL sums damageSkillsSQL per actor and type of damage.
+const damageTypesSQL = `WITH skills AS (
+` + damageSkillsSQL + `)
+SELECT actor, kind AS type, sum(total)::BIGINT AS total, sum(n)::BIGINT AS hits, sum(crits)::BIGINT AS crits,
+  sum(crit_total)::BIGINT AS crit_total, sum(misses)::BIGINT AS misses, max(mx) AS max
+FROM skills GROUP BY 1, 2 ORDER BY total DESC, actor, type`
+
+// damageSkills returns one row per actor and skill with hits, crits and
+// misses (resisted spells count as misses of that spell), the same rows
+// summed per damage type, and each actor's misses by outcome.
+func (s *Service) damageSkills(ctx context.Context, q, logID string, id int64) ([]SpellRow, []DamageTypeRow, map[string]map[string]int64, error) {
+	r, err := s.query(ctx, q, logID, id)
 	if err != nil {
 		return nil, nil, nil, err
 	}

@@ -1,6 +1,7 @@
 // Package duck queries the Parquet data folder with an in-process DuckDB.
 //
-// One in-memory database holds a view per dataset:
+// One in-memory database holds a view per dataset, and may read files in
+// the data folder only (see sandbox):
 //
 //	CREATE VIEW events AS SELECT * FROM read_parquet('<data>/events/**/*.parquet',
 //	    hive_partitioning = true, union_by_name = true);
@@ -16,6 +17,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	_ "github.com/duckdb/duckdb-go/v2" // registers the "duckdb" driver
@@ -42,11 +44,42 @@ func Open(data string) (*DB, error) {
 	}
 	db.SetMaxOpenConns(1) // views live in the connection's catalog
 	d := &DB{db: db, data: abs, views: map[string]bool{}}
+	if err := d.sandbox(); err != nil {
+		db.Close()
+		return nil, err
+	}
 	if err := d.refresh(context.Background()); err != nil {
 		db.Close()
 		return nil, err
 	}
 	return d, nil
+}
+
+// sandbox limits file access to the data folder, so a query can read the
+// stored Parquet files but nothing else on disk, and locks the settings so
+// a query cannot lift the limit.
+func (d *DB) sandbox() error {
+	// Both spellings of the folder, since the view globs use forward
+	// slashes and Windows paths use backslashes.
+	var dirs []string
+	for _, p := range []string{filepath.ToSlash(d.data) + "/", d.data + string(filepath.Separator)} {
+		q := "'" + strings.ReplaceAll(p, "'", "''") + "'"
+		if !slices.Contains(dirs, q) {
+			dirs = append(dirs, q)
+		}
+	}
+	for _, q := range []string{
+		`SET allowed_directories = [` + strings.Join(dirs, ", ") + `]`,
+		`SET enable_external_access = false`,
+		`SET autoinstall_known_extensions = false`,
+		`SET autoload_known_extensions = false`,
+		`SET lock_configuration = true`,
+	} {
+		if _, err := d.db.Exec(q); err != nil {
+			return fmt.Errorf("%s: %w", q, err)
+		}
+	}
+	return nil
 }
 
 // Close releases the database.

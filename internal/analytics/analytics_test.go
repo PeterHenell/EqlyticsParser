@@ -214,6 +214,9 @@ func TestConsole(t *testing.T) {
 		"COPY events TO 'x.csv'",
 		"INSERT INTO t VALUES (1)",
 		"ATTACH 'x.db'",
+		"SET enable_external_access = true",
+		"SELECT * FROM query('DROP VIEW events')",
+		"SELECT * FROM read_text('../../go.mod')",
 		"",
 	} {
 		if _, err := s.Console(ctx, bad); err == nil {
@@ -222,5 +225,78 @@ func TestConsole(t *testing.T) {
 	}
 	if ok, _ := s.DB.Has(ctx, "events"); !ok {
 		t.Error("events view gone")
+	}
+}
+
+// TestSectionQueries checks that the SQL behind each section runs as-is in
+// the SQL console and gives the same rows as the section.
+func TestSectionQueries(t *testing.T) {
+	s := newService(t)
+	ctx := context.Background()
+	for _, f := range []Filter{{Character: "Anamorf", From: "2023-08-01"}, {Enemy: "o'"}} {
+		list, err := s.Encounters(ctx, f, 0, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r, err := s.Console(ctx, list.SQL); err != nil || int64(len(r.Rows)) != list.Total {
+			t.Fatalf("list sql: %v, want %d rows\n%s", err, list.Total, list.SQL)
+		}
+	}
+	all, err := s.Encounters(ctx, Filter{}, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The encounter with the most damage has every section filled.
+	top := all.Rows[0]
+	for _, r := range all.Rows {
+		if r.DamageDealt > top.DamageDealt {
+			top = r
+		}
+	}
+	d, err := s.Encounter(ctx, top.LogID, top.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]int{"fights": len(d.Fights), "damage": len(d.Damage), "taken": len(d.Taken), "healing": len(d.Healing),
+		"heals_received": len(d.HealsReceived), "damage_skills": len(d.DamageSpells), "damage_types": len(d.DamageTypes),
+		"heal_spells": len(d.HealSpells), "timeline": -1}
+	for k, n := range want {
+		q, ok := d.Queries[k]
+		if !ok {
+			t.Errorf("no query %s", k)
+			continue
+		}
+		if strings.Contains(q, "$1") {
+			t.Errorf("%s keeps a placeholder", k)
+		}
+		r, err := s.Console(ctx, q)
+		if err != nil {
+			t.Errorf("%s: %v\n%s", k, err, q)
+			continue
+		}
+		if n >= 0 && len(r.Rows) != n {
+			t.Errorf("%s: %d rows, section has %d", k, len(r.Rows), n)
+		}
+	}
+	if r, _ := s.Console(ctx, d.Queries["damage"]); len(d.Damage) > 0 && toInt(r.Rows[0][2]) != d.Damage[0].Total {
+		t.Errorf("damage total %v, section %d", r.Rows[0], d.Damage[0].Total)
+	}
+
+	cov, err := s.Coverage(ctx, Filter{From: "2023-01-01"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, n := range map[string]int{"by_type": len(cov.ByType), "by_date": len(cov.ByDate), "shapes": len(cov.Shapes)} {
+		r, err := s.Console(ctx, cov.Queries[k])
+		if err != nil || len(r.Rows) != n {
+			t.Errorf("coverage %s: %v rows %d want %d\n%s", k, err, len(r.Rows), n, cov.Queries[k])
+		}
+	}
+}
+
+func TestSQLText(t *testing.T) {
+	got := SQLText("SELECT $1, $2, $10, $3", "it's", int64(4), nil, 5, 6, 7, 8, 9, 10, true)
+	if want := "SELECT 'it''s', 4, TRUE, NULL"; got != want {
+		t.Errorf("got %q want %q", got, want)
 	}
 }

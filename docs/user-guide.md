@@ -51,7 +51,11 @@ code-signed). Choose **More info**, then **Run anyway**.
   proc), how their attacks failed (miss, dodge, parry, block, riposte,
   absorb, resisted spell), healing by spell and healing received; trends of one
   player's DPS, HPS or share of raid damage; which log lines Eqlytics does not
-  understand yet; and a SQL console for your own questions.
+  understand yet. Click the title of a section (marked SQL) to open the
+  query behind it in the SQL tab.
+- **SQL**: run your own queries over the saved fights and see the results.
+  Only a single read-only SELECT is allowed, and it can read nothing outside
+  the data folder, so a query cannot change or damage your data.
 - **Settings**: log file, data folder, fight gap (seconds without damage
   before a fight ends, 15 by default), guild roster file, and whether to
   follow the log as soon as Eqlytics starts.

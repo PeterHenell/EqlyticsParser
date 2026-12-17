@@ -27,6 +27,7 @@
   const tabs: { id: Route; label: string }[] = [
     { id: 'live', label: 'Live' },
     { id: 'analytics', label: 'Analytics' },
+    { id: 'sql', label: 'SQL' },
     { id: 'settings', label: 'Settings' },
   ]
   const pill = $derived.by(() => {

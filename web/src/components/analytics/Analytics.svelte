@@ -5,14 +5,12 @@
   import EncounterDetail from './EncounterDetail.svelte'
   import Trends from './Trends.svelte'
   import CoverageTab from './CoverageTab.svelte'
-  import SqlConsole from './SqlConsole.svelte'
 
-  type Tab = 'encounters' | 'trends' | 'coverage' | 'sql'
+  type Tab = 'encounters' | 'trends' | 'coverage'
   const tabs: { id: Tab; label: string }[] = [
     { id: 'encounters', label: 'Encounters' },
     { id: 'trends', label: 'Trends' },
     { id: 'coverage', label: 'Parser coverage' },
-    { id: 'sql', label: 'SQL' },
   ]
   const tab = $derived((router.params[0] ?? 'encounters') as Tab | 'encounter')
 
@@ -68,8 +66,6 @@
     <Trends {characters} />
   {:else if tab === 'coverage'}
     <CoverageTab {characters} />
-  {:else if tab === 'sql'}
-    <SqlConsole />
   {:else}
     <EncounterList {characters} />
   {/if}

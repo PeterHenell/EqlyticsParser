@@ -109,6 +109,7 @@ type EncounterRow struct {
 type EncounterList struct {
 	Total int64          `json:"total"`
 	Rows  []EncounterRow `json:"rows"`
+	SQL   string         `json:"sql"` // the list's query, for the SQL tab
 }
 
 // MaxListRows caps one page of the encounter list.
@@ -124,11 +125,13 @@ func (s *Service) Encounters(ctx context.Context, f Filter, limit, offset int) (
 		limit = MaxListRows
 	}
 	w, args := f.where()
-	r, err := s.query(ctx, `SELECT en.log_id, en.encounter_id, en.character, en.server, en.start_ts, en.duration_s,
+	q := `SELECT en.log_id, en.encounter_id, en.character, en.server, en.start_ts, en.duration_s,
   en.primary_enemy, len(en.enemies) AS n_enemies, en.damage_dealt, en.damage_taken, en.healing, en.overheal, en.kills,
   count(*) OVER () AS total
-FROM encounters en WHERE `+w+`
-ORDER BY en.start_ts DESC, en.encounter_id DESC LIMIT `+fmt.Sprint(limit)+` OFFSET `+fmt.Sprint(max(offset, 0)), args...)
+FROM encounters en WHERE ` + w + `
+ORDER BY en.start_ts DESC, en.encounter_id DESC LIMIT ` + fmt.Sprint(limit) + ` OFFSET ` + fmt.Sprint(max(offset, 0))
+	out.SQL = SQLText(q, args...)
+	r, err := s.query(ctx, q, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -223,6 +226,11 @@ type EncounterDetail struct {
 	DamageTypes   []DamageTypeRow `json:"damage_types"`
 	HealSpells    []SpellRow      `json:"heal_spells"`
 	Timeline      *Timeline       `json:"timeline"`
+	// Queries holds, per section, the SQL behind it with this encounter's
+	// values filled in, for the SQL tab. Keys: fights, damage, taken,
+	// healing, heals_received, damage_skills, damage_types, heal_spells,
+	// timeline.
+	Queries map[string]string `json:"queries"`
 }
 
 // ErrNotFound is returned for an unknown encounter.
@@ -264,8 +272,14 @@ FROM encounters WHERE log_id = $1 AND encounter_id = $2 LIMIT 1`, logID, id)
 	dur := d.Encounter.DurationS
 	d.Encounter.DPS = metrics.Rate(d.Encounter.DamageDealt, dur)
 
-	if r, err = s.query(ctx, `SELECT combat_id, enemy, start_ts, duration_s, damage_dealt, damage_taken, killed
-FROM combats WHERE log_id = $1 AND encounter_id = $2 ORDER BY start_ts, combat_id`, logID, id); err != nil {
+	d.Queries = map[string]string{}
+	record := func(key, q string) string {
+		d.Queries[key] = SQLText(q, logID, id, d.Encounter.Start)
+		return q
+	}
+
+	if r, err = s.query(ctx, record("fights", `SELECT combat_id, enemy, start_ts, duration_s, damage_dealt, damage_taken, killed
+FROM combats WHERE log_id = $1 AND encounter_id = $2 ORDER BY start_ts, combat_id`), logID, id); err != nil {
 		return nil, err
 	}
 	d.Fights = []Fight{}
@@ -275,24 +289,25 @@ FROM combats WHERE log_id = $1 AND encounter_id = $2 ORDER BY start_ts, combat_i
 	}
 
 	// Damage done, with misses against the enemies of the fight.
-	if d.Damage, err = s.actorDamage(ctx, `coalesce(e.source_owner, '')`, `bool_or(e.source_is_player OR e.source <> e.source_owner)`, isDamageDone,
-		`e.event_type = 'miss' AND e.target = c.enemy`, logID, id, dur); err != nil {
+	if d.Damage, err = s.actorDamage(ctx, record("damage", actorDamageSQL(`coalesce(e.source_owner, '')`,
+		`bool_or(e.source_is_player OR e.source <> e.source_owner)`, isDamageDone, `e.event_type = 'miss' AND e.target = c.enemy`)), logID, id, dur); err != nil {
 		return nil, err
 	}
-	if d.Taken, err = s.actorDamage(ctx, `coalesce(e.target, '')`, `bool_or(e.target_is_player)`, isDamageTaken,
-		`e.event_type = 'miss' AND e.source = c.enemy AND e.target <> c.enemy`, logID, id, dur); err != nil {
+	if d.Taken, err = s.actorDamage(ctx, record("taken", actorDamageSQL(`coalesce(e.target, '')`, `bool_or(e.target_is_player)`, isDamageTaken,
+		`e.event_type = 'miss' AND e.source = c.enemy AND e.target <> c.enemy`)), logID, id, dur); err != nil {
 		return nil, err
 	}
-	if d.Healing, err = s.actorHealing(ctx, `coalesce(e.source_owner, '')`, `bool_or(e.source_is_player)`, logID, id, dur); err != nil {
+	if d.Healing, err = s.actorHealing(ctx, record("healing", actorHealingSQL(`coalesce(e.source_owner, '')`, `bool_or(e.source_is_player)`)), logID, id, dur); err != nil {
 		return nil, err
 	}
-	if d.HealsReceived, err = s.actorHealing(ctx, `coalesce(e.target, '')`, `bool_or(e.target_is_player)`, logID, id, dur); err != nil {
+	if d.HealsReceived, err = s.actorHealing(ctx, record("heals_received", actorHealingSQL(`coalesce(e.target, '')`, `bool_or(e.target_is_player)`)), logID, id, dur); err != nil {
 		return nil, err
 	}
 	// Hits, misses and crits per skill and damage type. Misses here also
 	// count resisted spells, so they replace the melee-only actor misses.
 	var outcomes map[string]map[string]int64
-	if d.DamageSpells, d.DamageTypes, outcomes, err = s.damageSkills(ctx, logID, id); err != nil {
+	record("damage_types", damageTypesSQL)
+	if d.DamageSpells, d.DamageTypes, outcomes, err = s.damageSkills(ctx, record("damage_skills", damageSkillsSQL), logID, id); err != nil {
 		return nil, err
 	}
 	for i := range d.Damage {
@@ -307,27 +322,33 @@ FROM combats WHERE log_id = $1 AND encounter_id = $2 ORDER BY start_ts, combat_i
 			}
 		}
 	}
-	if d.HealSpells, err = s.spells(ctx, `SELECT coalesce(e.source_owner, '') AS actor, coalesce(e.spell, '') AS spell,
+	if d.HealSpells, err = s.spells(ctx, record("heal_spells", `SELECT coalesce(e.source_owner, '') AS actor, coalesce(e.spell, '') AS spell,
   sum(e.amount)::BIGINT AS total, sum(e.overheal)::BIGINT AS overheal, count(*) AS n, count(*) FILTER (`+isCrit+`) AS crits, max(e.amount) AS mx
 FROM events e WHERE e.log_id = $1 AND e.encounter_id = $2 AND e.event_type IN ('heal','hot')
-GROUP BY ALL ORDER BY total DESC LIMIT 300`, logID, id); err != nil {
+GROUP BY ALL ORDER BY total DESC LIMIT 300`), logID, id); err != nil {
 		return nil, err
 	}
-	if d.Timeline, err = s.timeline(ctx, d, logID, id); err != nil {
+	if d.Timeline, err = s.timeline(ctx, d, record, logID, id); err != nil {
 		return nil, err
 	}
 	return d, nil
 }
 
-func (s *Service) actorDamage(ctx context.Context, actor, isPlayer, cond, missCond, logID string, id, dur int64) ([]ActorDamage, error) {
-	r, err := s.query(ctx, `WITH hits AS (
-  SELECT `+actor+` AS actor, `+isPlayer+` AS is_player, sum(e.amount)::BIGINT AS total, count(*) AS hits,
-    count(*) FILTER (`+isCrit+`) AS crits, max(e.amount) AS max_hit
-  `+fightJoin+` AND `+cond+` GROUP BY 1),
+// actorDamageSQL sums damage per actor (an expression over e) for hits
+// matching cond, with misses matching missCond.
+func actorDamageSQL(actor, isPlayer, cond, missCond string) string {
+	return `WITH hits AS (
+  SELECT ` + actor + ` AS actor, ` + isPlayer + ` AS is_player, sum(e.amount)::BIGINT AS total, count(*) AS hits,
+    count(*) FILTER (` + isCrit + `) AS crits, max(e.amount) AS max_hit
+  ` + fightJoin + ` AND ` + cond + ` GROUP BY 1),
 misses AS (
-  SELECT `+actor+` AS actor, count(*) AS misses `+fightJoin+` AND `+missCond+` GROUP BY 1)
+  SELECT ` + actor + ` AS actor, count(*) AS misses ` + fightJoin + ` AND ` + missCond + ` GROUP BY 1)
 SELECT h.*, coalesce(m.misses, 0) AS misses FROM hits h LEFT JOIN misses m USING (actor)
-ORDER BY total DESC, actor`, logID, id)
+ORDER BY total DESC, actor`
+}
+
+func (s *Service) actorDamage(ctx context.Context, q, logID string, id, dur int64) ([]ActorDamage, error) {
+	r, err := s.query(ctx, q, logID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -341,11 +362,16 @@ ORDER BY total DESC, actor`, logID, id)
 	return out, nil
 }
 
-func (s *Service) actorHealing(ctx context.Context, actor, isPlayer, logID string, id, dur int64) ([]ActorHealing, error) {
-	r, err := s.query(ctx, `SELECT `+actor+` AS actor, `+isPlayer+` AS is_player, sum(e.amount)::BIGINT AS effective,
+// actorHealingSQL sums healing per actor (an expression over e).
+func actorHealingSQL(actor, isPlayer string) string {
+	return `SELECT ` + actor + ` AS actor, ` + isPlayer + ` AS is_player, sum(e.amount)::BIGINT AS effective,
   sum(e.overheal)::BIGINT AS overheal, count(*) AS casts
 FROM events e WHERE e.log_id = $1 AND e.encounter_id = $2 AND e.event_type IN ('heal','hot')
-GROUP BY 1 ORDER BY effective DESC, actor`, logID, id)
+GROUP BY 1 ORDER BY effective DESC, actor`
+}
+
+func (s *Service) actorHealing(ctx context.Context, q, logID string, id, dur int64) ([]ActorHealing, error) {
+	r, err := s.query(ctx, q, logID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -378,7 +404,7 @@ const (
 	maxTimelinePoints = 300
 )
 
-func (s *Service) timeline(ctx context.Context, d *EncounterDetail, logID string, id int64) (*Timeline, error) {
+func (s *Service) timeline(ctx context.Context, d *EncounterDetail, record func(key, q string) string, logID string, id int64) (*Timeline, error) {
 	dur := max(d.Encounter.DurationS, 1)
 	step := max((dur+maxTimelinePoints-1)/maxTimelinePoints, 1)
 	n := (dur + step - 1) / step
@@ -391,13 +417,14 @@ func (s *Service) timeline(ctx context.Context, d *EncounterDetail, logID string
 	}
 	bucket := `((epoch(e.ts) - epoch($3::TIMESTAMP)) // ` + fmt.Sprint(step) + `)::BIGINT AS b`
 	start := d.Encounter.Start
-	r, err := s.query(ctx, `SELECT `+bucket+`, CASE
+	r, err := s.query(ctx, record("timeline", `SELECT `+bucket+`, CASE
     WHEN `+isDamageDone+` THEN 'd' WHEN `+isDamageTaken+` THEN 't' END AS kind,
   coalesce(e.source_owner, '') AS actor, sum(e.amount)::BIGINT AS total
 `+fightJoin+` AND ((`+isDamageDone+`) OR (`+isDamageTaken+`)) GROUP BY ALL
 UNION ALL
 SELECT `+bucket+`, 'h', '', sum(e.amount)::BIGINT FROM events e
-WHERE e.log_id = $1 AND e.encounter_id = $2 AND e.event_type IN ('heal','hot') GROUP BY ALL`, logID, id, start)
+WHERE e.log_id = $1 AND e.encounter_id = $2 AND e.event_type IN ('heal','hot') GROUP BY ALL
+ORDER BY b, kind, actor`), logID, id, start)
 	if err != nil {
 		return nil, err
 	}
@@ -515,6 +542,9 @@ type Coverage struct {
 	ByType   []TypeCount    `json:"by_type"`
 	ByDate   []DateCoverage `json:"by_date"`
 	Shapes   []Shape        `json:"shapes"`
+	// Queries holds the SQL behind each section, for the SQL tab. Keys:
+	// by_type, by_date, shapes (when there are unparsed lines).
+	Queries map[string]string `json:"queries"`
 }
 
 // TypeCount is the number of events of one type.
@@ -540,7 +570,7 @@ type Shape struct {
 // Coverage summarises parsed and unparsed lines for f's character/server
 // and dates (the other filter fields are ignored).
 func (s *Service) Coverage(ctx context.Context, f Filter) (*Coverage, error) {
-	c := &Coverage{ByType: []TypeCount{}, ByDate: []DateCoverage{}, Shapes: []Shape{}}
+	c := &Coverage{ByType: []TypeCount{}, ByDate: []DateCoverage{}, Shapes: []Shape{}, Queries: map[string]string{}}
 	hasEvents, err := s.ready(ctx, parquet.Events)
 	if err != nil {
 		return nil, err
@@ -556,7 +586,20 @@ func (s *Service) Coverage(ctx context.Context, f Filter) (*Coverage, error) {
   AND x.ts::DATE >= coalesce(try_cast($3 AS DATE), DATE '0001-01-01')
   AND x.ts::DATE <= coalesce(try_cast($4 AS DATE), DATE '9999-12-31')`
 	args := []any{f.Character, f.Server, f.From, f.To}
-	r, err := s.query(ctx, `SELECT x.event_type AS t, count(*) AS n FROM events x WHERE `+where+` GROUP BY 1 ORDER BY 2 DESC`, args...)
+	record := func(key, q string) string {
+		c.Queries[key] = SQLText(q, args...)
+		return q
+	}
+	byDate := `SELECT strftime(x.ts, '%Y-%m-%d') AS date, count(*) AS lines, 0 AS unparsed FROM events x WHERE ` + where + ` GROUP BY 1`
+	if hasUnparsed {
+		byDate = `SELECT date, sum(lines)::BIGINT AS lines, sum(unparsed)::BIGINT AS unparsed FROM (
+` + byDate + `
+UNION ALL
+SELECT strftime(x.ts, '%Y-%m-%d'), count(*), count(*) FROM unparsed x WHERE ` + where + ` GROUP BY 1)
+GROUP BY 1`
+	}
+	record("by_date", byDate+"\nORDER BY 1")
+	r, err := s.query(ctx, record("by_type", `SELECT x.event_type AS t, count(*) AS n FROM events x WHERE `+where+` GROUP BY 1 ORDER BY 2 DESC`), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -575,10 +618,10 @@ func (s *Service) Coverage(ctx context.Context, f Filter) (*Coverage, error) {
 		}
 		// Shapes: the line body with numbers collapsed, so "x hits for 12"
 		// and "x hits for 340" group together.
-		if r, err = s.query(ctx, `WITH b AS (
+		if r, err = s.query(ctx, record("shapes", `WITH b AS (
   SELECT regexp_replace(x.raw, '^\[[^\]]*\]\s*', '') AS body FROM unparsed x WHERE `+where+`)
 SELECT regexp_replace(body, '[0-9]+', 'N', 'g') AS shape, count(*) AS n, any_value(body) AS example
-FROM b GROUP BY 1 ORDER BY 2 DESC LIMIT 100`, args...); err != nil {
+FROM b GROUP BY 1 ORDER BY 2 DESC LIMIT 100`), args...); err != nil {
 			return nil, err
 		}
 		for i := range r.Rows {
