@@ -18,6 +18,7 @@ import (
 //   - "You perform an exceptional heal! (N)" before a critical heal
 //   - "Flow scores a critical hit! (N)" / "Flow lands a Crippling Blow!(N)"
 //     after a critical melee hit
+//   - "You deliver a critical blast! (N) (Spell)" before critical spell damage
 var RatquestEmu = func() *Parser {
 	p := newParser("ratquest-emu", "Ratquest emu parser",
 		"Ratquest custom EQEmu server", []string{"ratquest"}, ratquestRules())
@@ -80,6 +81,17 @@ func ratquestRules() []rule {
 				if cb := g.s("cb"); cb != "" {
 					ev.Modifiers = []string{cb}
 				}
+				return setAmount(ev, g.s("amt"))
+			},
+		},
+		{
+			// You deliver a critical blast! (622) (Strike of the Chosen)
+			// Comes a few lines before the spell damage it makes critical;
+			// the enricher marks it. Verb "spell".
+			name: "spell_crit", typ: model.Crit, any: []string{" a critical blast! "},
+			re: re(`(?P<src>` + name + `) delivers? a critical blast! \((?P<amt>` + amt + `)\)(?: \((?P<spell>[^()]+)\))?`),
+			build: func(ev *model.Event, g groups) bool {
+				ev.Source, ev.Verb, ev.Spell = self(g.s("src")), "spell", g.s("spell")
 				return setAmount(ev, g.s("amt"))
 			},
 		},

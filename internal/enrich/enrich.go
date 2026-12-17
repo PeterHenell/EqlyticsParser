@@ -83,7 +83,10 @@ type Enricher struct {
 	// critHeals holds "X performs an exceptional heal! (N)" by healer until
 	// X's heal in the same second.
 	critHeals map[string]*model.Event
-	hold      *holdSink // wraps the sink given to New
+	// critSpells holds "X delivers a critical blast! (N) (Spell)" by caster
+	// until X's damage with that spell in the same second.
+	critSpells map[string]*model.Event
+	hold       *holdSink // wraps the sink given to New
 }
 
 // New returns an enricher writing to sink.
@@ -92,7 +95,7 @@ func New(cfg Config, sink Sink) *Enricher {
 		cfg.CombatGap = 15 * time.Second
 	}
 	hold := &holdSink{next: sink, off: !cfg.CritAfterHit}
-	e := &Enricher{cfg: cfg, sink: hold, hold: hold, players: map[string]*Player{}, fights: map[string]*Combat{}, enemyHits: map[string]int{}, critHeals: map[string]*model.Event{}}
+	e := &Enricher{cfg: cfg, sink: hold, hold: hold, players: map[string]*Player{}, fights: map[string]*Combat{}, enemyHits: map[string]int{}, critHeals: map[string]*model.Event{}, critSpells: map[string]*model.Event{}}
 	for i := range cfg.Roster {
 		p := cfg.Roster[i]
 		e.players[p.Name] = &p
@@ -203,6 +206,7 @@ func (e *Enricher) nameHeal(ev *model.Event) {
 	if ev.Type == model.Crit && ev.Verb == "melee" {
 		e.hold.markCrit(ev)
 	}
+	e.markSpellCrit(ev)
 	if ev.Type == model.Crit && ev.Verb == "heal" {
 		c := *ev
 		e.critHeals[ev.Source] = &c
@@ -458,6 +462,7 @@ func (e *Enricher) Reset(logID string) error {
 	e.lastTS = time.Time{}
 	e.selfMelee = time.Time{}
 	clear(e.critHeals)
+	clear(e.critSpells)
 	return nil
 }
 

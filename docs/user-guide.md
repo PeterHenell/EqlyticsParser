@@ -81,7 +81,8 @@ servers. Settings has a **Log format (parser)** choice for that:
   rest as **Unnamed heal**. "You perform an exceptional heal! (N)" marks the
   heal after it as a crit, with N as the full heal (the rest is overheal).
   "Flow scores a critical hit! (N)" and "Flow lands a Crippling Blow!(N)"
-  mark the melee hit before them as a crit.
+  mark the melee hit before them as a crit, and "You deliver a critical
+  blast! (N) (Spell)" marks your next damage with that spell.
 
 A change applies to lines read from then on. To read fights you already
 imported again, run `eqlytics parse -out <data folder> -fresh -parser
