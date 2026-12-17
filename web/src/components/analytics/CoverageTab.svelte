@@ -4,6 +4,7 @@
   import { compact, grouped, pct } from '../../lib/format'
   import FilterBar from './FilterBar.svelte'
   import DataTable from './DataTable.svelte'
+  import SqlLink from '../SqlLink.svelte'
   import EChart, { axis, tooltip, type Option } from './EChart.svelte'
 
   let { characters }: { characters: CharacterSummary[] } = $props()
@@ -58,13 +59,13 @@
     </p>
     {#if option && cov.by_date.length > 0}
       <section class={panel}>
-        <h2 class="mb-2 text-sm font-medium text-zinc-300">Lines per day</h2>
+        <h2 class="mb-2 text-sm font-medium text-zinc-300"><SqlLink sql={cov.queries?.by_date}>Lines per day</SqlLink></h2>
         <EChart {option} height={240} />
       </section>
     {/if}
     <div class="grid gap-4 xl:grid-cols-[1fr_2fr]">
       <section class={panel}>
-        <h2 class="mb-3 text-sm font-medium text-zinc-300">Recognised lines by kind</h2>
+        <h2 class="mb-3 text-sm font-medium text-zinc-300"><SqlLink sql={cov.queries?.by_type}>Recognised lines by kind</SqlLink></h2>
         <DataTable
           data={cov.by_type}
           rowKey={(t) => t.type}
@@ -77,7 +78,7 @@
         />
       </section>
       <section class={panel}>
-        <h2 class="mb-3 text-sm font-medium text-zinc-300">Most common lines not recognised <span class="text-xs font-normal text-zinc-500">· numbers shown as N; hover for an example</span></h2>
+        <h2 class="mb-3 text-sm font-medium text-zinc-300"><SqlLink sql={cov.queries?.shapes}>Most common lines not recognised</SqlLink> <span class="text-xs font-normal text-zinc-500">· numbers shown as N; hover for an example</span></h2>
         <DataTable
           data={cov.shapes}
           rowKey={(s) => s.shape}
