@@ -4,6 +4,8 @@
 //	                                  or Parquet files with -out DIR
 //	eqlytics query [-data DIR] "<sql>" run SQL (DuckDB) over the Parquet files
 //	eqlytics compact [-data DIR]      merge small Parquet files
+//	eqlytics mcp [-data DIR]          MCP server on stdin/stdout, so an AI
+//	                                  agent can analyse the saved fights
 //	eqlytics [serve] [flags]          local web server with live metrics and
 //	                                  analytics (the default, so double-clicking
 //	                                  eqlytics.exe opens the app)
@@ -51,6 +53,8 @@ func main() {
 		err = queryCmd(args[1:], os.Stdout, os.Stderr)
 	case "compact":
 		err = compactCmd(args[1:], os.Stdout, os.Stderr)
+	case "mcp":
+		err = mcpCmd(args[1:], os.Stderr)
 	case "serve":
 		err = serveCmd(args[1:], os.Stdout, os.Stderr)
 	case "coverage":
@@ -86,7 +90,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: eqlytics [serve|parse|query|compact|coverage|import-settings|version] ... (eqlytics <command> -h for help)")
+	fmt.Fprintln(os.Stderr, "usage: eqlytics [serve|parse|query|compact|mcp|coverage|import-settings|version] ... (eqlytics <command> -h for help)")
 	os.Exit(2)
 }
 
