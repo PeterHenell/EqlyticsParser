@@ -29,6 +29,8 @@
 //	POST /api/analytics/encounters/merge  copy several encounters into one
 //	                        ({"encounters": [{"log_id", "id"}], "name"})
 //	POST /api/analytics/sql the SQL console: one read-only SELECT ({"sql"})
+//	/mcp                    MCP server (streamable HTTP) with the analytics
+//	                        tools and live_snapshot, for AI agents
 //	GET  /                  the web UI (web/, built into web/dist), or a
 //	                        minimal fallback page when the UI was not built
 //
@@ -201,6 +203,10 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.HandleFunc("POST /api/update/install", s.installUpdate)
 	s.analyticsRoutes(mux)
+	mcpH := s.mcpHandler()
+	for _, m := range []string{"GET", "POST", "DELETE"} {
+		mux.Handle(m+" /mcp", mcpH)
+	}
 	mux.Handle("GET /api/live", s.hub)
 	mux.Handle("GET /", uiHandler())
 	return guard(mux)

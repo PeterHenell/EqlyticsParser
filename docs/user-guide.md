@@ -137,6 +137,49 @@ by itself. The folder that holds `eqlytics.exe` must be one you can write to.
 Versions before 1.2 cannot update themselves: download that release by hand
 once.
 
+## Let an AI agent analyse your fights
+
+Eqlytics is also an MCP server, so an AI agent such as Claude can look
+through your saved fights itself and answer questions like "why was my DPS
+lower on the Sandman last night than the week before?". The agent can only
+read: it lists characters and encounters, opens an encounter's breakdown,
+follows a player's trend, checks which log lines were not understood, and
+runs its own read-only SQL. It cannot change or delete anything, and nothing
+outside the data folder can be read.
+
+There are two ways to connect it:
+
+- **While Eqlytics is running**, point the agent at
+  `http://127.0.0.1:7070/mcp`. This one also shows the fight going on right
+  now (`live_snapshot`). In Claude Code:
+
+  ```
+  claude mcp add --transport http eqlytics http://127.0.0.1:7070/mcp
+  ```
+
+- **Without the app running**, let the agent start Eqlytics itself with the
+  `mcp` command. It reads the data folder from your settings (or `-data
+  DIR`). In Claude Code:
+
+  ```
+  claude mcp add eqlytics -- C:\path\to\eqlytics.exe mcp
+  ```
+
+  For Claude Desktop, add this to its `claude_desktop_config.json`
+  (Settings, Developer, Edit Config) and restart it:
+
+  ```json
+  {
+    "mcpServers": {
+      "eqlytics": { "command": "C:\\path\\to\\eqlytics.exe", "args": ["mcp"] }
+    }
+  }
+  ```
+
+Then ask in plain words, for example "Compare Anamorf's last three
+encounters against Xaendar" or "Which of my spells crit most often this
+week?".
+
 ## Where things are kept
 
 - Settings: `%AppData%\eqlytics\config.json`
@@ -158,5 +201,6 @@ eqlytics parse -out data eqlog_Char_server.txt       import a log without the UI
 eqlytics parse -parser ratquest-emu -out data eqlog_Char_server.txt
 eqlytics coverage -parser ratquest-emu eqlog_Char_server.txt   lines the parser does not know
 eqlytics query -data data "SELECT * FROM encounters ORDER BY damage_dealt DESC LIMIT 10"
+eqlytics mcp                                         MCP server on stdin/stdout for AI agents
 eqlytics version
 ```

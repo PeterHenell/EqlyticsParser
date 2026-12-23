@@ -70,7 +70,12 @@ The Live view shows the current encounter (timer, raid DPS, enemies), DPS over t
 | POST | `/api/shutdown` | save and exit (the Quit button); needs the `X-Eqlytics-Quit` header |
 | GET | `/api/analytics/overview`, `encounters`, `encounter`, `actors`, `trend`, `coverage` | predefined DuckDB queries over the data folder (filters: `character`, `server`, `from`, `to`, `enemy`, `min_duration`) |
 | POST | `/api/analytics/sql` | SQL tab: one read-only `SELECT` (`{"sql": ...}`), at most 1,000 rows; DuckDB may read only the data folder |
+| GET, POST, DELETE | `/mcp` | MCP server (streamable HTTP) for AI agents: the analytics tools below plus `live_snapshot` |
 | GET | `/api/live` | Server-Sent Events: a full `snapshot` every second (current encounter with DPS, 10 s rolling DPS, damage taken, healing, overheal, top spells; session totals; last 30 encounters; kill/death feed) |
+
+### MCP server (agents)
+
+`internal/mcpserver` exposes the analytics to AI agents over the Model Context Protocol (official Go SDK), on stdio with `eqlytics mcp [-data DIR]` and on the running app at `/mcp`. Tools, all read-only: `list_characters`, `list_encounters`, `get_encounter` (sections cut to the top 25 rows, or one `actor`, with `omitted` counts; timeline and SQL on request), `list_actors`, `actor_trend`, `parser_coverage`, `describe_data`, `run_sql` (the SQL tab's single-SELECT check and sandbox), and `live_snapshot` on `/mcp` only. The server instructions (`internal/mcpserver/instructions.go`) explain fights, encounters, owners and the metric definitions to the agent; keep them in step with `internal/analytics`.
 
 Realtime figures use the same definitions as the DuckDB queries in `internal/metrics`; a test checks they match for every encounter in the excerpt.
 
@@ -146,5 +151,6 @@ Layout so far:
 | `internal/pipeline` | reader -> parser -> enricher -> sink goroutines |
 | `internal/store/parquet` | Parquet writer, manifest, compaction |
 | `internal/store/duck` | in-process DuckDB with views over the data folder |
-| `cmd/eqlytics` | CLI: `parse`, `query`, `compact`, `coverage` |
+| `internal/mcpserver` | MCP tools for AI agents over `internal/analytics` |
+| `cmd/eqlytics` | CLI: `parse`, `query`, `compact`, `coverage`, `mcp` |
 | `testdata/sample-excerpt.txt` | ~3k real lines covering every shape in a 1.18M-line raid log, with golden output |
