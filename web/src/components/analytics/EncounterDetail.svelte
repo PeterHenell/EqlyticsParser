@@ -146,6 +146,8 @@
   const healTotal = $derived(d?.healing.reduce((s, a) => s + a.effective, 0) ?? 0)
   const spellTotal = (rows: SpellRow[]) => rows.reduce((s, r) => s + r.total, 0)
   const panel = 'rounded-xl border border-zinc-800 bg-zinc-900/60 p-4'
+  const action =
+    'shrink-0 rounded-md border border-zinc-500 bg-zinc-800 px-3 py-1 text-sm font-medium text-zinc-100 hover:border-amber-400 hover:text-amber-300 aria-expanded:border-amber-400 aria-expanded:text-amber-300'
 </script>
 
 {#snippet actorName(a: { actor: string; is_player: boolean })}
@@ -203,18 +205,18 @@
             </form>
             {#if renameError}<p class="mt-1 text-xs text-rose-300" role="alert">{renameError}</p>{/if}
           {:else}
-            <div class="mt-1 flex items-baseline gap-3">
-              <h1 class="truncate text-2xl font-semibold tracking-tight text-zinc-50">{encounterTitle(e)}</h1>
-              <button class="shrink-0 text-xs text-zinc-500 hover:text-amber-300" onclick={startRename} title="Give this encounter your own name, e.g. what a dummy test was about"
+            <div class="mt-1 flex flex-wrap items-center gap-2">
+              <h1 class="mr-1 min-w-0 truncate text-2xl font-semibold tracking-tight text-zinc-50">{encounterTitle(e)}</h1>
+              <button class={action} onclick={startRename} title="Give this encounter your own name, e.g. what a dummy test was about"
                 >Rename</button
               >
               <button
-                class="shrink-0 text-xs text-zinc-500 hover:text-amber-300"
+                class={action}
                 aria-expanded={trimming}
                 onclick={() => (trimming = !trimming)}
                 title="Cut off the start and end, e.g. when damage over time keeps ticking on a training dummy">Trim…</button
               >
-              <a href={compareHref(e)} class="shrink-0 text-xs text-zinc-500 hover:text-amber-300" title="Compare this encounter with another one">Compare…</a>
+              <a href={compareHref(e)} class={action} title="Compare this encounter with another one">Compare…</a>
             </div>
             {#if e.name || merged}<div class="mt-0.5 text-xs text-zinc-500">
                 {#if merged}Merged from {e.sources!.length} encounters{" · "}{/if}Enemy: {e.primary_enemy}

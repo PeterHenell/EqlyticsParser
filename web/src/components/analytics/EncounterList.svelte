@@ -127,11 +127,11 @@
               href={compareHref(compare.picks[0], compare.picks[1])}
               class="rounded-md px-3 py-1 font-medium {compare.picks.length === 2
                 ? 'bg-amber-500 text-zinc-950 hover:bg-amber-400'
-                : 'border border-zinc-700 text-zinc-300 hover:text-zinc-100'}">{compare.picks.length === 2 ? 'Compare' : 'Compare with…'}</a
+                : 'border border-zinc-500 bg-zinc-800 text-zinc-100 hover:border-amber-400 hover:text-amber-300'}">{compare.picks.length === 2 ? 'Compare' : 'Compare with…'}</a
             >
           {/if}
           {#if compare.picks.length >= 2}
-            <button class="rounded-md border border-zinc-700 px-3 py-1 font-medium text-zinc-300 hover:text-zinc-100" onclick={() => (merging = !merging)}
+            <button class="rounded-md border border-zinc-500 bg-zinc-800 px-3 py-1 font-medium text-zinc-100 hover:border-amber-400 hover:text-amber-300" onclick={() => (merging = !merging)}
               >Merge…</button
             >
           {/if}
