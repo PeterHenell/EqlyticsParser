@@ -15,13 +15,13 @@ import (
 	pq "github.com/parquet-go/parquet-go"
 )
 
-// Copies: renaming or merging encounters never rewrites the parsed data.
+// Copies: renaming, merging or trimming encounters never rewrites the parsed data.
 // Instead the rows of the source encounters (events, fights, encounter) are
 // copied into new part files under a log id of their own ("copy" + hex),
 // with the new name, and the copy lists its sources. The sources stay as
 // they are and are still listed. A reparse purges only the parsed log's own parts, so copies survive
 // Reparsing a log (purge) deletes the copies made from it too, so the user
-// renames and merges again on the fresh data (Peter's call, 2026-12-17).
+// renames, merges and trims again on the fresh data (Peter's call, 2026-12-17).
 
 // CopyPrefix starts the log id of every copy.
 const CopyPrefix = "copy"
@@ -148,14 +148,23 @@ func CopyEncounters(data string, srcs []EncounterRef, name string) (*EncounterRo
 		}
 	}
 
+	if err := writeCopy(data, character, server, &enc, combats, events); err != nil {
+		return nil, err
+	}
+	return &enc, nil
+}
+
+// writeCopy stores a copy: its events (by date), fights and encounter row.
+func writeCopy(data, character, server string, enc *EncounterRow, combats []CombatRow, events map[string][]EventRow) error {
+	id := enc.LogID
 	// Events and fights first, the encounter last: queries start from the
 	// encounter, so it appears only once its rows are all there.
 	var written []string
-	fail := func(err error) (*EncounterRow, error) {
+	fail := func(err error) error {
 		for _, p := range written {
 			os.Remove(p)
 		}
-		return nil, err
+		return err
 	}
 	dates := make([]string, 0, len(events))
 	for d := range events {
@@ -185,10 +194,10 @@ func CopyEncounters(data string, srcs []EncounterRef, name string) (*EncounterRo
 		written = append(written, p)
 	}
 	d := enc.StartTS.Format("2006-01-02")
-	if _, err := writeFile(partitionDir(data, Encounters, character, server, d), partName(id, enc.EncounterID, enc.EncounterID), []EncounterRow{enc}); err != nil {
+	if _, err := writeFile(partitionDir(data, Encounters, character, server, d), partName(id, enc.EncounterID, enc.EncounterID), []EncounterRow{*enc}); err != nil {
 		return fail(err)
 	}
-	return &enc, nil
+	return nil
 }
 
 // RenameCopy changes the name of a copy, rewriting only the copy's own

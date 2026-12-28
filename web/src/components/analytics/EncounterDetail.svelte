@@ -6,6 +6,7 @@
   import { longDateTime } from '../../lib/datetime'
   import { raidColor, seriesColors } from '../../lib/colors'
   import DataTable from './DataTable.svelte'
+  import TrimPanel from './TrimPanel.svelte'
   import SqlLink from '../SqlLink.svelte'
   import { forActor } from '../../lib/sql.svelte'
   import EChart, { axis, tooltip, type Option } from './EChart.svelte'
@@ -20,6 +21,7 @@
 
   $effect(() => {
     d = null
+    trimming = false
     error = ''
     analytics
       .encounter(logId, id)
@@ -57,6 +59,7 @@
       saving = false
     }
   }
+  let trimming = $state(false)
   const merged = $derived((d?.encounter.sources?.length ?? 0) > 1)
   const focus = (el: HTMLInputElement) => {
     el.focus()
@@ -205,6 +208,12 @@
               <button class="shrink-0 text-xs text-zinc-500 hover:text-amber-300" onclick={startRename} title="Give this encounter your own name, e.g. what a dummy test was about"
                 >Rename</button
               >
+              <button
+                class="shrink-0 text-xs text-zinc-500 hover:text-amber-300"
+                aria-expanded={trimming}
+                onclick={() => (trimming = !trimming)}
+                title="Cut off the start and end, e.g. when damage over time keeps ticking on a training dummy">Trim…</button
+              >
               <a href={compareHref(e)} class="shrink-0 text-xs text-zinc-500 hover:text-amber-300" title="Compare this encounter with another one">Compare…</a>
             </div>
             {#if e.name || merged}<div class="mt-0.5 text-xs text-zinc-500">
@@ -234,6 +243,8 @@
         </dl>
       </div>
     </section>
+
+    {#if trimming}<TrimPanel encounter={e} onclose={() => (trimming = false)} />{/if}
 
     <div class="grid gap-4 xl:grid-cols-[3fr_2fr]">
       <section class={panel}>

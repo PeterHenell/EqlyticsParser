@@ -63,6 +63,14 @@ code-signed). Choose **More info**, then **Run anyway**.
   encounters' rows under the new name, and the originals stay in the list.
   Renaming a copy just changes its name. The enemy filter also finds your
   names.
+- **Trim**: on an encounter page, **Trim…** cuts off the start and end, for
+  example when damage over time keeps ticking on a training dummy after you
+  stopped attacking. Drag the two handles on the chart (or use the arrow
+  keys, or type the times); the end starts out at the last attack when only
+  damage over time follows it. The duration, damage and DPS of the part you
+  keep are shown as you go. The name starts as "Trimmed" plus the encounter's
+  name and can be changed before saving. The trimmed encounter is saved as a
+  new copy; the original stays as it is.
 - **Loot**: every item you looted and the money you got. Type part of a name
   in the search to see if and when an item was looted. **Looted items** has one line per
   item with how often it was looted, first and last time, and what it sold
@@ -114,8 +122,8 @@ already stored keep the old results. **Settings > Reparse the whole log**
 fixes that for the selected log: after you confirm, it deletes everything
 stored from that log (other logs' data stays), reads the file again from the
 first line with the current parser, and keeps following it. Encounters you
-renamed or merged from that log are deleted too: rename and merge them again
-on the fresh data. Whatever was
+renamed, merged or trimmed from that log are deleted too: rename, merge and
+trim them again on the fresh data. Whatever was
 running (following or a replay) is stopped first. The header shows
 **Reparsing** until it has caught up.
 

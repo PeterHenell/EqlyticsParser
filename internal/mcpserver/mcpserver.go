@@ -11,7 +11,7 @@
 //	                                 ("eqlytics serve"), which also has
 //	                                 live_snapshot
 //
-// Every tool only reads. Renaming and merging encounters stay in the UI.
+// Every tool only reads. Renaming, merging and trimming encounters stay in the UI.
 package mcpserver
 
 import (
@@ -54,7 +54,7 @@ type Filter struct {
 	Server       string `json:"server,omitempty" jsonschema:"server name, exactly as in list_characters"`
 	From         string `json:"from,omitempty" jsonschema:"first day to include, YYYY-MM-DD"`
 	To           string `json:"to,omitempty" jsonschema:"last day to include, YYYY-MM-DD"`
-	Enemy        string `json:"enemy,omitempty" jsonschema:"part of an enemy name or of a name given to a renamed or merged encounter, case-insensitive"`
+	Enemy        string `json:"enemy,omitempty" jsonschema:"part of an enemy name or of a name given to a renamed, merged or trimmed encounter, case-insensitive"`
 	MinDurationS int64  `json:"min_duration_s,omitempty" jsonschema:"only encounters lasting at least this many seconds"`
 }
 
@@ -108,7 +108,7 @@ func New(o Options) *mcp.Server {
 			return svc.Overview(ctx)
 		})
 	add(s, o, tool("list_encounters", "List encounters",
-		"Encounters (a group of overlapping fights, e.g. a raid boss with its adds) matching the filter, newest first, with duration, primary enemy, damage dealt and taken, healing, overheal, kills and DPS. Renamed and merged encounters are copies: they have is_copy and a name, and the originals are listed too. Use log_id and id with get_encounter."),
+		"Encounters (a group of overlapping fights, e.g. a raid boss with its adds) matching the filter, newest first, with duration, primary enemy, damage dealt and taken, healing, overheal, kills and DPS. Renamed, merged and trimmed encounters are copies: they have is_copy and a name, and the originals are listed too. Use log_id and id with get_encounter."),
 		func(ctx context.Context, svc *analytics.Service, in listEncountersIn) (any, error) {
 			limit := in.Limit
 			if limit <= 0 {

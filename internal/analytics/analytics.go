@@ -7,7 +7,6 @@ package analytics
 import (
 	"context"
 	"fmt"
-	"math"
 	"strings"
 	"time"
 
@@ -99,9 +98,9 @@ type EncounterRow struct {
 	Start        time.Time `json:"start"`
 	DurationS    int64     `json:"duration_s"`
 	PrimaryEnemy string    `json:"primary_enemy"`
-	// Name is the name the user gave a copy (renamed or merged encounters).
+	// Name is the name the user gave a copy (renamed, merged or trimmed encounters).
 	Name string `json:"name,omitempty"`
-	// IsCopy marks a renamed or merged encounter; Sources are the
+	// IsCopy marks a renamed, merged or trimmed encounter; Sources are the
 	// "log_id:id" of the encounters it was copied from.
 	IsCopy      bool     `json:"is_copy,omitempty"`
 	Sources     []string `json:"sources,omitempty"`
@@ -286,7 +285,7 @@ FROM encounters WHERE log_id = $1 AND encounter_id = $2 LIMIT 1`, logID, id)
 	// spans first start to last end, while rates use the summed durations.
 	span := dur
 	if end := r.ts(0, "end_ts"); !end.IsZero() {
-		span = max(span, int64(math.Ceil(end.Sub(d.Encounter.Start).Seconds())))
+		span = max(span, int64(end.Sub(d.Encounter.Start)/time.Second)+1) // inclusive seconds
 	}
 
 	d.Queries = map[string]string{}

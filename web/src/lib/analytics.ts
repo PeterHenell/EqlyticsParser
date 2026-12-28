@@ -31,7 +31,7 @@ export interface EncounterRow {
   primary_enemy: string
   /** The name the user gave the encounter, if any. */
   name?: string
-  /** A renamed or merged copy; sources are the "log_id:id" it was made from. */
+  /** A renamed, merged or trimmed copy; sources are the "log_id:id" it was made from. */
   is_copy?: boolean
   sources?: string[]
   enemies: number
@@ -126,6 +126,17 @@ export interface EncounterDetail {
   timeline: Timeline
   /** The SQL behind each section, with this encounter's values filled in. */
   queries?: Partial<Record<'fights' | 'damage' | 'taken' | 'healing' | 'heals_received' | 'damage_skills' | 'damage_types' | 'heal_spells' | 'timeline', string>>
+}
+
+/** Second by second damage of an encounter, to pick the part to keep when trimming. */
+export interface Activity {
+  span_s: number
+  /** The stretches its duration counts (more than one for a merge). */
+  segments: { from_s: number; to_s: number }[]
+  /** Only seconds with damage; s counts from the encounter's start. */
+  seconds: { s: number; direct: number; dot: number }[]
+  /** Second of the last attack; later there is only damage over time. -1 when none. */
+  last_attack_s: number
 }
 
 export interface Actor {
@@ -279,6 +290,10 @@ export const analytics = {
   rename: (log_id: string, id: number, name: string) => send<EncounterRow>('PUT', 'encounter/name', { log_id, id, name }),
   /** Copies several encounters into one new, named encounter. */
   merge: (encounters: { log_id: string; id: number }[], name: string) => send<EncounterRow>('POST', 'encounters/merge', { encounters, name }),
+  activity: (log_id: string, id: number) => get<Activity>('encounter/activity', { log_id, id }),
+  /** Copies seconds from_s (included) to to_s (not included) into a new, named encounter. */
+  trim: (log_id: string, id: number, from_s: number, to_s: number, name: string) =>
+    send<EncounterRow>('POST', 'encounter/trim', { log_id, id, from_s, to_s, name }),
   sql: async (sql: string) =>
     parse<ConsoleResult>(
       await fetch('/api/analytics/sql', {
