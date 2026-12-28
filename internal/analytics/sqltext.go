@@ -2,6 +2,7 @@ package analytics
 
 import (
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -11,11 +12,17 @@ import (
 // literals, so the query behind an analytics section can be opened and
 // run as-is in the SQL tab.
 func SQLText(q string, args ...any) string {
-	for i := len(args); i >= 1; i-- { // $10 before $1
-		q = strings.ReplaceAll(q, "$"+strconv.Itoa(i), literal(args[i-1]))
-	}
+	// In one pass, so a "$1" typed into a filter is not replaced in turn.
+	q = placeholder.ReplaceAllStringFunc(q, func(p string) string {
+		if i, _ := strconv.Atoi(p[1:]); i >= 1 && i <= len(args) {
+			return literal(args[i-1])
+		}
+		return p
+	})
 	return strings.TrimSpace(q)
 }
+
+var placeholder = regexp.MustCompile(`\$\d+`)
 
 func literal(v any) string {
 	switch v := v.(type) {

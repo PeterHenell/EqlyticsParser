@@ -2048,7 +2048,7 @@
 {"ts":"2023-08-16T09:15:17Z","type":"slain","source":"Truffles","target":"A sand scarab","line":"A sand scarab has been slain by Truffles!"}
 {"ts":"2023-08-16T09:15:20Z","type":"dot","source":"You","target":"A zombie","spell":"Argendev's Venom Rk. II","amount":215,"line":"A zombie has taken 215 damage from your Argendev's Venom Rk. II."}
 {"ts":"2023-08-16T09:15:20Z","type":"slain","source":"You","target":"a zombie","line":"You have slain a zombie!"}
-{"ts":"2023-08-16T09:15:42Z","type":"unknown","line":"You receive 44 platinum, 2 gold, 8 silver and 7 copper as your split (with a bonus)."}
+{"ts":"2023-08-16T09:15:42Z","type":"money","source":"You","verb":"split","amount":44287,"line":"You receive 44 platinum, 2 gold, 8 silver and 7 copper as your split (with a bonus)."}
 {"ts":"2023-08-16T09:15:42Z","type":"slain","source":"Truffles","target":"A sand giant elite","line":"A sand giant elite has been slain by Truffles!"}
 {"ts":"2023-08-16T09:15:57Z","type":"slain","source":"Truffles","target":"A sand giant elite","line":"A sand giant elite has been slain by Truffles!"}
 {"ts":"2023-08-16T09:16:15Z","type":"loot","source":"You","target":"a sand giant elite's corpse","item":"Essence of Sunlight","item_qty":1,"line":"--You have looted an Essence of Sunlight from a sand giant elite's corpse.--"}
@@ -2697,7 +2697,7 @@
 {"ts":"2023-08-22T19:18:13Z","type":"melee","source":"Julliette","target":"a personal servant","verb":"punches","amount":798,"line":"Julliette punches a personal servant for 798 points of damage."}
 {"ts":"2023-08-22T19:18:13Z","type":"miss","source":"A personal servant","target":"Slave","verb":"hit","outcome":"absorb","line":"A personal servant tries to hit Slave, but Slave's magical skin absorbs the blow!"}
 {"ts":"2023-08-22T19:18:14Z","type":"melee","source":"Julliette","target":"a personal servant","verb":"punches","amount":3359,"modifiers":["Critical"],"line":"Julliette punches a personal servant for 3359 points of damage. (Critical)"}
-{"ts":"2023-08-22T19:18:24Z","type":"unknown","line":"You receive 5 gold and 9 silver as your split (with a bonus)."}
+{"ts":"2023-08-22T19:18:24Z","type":"money","source":"You","verb":"split","amount":590,"line":"You receive 5 gold and 9 silver as your split (with a bonus)."}
 {"ts":"2023-08-22T19:18:39Z","type":"unknown","line":"Codie's mind fills with a focus on the arcane."}
 {"ts":"2023-08-22T19:18:45Z","type":"chat","source":"Splixxer","line":"Splixxer tells the guild, 'Hi Ricin'"}
 {"ts":"2023-08-22T19:19:08Z","type":"begin_cast","source":"Khalshazar","verb":"casting","spell":"Dispense Warm Milk","line":"Khalshazar begins casting Dispense Warm Milk."}
@@ -2708,7 +2708,7 @@
 {"ts":"2023-08-22T19:19:42Z","type":"melee","source":"Zyrtex","target":"a personal servant","verb":"punches","amount":1921,"line":"Zyrtex punches a personal servant for 1921 points of damage."}
 {"ts":"2023-08-22T19:19:44Z","type":"miss","source":"A personal servant","target":"Zyrtex","verb":"hit","outcome":"block","line":"A personal servant tries to hit Zyrtex, but Zyrtex blocks!"}
 {"ts":"2023-08-22T19:19:48Z","type":"miss","source":"A personal servant","target":"Zyrtex","verb":"hit","outcome":"miss","line":"A personal servant tries to hit Zyrtex, but misses!"}
-{"ts":"2023-08-22T19:19:54Z","type":"unknown","line":"You receive 4 gold, 4 silver and 2 copper as your split (with a bonus)."}
+{"ts":"2023-08-22T19:19:54Z","type":"money","source":"You","verb":"split","amount":442,"line":"You receive 4 gold, 4 silver and 2 copper as your split (with a bonus)."}
 {"ts":"2023-08-22T19:20:14Z","type":"unknown","line":"Swann shrinks."}
 {"ts":"2023-08-22T19:20:24Z","type":"unknown","line":"The raid leader has locked the raid.  You may not invite new members until the raid is unlocked again."}
 {"ts":"2023-08-22T19:20:53Z","type":"begin_cast","source":"Khalshazar","verb":"casting","spell":"Dispense Warm Milk","line":"Khalshazar begins casting Dispense Warm Milk."}
@@ -2719,7 +2719,7 @@
 {"ts":"2023-08-22T19:21:51Z","type":"miss","source":"A tower warden sergeant","target":"Xenvo","verb":"slash","outcome":"riposte","line":"A tower warden sergeant tries to slash Xenvo, but Xenvo ripostes!"}
 {"ts":"2023-08-22T19:21:54Z","type":"melee","source":"Stormclaw","target":"a tower warden sergeant","verb":"bashes","amount":194,"modifiers":["Critical"],"line":"Stormclaw bashes a tower warden sergeant for 194 points of damage. (Critical)"}
 {"ts":"2023-08-22T19:21:57Z","type":"miss","source":"Xenvo","target":"a tower warden sergeant","verb":"punch","outcome":"miss","modifiers":["Flurry"],"line":"Xenvo tries to punch a tower warden sergeant, but misses! (Flurry)"}
-{"ts":"2023-08-22T19:22:03Z","type":"unknown","line":"You receive 3 gold, 7 silver and 6 copper as your split (with a bonus)."}
+{"ts":"2023-08-22T19:22:03Z","type":"money","source":"You","verb":"split","amount":376,"line":"You receive 3 gold, 7 silver and 6 copper as your split (with a bonus)."}
 {"ts":"2023-08-22T19:22:39Z","type":"affected","source":"Stormclaw","spell":"imbued with the spirit of Kron","line":"Stormclaw is imbued with the spirit of Kron."}
 {"ts":"2023-08-22T19:23:25Z","type":"unknown","line":"Kaiam's eyes tingle."}
 {"ts":"2023-08-22T19:23:58Z","type":"chat","source":"A tower warden","line":"A tower warden shouts, 'Halt! You are not allowed to pass!'"}

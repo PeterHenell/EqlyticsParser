@@ -2,7 +2,11 @@
   import type { CharacterSummary } from '../../lib/analytics'
   import { filter } from '../../lib/filter.svelte'
 
-  let { characters, showEnemy = true }: { characters: CharacterSummary[]; showEnemy?: boolean } = $props()
+  let {
+    characters,
+    showEnemy = true,
+    showDuration = true,
+  }: { characters: CharacterSummary[]; showEnemy?: boolean; showDuration?: boolean } = $props()
 
   const key = (c: { character: string; server: string }) => (c.character ? `${c.character}|${c.server}` : '')
   let enemy = $state(filter.value.enemy)
@@ -25,7 +29,13 @@
     filter.value.to = to.toISOString().slice(0, 10)
   }
   const active = $derived(
-    !!(filter.value.character || filter.value.from || filter.value.to || filter.value.enemy || filter.value.min_duration),
+    !!(
+      filter.value.character ||
+      filter.value.from ||
+      filter.value.to ||
+      (showEnemy && filter.value.enemy) ||
+      (showDuration && filter.value.min_duration)
+    ),
   )
   const input = 'rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-sm text-zinc-200'
 </script>
@@ -55,14 +65,16 @@
       <input class="mt-1 block w-48 {input}" placeholder="any" bind:value={enemy} oninput={typed} />
     </label>
   {/if}
-  <label class="text-xs text-zinc-400"
-    >Longer than
-    <select class="mt-1 block {input}" bind:value={filter.value.min_duration}>
-      {#each [[0, 'any'], [10, '10 s'], [30, '30 s'], [60, '1 min'], [180, '3 min'], [600, '10 min']] as [v, l] (v)}
-        <option value={v}>{l}</option>
-      {/each}
-    </select>
-  </label>
+  {#if showDuration}
+    <label class="text-xs text-zinc-400"
+      >Longer than
+      <select class="mt-1 block {input}" bind:value={filter.value.min_duration}>
+        {#each [[0, 'any'], [10, '10 s'], [30, '30 s'], [60, '1 min'], [180, '3 min'], [600, '10 min']] as [v, l] (v)}
+          <option value={v}>{l}</option>
+        {/each}
+      </select>
+    </label>
+  {/if}
   {#if active}
     <button
       class="pb-2 text-xs text-zinc-500 hover:text-zinc-300"

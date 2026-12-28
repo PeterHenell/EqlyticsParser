@@ -1,7 +1,7 @@
-// Hash routes: #/live (default), #/analytics[/tab[/...]], #/sql[/query], #/settings.
-export type Route = 'live' | 'analytics' | 'sql' | 'settings'
+// Hash routes: #/live (default), #/analytics[/tab[/...]], #/loot, #/sql[/query], #/settings.
+export type Route = 'live' | 'analytics' | 'loot' | 'sql' | 'settings'
 
-const routes: Route[] = ['live', 'analytics', 'sql', 'settings']
+const routes: Route[] = ['live', 'analytics', 'loot', 'sql', 'settings']
 
 function parse(): { route: Route; params: string[] } {
   const parts = location.hash

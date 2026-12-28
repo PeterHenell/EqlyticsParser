@@ -27,6 +27,7 @@
   const tabs: { id: Route; label: string }[] = [
     { id: 'live', label: 'Live' },
     { id: 'analytics', label: 'Analytics' },
+    { id: 'loot', label: 'Loot' },
     { id: 'sql', label: 'SQL' },
     { id: 'settings', label: 'Settings' },
   ]

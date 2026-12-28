@@ -63,6 +63,14 @@ code-signed). Choose **More info**, then **Run anyway**.
   encounters' rows under the new name, and the originals stay in the list.
   Renaming a copy just changes its name. The enemy filter also finds your
   names.
+- **Loot**: every item you looted and the money you got. Type part of a name
+  in the search to see if and when an item was looted. **Looted items** has one line per
+  item with how often it was looted, first and last time, and what it sold
+  for (click a header to sort, click an item to see each time it was looted);
+  **Recently looted** lists each one, newest first, with where it went
+  (inventory, bank, sold or destroyed, on servers that log that). Below are
+  the money per day, the biggest money drops and the latest money. Every
+  section title opens its query in the SQL tab.
 - **SQL**: run your own queries over the saved fights and see the results.
   Only a single read-only SELECT is allowed, and it can read nothing outside
   the data folder, so a query cannot change or damage your data.
@@ -92,7 +100,9 @@ servers. Settings has a **Log format (parser)** choice for that:
   heal after it as a crit, with N as the full heal (the rest is overheal).
   "Flow scores a critical hit! (N)" and "Flow lands a Crippling Blow!(N)"
   mark the melee hit before them as a crit, and "You deliver a critical
-  blast! (N) (Spell)" marks your next damage with that spell.
+  blast! (N) (Spell)" marks your next damage with that spell. The server's
+  `[NMS]` lines give the loot: items added to inventory or bank, sold from
+  the loot window or destroyed, and money from corpses.
 
 A change applies to lines read from then on. To read fights you already
 imported again, use **Reparse the whole log** (below).

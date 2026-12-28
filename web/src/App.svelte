@@ -16,6 +16,10 @@
     {#await import('./components/analytics/Analytics.svelte') then m}
       <m.default />
     {/await}
+  {:else if router.route === 'loot'}
+    {#await import('./components/Loot.svelte') then m}
+      <m.default />
+    {/await}
   {:else if router.route === 'sql'}
     {#await import('./components/SqlView.svelte') then m}
       <m.default />
