@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -135,6 +136,11 @@ func (s *Server) analyticsRoutes(mux *http.ServeMux) {
 	})
 	handle("GET", "coverage", func(ctx context.Context, svc *analytics.Service, r *http.Request) (any, error) {
 		return svc.Coverage(ctx, filterFrom(r))
+	})
+	handle("GET", "loot", func(ctx context.Context, svc *analytics.Service, r *http.Request) (any, error) {
+		q := r.URL.Query()
+		return svc.Loot(ctx, analytics.LootFilter{Character: q.Get("character"), Server: q.Get("server"), From: q.Get("from"),
+			To: q.Get("to"), Search: strings.TrimSpace(q.Get("search")), Everyone: q.Get("everyone") == "1"})
 	})
 	handle("POST", "sql", func(ctx context.Context, svc *analytics.Service, r *http.Request) (any, error) {
 		var body struct {

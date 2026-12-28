@@ -50,6 +50,26 @@ var ratquestCases = []struct {
 		model.Event{Type: model.Heal, Source: "Flow`s Doppelganger Azia (Owner: Flow)", Target: "Flow", Verb: "healed", Spell: "Healing Burst V", Amount: 516, Intended: 516}},
 	{"[Wed Dec 09 14:30:00 2026] You have been healed for 193 points of damage.",
 		model.Event{Type: model.Heal, Source: "You", Target: "You", Verb: "healed", Spell: model.UnnamedHeal, Amount: 193, Intended: 193}},
+	// Loot and money.
+	{"[Wed Dec 09 16:01:30 2026] [NMS] Lustrous Russet Gauntlets (Legendary) added to inventory.",
+		model.Event{Type: model.Loot, Source: "You", Verb: "inventory", Item: "Lustrous Russet Gauntlets (Legendary)", ItemQty: 1}},
+	{"[Wed Dec 09 16:01:30 2026] [NMS] Fire Opal added to your bank.",
+		model.Event{Type: model.Loot, Source: "You", Verb: "bank", Item: "Fire Opal", ItemQty: 1}},
+	{"[Wed Dec 09 16:02:51 2026] [NMS] Rune of Crippling sold for 3 platinum and 5 gold.",
+		model.Event{Type: model.Loot, Source: "You", Verb: "sold", Item: "Rune of Crippling", ItemQty: 1, Amount: 3500}},
+	{"[Wed Dec 09 16:02:51 2026] [NMS] Staff of Forbidden Rites (Enchanted) sold for 2,150 platinum.",
+		model.Event{Type: model.Loot, Source: "You", Verb: "sold", Item: "Staff of Forbidden Rites (Enchanted)", ItemQty: 1, Amount: 2_150_000}},
+	{"[Wed Dec 09 16:02:51 2026] [NMS] Shissar Fangs (Enchanted) has no sell value - destroyed.",
+		model.Event{Type: model.Loot, Source: "You", Verb: "destroyed", Item: "Shissar Fangs (Enchanted)", ItemQty: 1}},
+	{"[Wed Dec 09 16:01:57 2026] [NMS] You receive 1 gold, 1 silver, and 7 copper.",
+		model.Event{Type: model.Money, Source: "You", Verb: "corpse", Amount: 117}},
+	{"[Wed Dec 09 18:03:26 2026] You receive 1000 platinum .",
+		model.Event{Type: model.Money, Source: "You", Verb: "received", Amount: 1_000_000}},
+	{"[Thu Dec 10 09:34:26 2026] You receive 16 platinum 4 gold 3 silver 2 copper from Sane for the Hotof's Bracer (Legendary)(s).",
+		model.Event{Type: model.Sold, Source: "You", Target: "Sane", Item: "Hotof's Bracer (Legendary)", ItemQty: 1, Amount: 16432}},
+	// Not money.
+	{"[Wed Dec 09 17:13:32 2026] You receive 1 Emperor's Favor.", model.Event{Type: model.Unknown}},
+	{"[Wed Dec 09 17:13:32 2026] Bob says, '[NMS] Fire Opal added to inventory.'", model.Event{Type: model.Chat, Source: "Bob"}},
 }
 
 func TestRatquestCases(t *testing.T) {

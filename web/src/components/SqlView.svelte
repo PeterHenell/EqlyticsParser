@@ -13,7 +13,10 @@ WHERE list_contains(modifiers, 'Critical')
 ORDER BY amount DESC LIMIT 20`],
     ['Longest encounters', `SELECT start_ts, primary_enemy, duration_s, damage_dealt / duration_s AS dps, kills
 FROM encounters ORDER BY duration_s DESC LIMIT 20`],
-    ['Loot', `SELECT ts, source AS looter, item, item_qty FROM events WHERE event_type = 'loot' ORDER BY ts DESC`],
+    ['Loot', `SELECT ts, source AS looter, item, item_qty, verb AS went_to, amount AS sold_copper
+FROM events
+WHERE event_type = 'loot' AND NOT starts_with(log_id, 'copy')
+ORDER BY ts DESC`],
     ['Tables and columns', `SELECT table_name, column_name, data_type FROM information_schema.columns ORDER BY 1, ordinal_position`],
   ]
 
@@ -92,7 +95,7 @@ FROM encounters ORDER BY duration_s DESC LIMIT 20`],
         class="rounded-md bg-amber-500 px-4 py-1.5 text-sm font-medium text-zinc-950 hover:bg-amber-400 disabled:opacity-40">Run</button>
       <span class="text-xs text-zinc-500"
         >Ctrl+Enter · one read-only SELECT · views: events, unparsed, combats, encounters, players · at most 1,000 rows · the title of each section in
-        Analytics opens its query here</span
+        Analytics and Loot opens its query here</span
       >
       {#if result}<span class="ml-auto text-xs text-zinc-400 num">{grouped(result.rows.length)} rows{result.truncated ? ' (cut at 1,000)' : ''} in {result.ms} ms</span>{/if}
     </div>

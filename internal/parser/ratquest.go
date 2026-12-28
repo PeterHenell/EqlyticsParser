@@ -18,6 +18,7 @@ import (
 //   - "You perform an exceptional heal! (N)" before a critical heal
 //   - "Flow scores a critical hit! (N)" / "Flow lands a Crippling Blow!(N)"
 //     after a critical melee hit
+//   - "[NMS] ..." loot and money lines (see ratquestLootRules)
 //   - "You deliver a critical blast! (N) (Spell)" before critical spell damage
 var RatquestEmu = func() *Parser {
 	p := newParser("ratquest-emu", "Ratquest emu parser",
@@ -123,7 +124,8 @@ func ratquestRules() []rule {
 		}
 		out = append(out, r)
 	}
-	return out
+	out = append(out, moneyRules...)
+	return append(out, ratquestLootRules...)
 }
 
 func buildEmuHeal(ev *model.Event, g groups) bool {

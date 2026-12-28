@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { basename, clock, compact, cumulative, duration, pct, ratio, smooth } from './format'
+import { basename, clock, coins, compact, cumulative, duration, pct, ratio, smooth } from './format'
 
 describe('format', () => {
   it('compacts numbers', () => {
@@ -12,6 +12,12 @@ describe('format', () => {
     expect(compact(320_400)).toBe('320k')
     expect(compact(100_000)).toBe('100k')
     expect(compact(10_000_000)).toBe('10M')
+  })
+  it('writes copper as coins', () => {
+    expect(coins(3500)).toBe('3p 5g')
+    expect(coins(117)).toBe('1g 1s 7c')
+    expect(coins(1_234_007)).toBe('1,234p 7c')
+    expect(coins(0)).toBe('0c')
   })
   it('smooths series with a trailing average', () => {
     expect(smooth([10, 0, 0, 10], 2)).toEqual([10, 5, 0, 5])

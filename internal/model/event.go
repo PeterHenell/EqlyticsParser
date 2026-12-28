@@ -22,7 +22,9 @@ const (
 	BeginCast    EventType = "begin_cast"    // X begins casting Spell.
 	Disc         EventType = "disc"          // X activates Spell.
 	Cured        EventType = "cured"         // Y is cured of Spell by X.
-	Loot         EventType = "loot"          // --X has looted a Item from Y.--
+	Loot         EventType = "loot"          // --X has looted a Item from Y.--  (Verb on Ratquest: LootInventory, ...; Amount = copper when sold)
+	Money        EventType = "money"         // You receive N gold ... (Amount in copper, Verb MoneyCorpse, ...)
+	Sold         EventType = "sold"          // You receive N gold from Merchant for the Item(s). (Target = merchant, Amount in copper)
 	Roll         EventType = "roll"          // X rolled a N on Item.
 	Raid         EventType = "raid"          // X joined the raid.
 	Chat         EventType = "chat"          // X tells the guild, '...'
@@ -44,6 +46,22 @@ const Self = "You"
 const (
 	UnnamedHeal  = "Unnamed heal"
 	MeleeLifetap = "Melee lifetap"
+)
+
+// Verbs of Loot events on servers that log where a looted item went. Empty
+// when the log only says it was looted.
+const (
+	LootInventory = "inventory"
+	LootBank      = "bank"
+	LootSold      = "sold"      // sold straight from the loot window
+	LootDestroyed = "destroyed" // had no sell value
+)
+
+// Verbs of Money events.
+const (
+	MoneyCorpse   = "corpse"
+	MoneySplit    = "split"    // a group's share of a corpse
+	MoneyReceived = "received" // no reason logged, e.g. a quest reward
 )
 
 // Event is one parsed log line. Fields that do not apply to a type are empty.

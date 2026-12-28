@@ -4,6 +4,7 @@ package parser
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -44,7 +45,7 @@ func newParser(id, name, desc string, servers []string, rules []rule) *Parser {
 }
 
 // Live reads logs from the official EverQuest servers. It is the default.
-var Live = newParser("live", "EverQuest live", "Official Daybreak servers", nil, liveRules)
+var Live = newParser("live", "EverQuest live", "Official Daybreak servers", nil, append(slices.Clone(liveRules), moneyRules...))
 
 // Parsers lists every parser, the default first.
 func Parsers() []*Parser { return []*Parser{Live, RatquestEmu} }

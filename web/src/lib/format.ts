@@ -19,6 +19,18 @@ export function grouped(n: number): string {
   return Math.round(n).toLocaleString('en-US')
 }
 
+/** Money in copper as the game writes it: 3p 5g 2s 7c. */
+export function coins(copper: number): string {
+  let rest = Math.round(Math.abs(copper))
+  const parts: string[] = []
+  for (const [unit, size] of [['p', 1000], ['g', 100], ['s', 10], ['c', 1]] as const) {
+    const n = Math.floor(rest / size)
+    rest -= n * size
+    if (n > 0) parts.push(grouped(n) + unit)
+  }
+  return (copper < 0 ? '-' : '') + (parts.join(' ') || '0c')
+}
+
 /** Seconds as m:ss or h:mm:ss. */
 export function duration(s: number): string {
   s = Math.max(0, Math.floor(s))

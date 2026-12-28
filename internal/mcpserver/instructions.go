@@ -39,6 +39,15 @@ Metrics (the app's definitions):
 - Melee skill is "Melee: " + verb (e.g. "Melee: slash"); damage_type is the
   resist type of spell damage.
 
+Loot and money (amounts in copper: 1 platinum = 10 gold = 100 silver = 1000):
+- event_type 'loot': item, item_qty, source (looter), target (corpse, if
+  logged). On Ratquest verb says where it went (inventory, bank, sold,
+  destroyed) and amount is what it sold for.
+- 'money': amount received, verb corpse, split (group share) or received
+  (e.g. a quest reward). 'sold': an item sold to a merchant (target).
+- Rows whose log_id starts with 'copy' repeat other rows (renamed or merged
+  encounters): leave them out of loot totals.
+
 Views and key columns (describe_data lists them all):
 - events: log_id, line_no, ts, event_type, source, source_owner, target,
   verb, spell, damage_type, amount, intended_amount, overheal, outcome,
@@ -53,5 +62,5 @@ Views and key columns (describe_data lists them all):
 - unparsed: log lines the parser did not understand (log_id, line_no, ts, raw).
 
 Event types: melee, spell_damage, proc, damage_shield, dot, miss, heal, hot,
-slain, resist, interrupt, begin_cast, disc, cured, loot, roll, raid, chat,
-who, affected, crit, unknown.`
+slain, resist, interrupt, begin_cast, disc, cured, loot, money, sold, roll,
+raid, chat, who, affected, crit, unknown.`

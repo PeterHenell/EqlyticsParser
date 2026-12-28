@@ -158,6 +158,58 @@ export interface Coverage {
   queries?: Partial<Record<'by_type' | 'by_date' | 'shapes', string>>
 }
 
+export interface LootedItem {
+  item: string
+  count: number
+  first: string
+  last: string
+  kept: number
+  sold: number
+  sold_value: number
+  best_price: number
+}
+
+/** One looted item. fate: looted (nothing more logged), inventory, bank, sold, destroyed. */
+export interface LootEvent {
+  log_id: string
+  line_no: number
+  ts: string
+  item: string
+  qty: number
+  looter: string
+  from?: string
+  fate: string
+  copper: number
+}
+
+export interface MoneyEvent {
+  log_id: string
+  line_no: number
+  ts: string
+  kind: string
+  copper: number
+}
+
+/** The loot page. All money is in copper. */
+export interface Loot {
+  totals: {
+    items: number
+    different_items: number
+    sold: number
+    sold_value: number
+    money_looted: number
+    merchants: number
+    other: number
+  }
+  items: LootedItem[]
+  recent: LootEvent[]
+  money_recent: MoneyEvent[]
+  money_top: MoneyEvent[]
+  money_days: { date: string; looted: number; sold_loot: number; merchants: number; other: number }[]
+  has_loot: boolean
+  queries: Partial<Record<'totals' | 'money_total' | 'items' | 'recent' | 'money_recent' | 'money_top' | 'money_days', string>>
+}
+
 export interface ConsoleResult {
   columns: string[]
   rows: unknown[][]
@@ -216,6 +268,8 @@ export const analytics = {
   encounter: (log_id: string, id: number) => get<EncounterDetail>('encounter', { log_id, id }),
   actors: (f: Filter) => get<Actor[]>('actors', fp(f)),
   trend: (f: Filter, actor: string) => get<TrendPoint[]>('trend', { ...fp(f), actor }),
+  loot: (f: Filter, search: string, everyone: boolean) =>
+    get<Loot>('loot', { character: f.character, server: f.server, from: f.from, to: f.to, search, everyone: everyone ? 1 : 0 }),
   coverage: (f: Filter) => get<Coverage>('coverage', fp(f)),
   /**
    * Names an encounter. The parsed rows are not changed: a copy is written
