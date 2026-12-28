@@ -45,8 +45,8 @@ Loot and money (amounts in copper: 1 platinum = 10 gold = 100 silver = 1000):
   destroyed) and amount is what it sold for.
 - 'money': amount received, verb corpse, split (group share) or received
   (e.g. a quest reward). 'sold': an item sold to a merchant (target).
-- Rows whose log_id starts with 'copy' repeat other rows (renamed or merged
-  encounters): leave them out of loot totals.
+- Rows whose log_id starts with 'copy' repeat other rows (renamed, merged
+  or trimmed encounters): leave them out of loot totals.
 
 Views and key columns (describe_data lists them all):
 - events: log_id, line_no, ts, event_type, source, source_owner, target,
@@ -57,7 +57,8 @@ Views and key columns (describe_data lists them all):
   duration_s, damage_dealt, damage_taken, killed, participants, end_reason.
 - encounters: log_id, encounter_id, start_ts, end_ts, duration_s,
   primary_enemy, enemies, damage_dealt, damage_taken, healing, overheal,
-  kills, combat_ids, name and sources (set on renamed or merged copies).
+  kills, combat_ids, name and sources (set on renamed, merged
+  or trimmed copies).
 - players: name, class, level, source.
 - unparsed: log lines the parser did not understand (log_id, line_no, ts, raw).
 

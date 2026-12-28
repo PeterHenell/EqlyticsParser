@@ -28,6 +28,10 @@
 //	                        name; a copy is renamed in place
 //	POST /api/analytics/encounters/merge  copy several encounters into one
 //	                        ({"encounters": [{"log_id", "id"}], "name"})
+//	GET  /api/analytics/encounter/activity  damage per second, for trimming
+//	POST /api/analytics/encounter/trim  copy the seconds from_s (included)
+//	                        to to_s (not included) of an encounter into a new
+//	                        one ({"log_id", "id", "from_s", "to_s", "name"})
 //	POST /api/analytics/sql the SQL console: one read-only SELECT ({"sql"})
 //	/mcp                    MCP server (streamable HTTP) with the analytics
 //	                        tools and live_snapshot, for AI agents

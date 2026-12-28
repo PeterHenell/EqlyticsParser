@@ -128,6 +128,26 @@ func (s *Server) analyticsRoutes(mux *http.ServeMux) {
 		}
 		return svc.Merge(ctx, body.Encounters, body.Name)
 	})
+	handle("GET", "encounter/activity", func(ctx context.Context, svc *analytics.Service, r *http.Request) (any, error) {
+		id, err := strconv.ParseInt(r.URL.Query().Get("id"), 10, 64)
+		if err != nil {
+			return nil, errors.New("id: " + err.Error())
+		}
+		return svc.Activity(ctx, r.URL.Query().Get("log_id"), id)
+	})
+	handle("POST", "encounter/trim", func(ctx context.Context, svc *analytics.Service, r *http.Request) (any, error) {
+		var body struct {
+			LogID string `json:"log_id"`
+			ID    int64  `json:"id"`
+			From  int64  `json:"from_s"`
+			To    int64  `json:"to_s"`
+			Name  string `json:"name"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<14)).Decode(&body); err != nil {
+			return nil, err
+		}
+		return svc.Trim(ctx, body.LogID, body.ID, body.From, body.To, body.Name)
+	})
 	handle("GET", "actors", func(ctx context.Context, svc *analytics.Service, r *http.Request) (any, error) {
 		return svc.Actors(ctx, filterFrom(r))
 	})

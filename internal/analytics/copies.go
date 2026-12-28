@@ -11,8 +11,8 @@ import (
 	"github.com/PeterHenell/EqlyticsParser/internal/store/parquet"
 )
 
-// Renaming and merging write copies of the encounters' rows (see
-// parquet.CopyEncounters); the parsed data is never rewritten.
+// Renaming, merging and trimming write copies of the encounters' rows (see
+// parquet.CopyEncounters and parquet.TrimEncounter); the parsed data is never rewritten.
 
 // MaxNameLen caps an encounter name, in characters.
 const MaxNameLen = 120

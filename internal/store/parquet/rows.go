@@ -80,7 +80,7 @@ type EncounterRow struct {
 	Overheal     int64     `parquet:"overheal"`
 	Kills        int64     `parquet:"kills"`
 	CombatIDs    []int64   `parquet:"combat_ids,list"`
-	// Set on copies only (see CopyEncounters): the name the user gave it,
+	// Set on copies only (see CopyEncounters and TrimEncounter): the name the user gave it,
 	// and the "log_id:encounter_id" of the encounters it was copied from.
 	Name    string   `parquet:"name,optional"`
 	Sources []string `parquet:"sources,list"`
