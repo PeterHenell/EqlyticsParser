@@ -38,6 +38,14 @@
   const st = $derived(live.snap?.status)
   const running = $derived(st?.state === 'tailing' || st?.state === 'starting')
 
+  // Eqlytics switched to another character's log: do not save the old one back.
+  let followed = ''
+  $effect(() => {
+    const path = st?.replay ? '' : (st?.log_path ?? '')
+    if (path && followed && path !== followed && cfg?.log_path === followed) cfg.log_path = path
+    if (path) followed = path
+  })
+
   async function load() {
     try {
       cfg = await api.config()
@@ -193,6 +201,11 @@
         >
         <label class="flex items-center gap-2 self-end pb-2 text-sm text-zinc-300">
           <input type="checkbox" bind:checked={cfg.auto_start} class="accent-amber-500" /> Follow the log when Eqlytics starts</label
+        >
+        <label class="flex items-center gap-2 text-sm text-zinc-300 sm:col-span-2">
+          <input type="checkbox" class="accent-amber-500" checked={!cfg.stay_on_log}
+            onchange={(e) => (cfg!.stay_on_log = !e.currentTarget.checked)} />
+          Switch to the character I am playing (another log in the folder grows while this one is quiet)</label
         >
         {#if desktop}
           <label class="flex items-center gap-2 text-sm text-zinc-300 sm:col-span-2">

@@ -117,6 +117,7 @@ export interface Config {
   roster_path: string
   auto_start: boolean
   archive_mb: number
+  stay_on_log: boolean
   quit_on_close: boolean
 }
 

@@ -215,6 +215,40 @@ file you name, so run it for each archive too.
 Run `eqlytics import-settings path\to\settings.json` to take over the log
 file and fight gap from its `settings.json`.
 
+## Triggers (in development)
+
+A trigger watches the log for a text you choose and answers with a countdown
+timer, a large text, a sound or speech. The overlays, the sounds and the page
+to set triggers up come in later versions. What works now is the part that
+reads the log and decides what fires, with a command to try it:
+
+```
+eqlytics triggers import "Respawn Timer.gtp"       a GINA file, or a .eqtriggers pack
+eqlytics triggers list
+eqlytics triggers on -character Anamorf_aradune "Respawn Timer"
+eqlytics triggers test -on path/to/eqlog_Anamorf_aradune.txt
+eqlytics triggers watch path/to/eqlog_Anamorf_aradune.txt
+eqlytics triggers export "Respawn Timer" respawn.eqtriggers
+```
+
+`test` prints what would have fired in a log and its archives; `watch` prints
+what fires while you play. Triggers are shared by all your characters, in
+`triggers.json` next to the settings file; each character has its own on and
+off switches, in `characters.json`. A trigger runs when it and all folders
+above it are on. Imported folders start switched off.
+
+Expressions ignore upper and lower case. `{C}` stands for your character's
+name, `{S}` for any text and `{N}` for a number, as in GINA, and texts can use
+what was captured: `${mob}`, `${1}`, `{S}`. GINA's clipboard texts and counters
+are not supported, and its packages do not hold their sound files.
+
+## Several characters
+
+Eqlytics follows one log at a time. When you go on with another character,
+whose log lies in the same folder, it switches to that log once the old one
+has been quiet for 10 seconds. To stay on one log, untick **Settings > Switch
+to the character I am playing**.
+
 ## Updates
 
 While it runs, Eqlytics asks GitHub once an hour whether a newer release is
