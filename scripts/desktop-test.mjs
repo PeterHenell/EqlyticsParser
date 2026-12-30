@@ -85,8 +85,9 @@ try {
   let page
   if (win) {
     const { chromium } = createRequire(join(dir, 'x.js'))('playwright-core')
-    const connect = async () => (await chromium.connectOverCDP('http://127.0.0.1:9222')).contexts()[0].pages()[0]
-    page = await until('WebView2 shows the page', connect)
+    // Only one connection: a second one would dismiss the page's dialogs.
+    const browser = await until('WebView2 can be controlled', () => chromium.connectOverCDP('http://127.0.0.1:9222'))
+    page = await until('WebView2 shows the page', () => browser.contexts()[0].pages()[0])
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     const pages = {
