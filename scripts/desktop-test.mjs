@@ -66,7 +66,7 @@ const args = ['-config', join(tmp, 'config.json'), '-log', log, '-data', join(tm
 const env = {
   ...process.env,
   EQLYTICS_UPDATE_API: `http://127.0.0.1:${gh.address().port}/latest`,
-  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222',
+  EQLYTICS_DEBUG_PORT: '9222',
 }
 const start = () => {
   const p = spawn(join(app, exe('eqlytics-desktop')), args, { env, stdio: 'inherit' })

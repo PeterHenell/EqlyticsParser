@@ -159,6 +159,12 @@ func newApp(keepOpen bool) *application.App {
 	if err != nil {
 		cache = os.TempDir()
 	}
+	// For scripts/desktop-test.mjs: WebView2 ignores its own variable
+	// (WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS) in this setup.
+	var browserArgs []string
+	if port := os.Getenv("EQLYTICS_DEBUG_PORT"); port != "" {
+		browserArgs = []string{"--remote-debugging-port=" + port}
+	}
 	return application.New(application.Options{
 		Name:        "Eqlytics",
 		Description: "EverQuest combat log parser",
@@ -166,6 +172,7 @@ func newApp(keepOpen bool) *application.App {
 		Windows: application.WindowsOptions{
 			DisableQuitOnLastWindowClosed: keepOpen,
 			WebviewUserDataPath:           filepath.Join(cache, "eqlytics", "webview"),
+			AdditionalBrowserArgs:         browserArgs,
 		},
 		Linux: application.LinuxOptions{
 			DisableQuitOnLastWindowClosed: keepOpen,
