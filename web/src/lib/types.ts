@@ -166,3 +166,37 @@ export interface UpdateStatus {
   installing: boolean
   error?: string
 }
+
+export interface OverlayArea {
+  monitor: string // '' = the main one
+  x: number // shares of the monitor
+  y: number
+  w: number
+  h: number
+  scale: number
+}
+
+export interface AlertSettings {
+  format: number
+  show: boolean
+  timers: OverlayArea
+  splash: OverlayArea
+  volume: number
+  mute: boolean
+  voice: string
+}
+
+export interface AlertStatus {
+  settings: AlertSettings
+  monitors: { name: string; primary: boolean; x: number; y: number; w: number; h: number }[]
+  sounds: string[]
+  speech: {
+    engine: '' | 'piper' | 'desktop' | 'windows'
+    voices: string[]
+    download?: { state: 'available' | 'running' | 'failed'; bytes: number; done: number; error?: string }
+  }
+  error?: string
+  overlay_error?: string
+  sound_error?: string
+  speech_error?: string
+}

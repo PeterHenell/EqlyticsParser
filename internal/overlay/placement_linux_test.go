@@ -26,3 +26,11 @@ func checkPlacement(t *testing.T, w Window, r image.Rectangle) {
 		t.Errorf("pixel % x, want opaque red", img.Data[:4])
 	}
 }
+
+func checkHidden(t *testing.T, w Window) {
+	t.Helper()
+	x := w.(*x11Window)
+	if a, err := xproto.GetWindowAttributes(x.conn, x.win).Reply(); err != nil || a.MapState != xproto.MapStateUnmapped {
+		t.Errorf("hidden window: %+v, %v", a, err)
+	}
+}

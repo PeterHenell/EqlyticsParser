@@ -93,6 +93,13 @@ func run(opt *app.Options) error {
 	menu := a.NewMenu()
 	menu.Add("Open Eqlytics").OnClick(func(*application.Context) { show() })
 	menu.Add("Open in the browser").OnClick(func(*application.Context) { app.OpenBrowser(opt.URL()) })
+	mute := menu.AddCheckbox("Mute triggers", srv.Muted())
+	mute.OnClick(func(c *application.Context) {
+		if err := srv.SetMuted(c.IsChecked()); err != nil {
+			mute.SetChecked(srv.Muted())
+		}
+	})
+	srv.OnMuted = func(on bool) { application.InvokeAsync(func() { mute.SetChecked(on) }) }
 	menu.AddSeparator()
 	menu.Add("Quit").OnClick(func(*application.Context) { a.Quit() })
 	a.SystemTray.New().SetIcon(icon).SetMenu(menu).OnClick(show).SetTooltip("Eqlytics")

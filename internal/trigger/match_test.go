@@ -2,6 +2,7 @@ package trigger
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -167,5 +168,19 @@ func BenchmarkLine200(b *testing.B) {
 	for b.Loop() {
 		e.Line(lines[i%len(lines)], time.Time{})
 		i++
+	}
+}
+
+func TestPrepare(t *testing.T) {
+	say := func(s string) *Actions { return &Actions{Speech: &Speech{Text: s}, Sound: &Sound{File: "a.wav"}} }
+	phrases, files := Prepare([]*Trigger{
+		{Actions: *say("{C}, run"), Timer: &Timer{Warn: say("soon"), End: say("${mob} is up")}},
+		{Actions: *say("soon")},
+	}, "Bob")
+	if want := []string{"Bob, run", "soon"}; !slices.Equal(phrases, want) {
+		t.Errorf("phrases %q, want %q", phrases, want)
+	}
+	if !slices.Equal(files, []string{"a.wav"}) {
+		t.Errorf("files %q", files)
 	}
 }

@@ -1,4 +1,4 @@
-import type { ArchiveInfo, Config, LogFile, ParserInfo, Status, UpdateStatus } from './types'
+import type { AlertSettings, AlertStatus, ArchiveInfo, Config, LogFile, ParserInfo, Status, UpdateStatus } from './types'
 
 async function call<T>(method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<T> {
   const res = await fetch(path, {
@@ -39,5 +39,9 @@ export const api = {
   checkUpdate: () => call<UpdateStatus>('POST', '/api/update/check'),
   installUpdate: () =>
     call<{ version: string; restarting: boolean }>('POST', '/api/update/install', undefined, { 'X-Eqlytics-Update': '1' }),
+  overlays: () => call<AlertStatus>('GET', '/api/overlays'),
+  saveOverlays: (s: AlertSettings) => call<AlertStatus>('PUT', '/api/overlays', s),
+  testOverlay: (what: { what: string; name?: string; text?: string }) => call<AlertStatus>('POST', '/api/overlays/test', what),
+  downloadVoice: () => call<AlertStatus>('POST', '/api/speech/download'),
   replay: (log_path: string, speed: number) => call<Status>('POST', '/api/replay/start', { log_path, speed }),
 }

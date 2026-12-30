@@ -58,6 +58,8 @@ Without a built UI the server falls back to a bare status page. CI uploads the W
 
 `internal/trigger` holds the library (folders, switches per character, packs, GINA import) and the `Engine`, which turns log lines into events (splash, sound, speech, timers) and draws nothing. The server runs it on its own reader of the log (10 ms poll) next to the tailer; keep it out of `internal/pipeline`, where saving fights would delay it. Expressions run in Go's engine, or in `dlclark/regexp2` with a time limit when they need .NET features.
 
+The server passes the events to `internal/hud` (timer bars and splashes, drawn into the windows of `internal/overlay`) and `internal/sound` (built-in sounds made in code, WAV/MP3/Ogg files, speech). Speech is SAPI on Windows and a running [Piper](https://github.com/rhasspy/piper) process on Linux, downloaded on request with pinned checksums, or `spd-say`. Phrases that never change are made ahead and kept in the user cache folder. `EQLYTICS_TEST_SOUND=1` and `EQLYTICS_TEST_VOICE=<folder of the voice>` make `go test ./internal/sound` use the real sound device and voice.
+
 ### Releases
 
 Push a version tag (`git tag v1.0.0 && git push origin v1.0.0`). The `release` workflow builds Windows and Linux binaries natively (DuckDB needs cgo), stamps the version (`eqlytics version`), smoke-tests them and publishes a GitHub release with `eqlytics-<tag>-windows-amd64.zip`, `eqlytics-<tag>-linux-amd64.tar.gz` (each with both programs and the user guide) and `SHA256SUMS.txt`. Re-run it for an existing tag from the Actions tab. A first-run config stores fights in `%LocalAppData%\eqlytics\data` (`~/.local/share/eqlytics` on Linux).
@@ -72,6 +74,9 @@ The Live view shows the current encounter (timer, raid DPS, enemies), DPS over t
 |---|---|---|
 | GET | `/api/status` | tail state, character, line number, lines/s, caught up |
 | GET, PUT | `/api/config` | log path, log folder, data folder, combat gap, roster, auto start |
+| GET, PUT | `/api/overlays` | overlay areas, volume, mute and voice; GET also lists monitors and voices |
+| POST | `/api/overlays/test` | show or play an example (`{"what": "overlays"}`, `"sound"` with `name`, `"speech"` with `text`) |
+| POST | `/api/speech/download` | Linux: download the Piper voice |
 | POST | `/api/config/import` | apply the old C# app's `settings.json` (`{"path": ...}`) |
 | GET | `/api/version` | build version |
 | GET | `/api/logs?dir=` | `eqlog_*.txt` files in a folder (defaults to the usual EQ folders) |

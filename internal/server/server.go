@@ -26,6 +26,10 @@
 //	                        then restart; needs the X-Eqlytics-Update header
 //	GET  /api/triggers/status  the running triggers and timers, and what
 //	                        fired last
+//	GET  /api/overlays      where overlays go, volume and voice, and the
+//	                        monitors; PUT changes the settings
+//	POST /api/overlays/test show or play an example ({"what", "name", "text"})
+//	POST /api/speech/download  Linux: download the Piper voice
 //	POST /api/desktop/show  bring the desktop window to the front; 404 when
 //	                        this server has no window (eqlytics serve)
 //	POST /api/open          open a page of the project on GitHub ({"url"}) in
@@ -104,6 +108,8 @@ type Server struct {
 
 	// ShowWindow, when set, brings the desktop window to the front.
 	ShowWindow func()
+	// OnMuted, when set, is told when the mute switch changes in the UI.
+	OnMuted func(on bool)
 	// OpenURL opens a page in the system browser (nil = not supported).
 	OpenURL func(url string)
 
@@ -231,6 +237,10 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.HandleFunc("POST /api/update/install", s.installUpdate)
 	mux.HandleFunc("GET /api/triggers/status", s.triggerStatus)
+	mux.HandleFunc("GET /api/overlays", s.getAlerts)
+	mux.HandleFunc("PUT /api/overlays", s.putAlerts)
+	mux.HandleFunc("POST /api/overlays/test", s.testAlerts)
+	mux.HandleFunc("POST /api/speech/download", s.downloadVoice)
 	mux.HandleFunc("POST /api/desktop/show", s.showWindow)
 	mux.HandleFunc("POST /api/open", s.openURL)
 	s.analyticsRoutes(mux)
@@ -423,10 +433,13 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	go func() { defer close(archiverDone); s.runArchiver(hubCtx) }()
 	triggersDone := make(chan struct{})
 	go func() { defer close(triggersDone); s.runTriggers(hubCtx) }()
+	alertsDone := make(chan struct{})
+	go func() { defer close(alertsDone); s.triggers.alerts.run(hubCtx) }()
 	defer func() {
 		cancel()
 		<-archiverDone
 		<-triggersDone
+		<-alertsDone
 		s.tailer.Stop() // in case they just started it again
 	}()
 	if s.CheckForUpdates {

@@ -3,6 +3,7 @@
   import { live } from '../lib/live.svelte'
   import { basename, bytes } from '../lib/format'
   import type { ArchiveInfo, Config, LogFile, ParserInfo } from '../lib/types'
+  import AlertSettings from './AlertSettings.svelte'
   import Panel from './Panel.svelte'
   import { desktop } from '../lib/desktop'
   import { updates } from '../lib/update.svelte'
@@ -217,6 +218,8 @@
       </div>
       <button disabled={busy} onclick={save} class="mt-4 rounded-md border border-zinc-700 px-4 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-40">Save</button>
     </Panel>
+
+    <AlertSettings />
 
     <Panel title="Keep the log small">
       <p class="text-sm text-zinc-400">

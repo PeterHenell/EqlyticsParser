@@ -74,6 +74,16 @@ const start = () => {
   return p
 }
 
+// screenshot saves the whole Windows desktop.
+function screenshot(name) {
+  const ps = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+    $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+    [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+    $i.Save('${join(dir, name)}')`
+  execFileSync('powershell', ['-Command', ps])
+}
+
 let failed = true
 try {
   const first = start()
@@ -81,6 +91,18 @@ try {
   await until('the whole log is read', async () => (await (await fetch(base + '/api/status')).json()).caught_up)
   await until('the window can be shown', async () => (await post('/api/desktop/show')).ok)
   check((await start().done) === 0, 'a second copy shows the first and exits')
+
+  // Overlays: the example timers and splash, drawn by the real program.
+  const overlays = async () => (await fetch(base + '/api/overlays')).json()
+  await until('a monitor is found for the overlays', async () => (await overlays()).monitors.length > 0)
+  const test = (body) => fetch(base + '/api/overlays/test', { method: 'POST', body: JSON.stringify(body) })
+  check((await test({ what: 'overlays' })).ok, 'example overlays are accepted')
+  await sleep(1000)
+  if (win) {
+    screenshot('overlays.png')
+    check((await overlays()).speech.engine === 'windows', 'Windows can speak')
+  }
+  check(!(await overlays()).overlay_error, 'the overlays are drawn without an error')
 
   let page
   if (win) {
@@ -96,7 +118,7 @@ try {
       Loot: 'Looted items',
       Search: 'Search the log',
       SQL: 'Top damage dealers',
-      Settings: 'Keep running in the tray',
+      Settings: 'Trigger sound and speech',
     }
     for (const [name, text] of Object.entries(pages)) {
       await page.click(`nav >> text="${name}"`)
@@ -144,14 +166,10 @@ try {
 } catch (e) {
   console.error(e.message)
   if (win) {
-    const ps = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-      Get-CimInstance Win32_Process -Filter "name like '%webview2%' or name like 'eqlytics%'" | ForEach-Object { $_.ProcessId; $_.CommandLine }
-      $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-      $i = New-Object Drawing.Bitmap $b.Width, $b.Height
-      [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
-      $i.Save('${join(dir, 'failed.png')}')`
+    const ps = `Get-CimInstance Win32_Process -Filter "name like '%webview2%' or name like 'eqlytics%'" | ForEach-Object { $_.ProcessId; $_.CommandLine }`
     try {
       console.log(execFileSync('powershell', ['-Command', ps]).toString())
+      screenshot('failed.png')
     } catch (e) {
       console.log(e.message)
     }
