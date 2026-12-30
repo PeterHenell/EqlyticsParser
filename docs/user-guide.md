@@ -79,6 +79,13 @@ code-signed). Choose **More info**, then **Run anyway**.
   (inventory, bank, sold or destroyed, on servers that log that). Below are
   the money per day, the biggest money drops and the latest money. Every
   section title opens its query in the SQL tab.
+- **Search**: find any line in your log, newest first. A line matches when it
+  has all the words you type, in any order; put a phrase in quotes to match it
+  exactly, such as `"tells you"`. Dates and times are written as in the log, so
+  `opal "Aug 15"` finds opals on that day. Click a line to see what happened
+  around it. Archived logs are searched too, and nothing has to be imported
+  first: a 500 MB log takes about half a second or less once your computer has
+  it in memory (the first search can take longer on a slow disk).
 - **SQL**: run your own queries over the saved fights and see the results.
   Only a single read-only SELECT is allowed, and it can read nothing outside
   the data folder, so a query cannot change or damage your data.
