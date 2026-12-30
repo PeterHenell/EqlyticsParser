@@ -1,4 +1,4 @@
-import type { Config, LogFile, ParserInfo, Status, UpdateStatus } from './types'
+import type { ArchiveInfo, Config, LogFile, ParserInfo, Status, UpdateStatus } from './types'
 
 async function call<T>(method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<T> {
   const res = await fetch(path, {
@@ -30,6 +30,8 @@ export const api = {
   start: (log_path?: string) => call<Status>('POST', '/api/tail/start', log_path ? { log_path } : {}),
   reparse: (log_path?: string) =>
     call<Status>('POST', '/api/tail/reparse', log_path ? { log_path } : {}, { 'X-Eqlytics-Reparse': '1' }),
+  archives: () => call<ArchiveInfo>('GET', '/api/archives'),
+  archive: () => call<ArchiveInfo>('POST', '/api/archive', undefined, { 'X-Eqlytics-Archive': '1' }),
   stop: () => call<Status>('POST', '/api/tail/stop'),
   quit: () => call<{ stopping: boolean }>('POST', '/api/shutdown', undefined, { 'X-Eqlytics-Quit': '1' }),
   updateStatus: () => call<UpdateStatus>('GET', '/api/update'),
