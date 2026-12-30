@@ -119,11 +119,13 @@ func LoadConfig(path string) (Config, error) {
 }
 
 // SaveConfig writes the file atomically.
-func SaveConfig(path string, c Config) error {
+func SaveConfig(path string, c Config) error { return writeFileJSON(path, c) }
+
+func writeFileJSON(path string, v any) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	b, _ := json.MarshalIndent(c, "", "  ")
+	b, _ := json.MarshalIndent(v, "", "  ")
 	if err := os.WriteFile(path+".tmp", b, 0o644); err != nil {
 		return err
 	}

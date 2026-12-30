@@ -36,7 +36,16 @@ func TestWindow(t *testing.T) {
 	defer w.Close()
 	img := image.NewRGBA(image.Rect(0, 0, 300, 100))
 	Fill(img, img.Bounds(), color.RGBA{R: 255, A: 255})
-	for range 3 {
+	all, err := Monitors()
+	if err != nil || !all[0].Primary && len(all) > 1 || all[0].Name == "" {
+		t.Errorf("monitors %+v, %v", all, err)
+	}
+	t.Logf("monitors: %+v", all)
+	for i := range 3 {
+		if i == 1 {
+			w.Hide()
+			checkHidden(t, w)
+		}
 		if err := w.Draw(img); err != nil {
 			t.Fatal(err)
 		}

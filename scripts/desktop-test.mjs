@@ -74,7 +74,18 @@ const start = () => {
   return p
 }
 
+// screenshot saves the whole Windows desktop.
+function screenshot(name) {
+  const ps = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+    $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+    [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+    $i.Save('${join(dir, name)}')`
+  execFileSync('powershell', ['-Command', ps])
+}
+
 let failed = true
+let page
 try {
   const first = start()
   await until('the server answers', async () => (await version()).startsWith('v1.0.0'))
@@ -82,7 +93,18 @@ try {
   await until('the window can be shown', async () => (await post('/api/desktop/show')).ok)
   check((await start().done) === 0, 'a second copy shows the first and exits')
 
-  let page
+  // Overlays: the example timers and splash, drawn by the real program.
+  const overlays = async () => (await fetch(base + '/api/overlays')).json()
+  await until('a monitor is found for the overlays', async () => (await overlays()).monitors.length > 0)
+  const test = (body) => fetch(base + '/api/overlays/test', { method: 'POST', body: JSON.stringify(body) })
+  check((await test({ what: 'overlays' })).ok, 'example overlays are accepted')
+  await sleep(1000)
+  if (win) {
+    screenshot('overlays.png')
+    check((await overlays()).speech.engine === 'windows', 'Windows can speak')
+  }
+  check(!(await overlays()).overlay_error, 'the overlays are drawn without an error')
+
   if (win) {
     const { chromium } = createRequire(join(dir, 'x.js'))('playwright-core')
     // Only one connection: a second one would dismiss the page's dialogs.
@@ -96,7 +118,7 @@ try {
       Loot: 'Looted items',
       Search: 'Search the log',
       SQL: 'Top damage dealers',
-      Settings: 'Keep running in the tray',
+      Settings: 'Trigger sound and speech',
     }
     for (const [name, text] of Object.entries(pages)) {
       await page.click(`nav >> text="${name}"`)
@@ -111,8 +133,10 @@ try {
     await archiveNow.click()
     await until('the log is archived', () => !existsSync(log))
     await page.click('nav >> text="Search"')
-    await page.fill('input', 'Cazic')
-    await page.keyboard.press('Enter')
+    // By its type: the settings page, with inputs of its own, may still show.
+    const box = page.locator('input[type=search]')
+    await box.fill('Cazic')
+    await box.press('Enter')
     await until('Search finds lines in the archive', async () => (await page.evaluate(() => document.body.innerText)).includes('Cazic-Thule'))
     check(errors.length === 0, 'no script errors ' + errors.join('; '))
 
@@ -143,15 +167,12 @@ try {
   failed = false
 } catch (e) {
   console.error(e.message)
+  if (page) console.error(page.url(), await page.evaluate(() => document.body.innerText).catch((e) => e.message))
   if (win) {
-    const ps = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-      Get-CimInstance Win32_Process -Filter "name like '%webview2%' or name like 'eqlytics%'" | ForEach-Object { $_.ProcessId; $_.CommandLine }
-      $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-      $i = New-Object Drawing.Bitmap $b.Width, $b.Height
-      [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
-      $i.Save('${join(dir, 'failed.png')}')`
+    const ps = `Get-CimInstance Win32_Process -Filter "name like '%webview2%' or name like 'eqlytics%'" | ForEach-Object { $_.ProcessId; $_.CommandLine }`
     try {
       console.log(execFileSync('powershell', ['-Command', ps]).toString())
+      screenshot('failed.png')
     } catch (e) {
       console.log(e.message)
     }

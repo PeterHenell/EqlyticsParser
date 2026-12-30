@@ -19,6 +19,7 @@ import (
 type triggerRunner struct {
 	store  *trigger.Store
 	engine *trigger.Engine
+	alerts *alerts
 
 	mu        sync.Mutex
 	err       string // the files cannot be read
@@ -38,6 +39,7 @@ const maxRecent = 50
 func newTriggerRunner(dir string) *triggerRunner {
 	r := &triggerRunner{}
 	r.engine = trigger.NewEngine(func(ev trigger.Event) {
+		r.alerts.handle(ev)
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		r.recent = append(r.recent, ev)
@@ -48,6 +50,7 @@ func newTriggerRunner(dir string) *triggerRunner {
 	var err error
 	r.store, err = trigger.OpenStore(dir)
 	r.setErr(err)
+	r.alerts = newAlerts(dir, r.engine.Timers, r.store.SoundPath)
 	return r
 }
 
@@ -67,7 +70,9 @@ func (r *triggerRunner) load() {
 	r.mu.Lock()
 	r.character = key
 	r.mu.Unlock()
-	r.engine.Load(r.store.Active(key), name) // what cannot run is in State
+	active := r.store.Active(key)
+	r.engine.Load(active, name) // what cannot run is in State
+	r.alerts.prepare(active, name)
 }
 
 // follow stops reading and, unless path is "", reads that log from pos on.
@@ -78,6 +83,7 @@ func (r *triggerRunner) follow(ctx context.Context, path string, pos source.Posi
 		r.cancel = nil
 	}
 	r.engine.Reset()
+	r.alerts.hud.Clear()
 	r.path = path
 	r.load()
 	if path == "" {

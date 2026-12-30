@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/jezek/xgb"
+	"github.com/jezek/xgb/randr"
 	"github.com/jezek/xgb/shape"
-	"github.com/jezek/xgb/xinerama"
 	"github.com/jezek/xgb/xproto"
 )
 
@@ -27,33 +27,63 @@ type x11Window struct {
 	managed bool
 	clicks  atomic.Int64
 	mu      sync.Mutex
-	last    []byte
+	last    []byte // the picture shown, nil while hidden
 	done    chan struct{}
 	once    sync.Once
 }
 
-// Screen returns the main monitor's area in pixels.
-func Screen() (image.Rectangle, error) {
-	c, err := xgb.NewConn()
+// Monitors lists the screens, the main one first.
+func Monitors() ([]Monitor, error) {
+	c, err := connect()
 	if err != nil {
-		return image.Rectangle{}, err
+		return nil, err
 	}
 	defer c.Close()
-	if xinerama.Init(c) == nil {
-		if r, err := xinerama.QueryScreens(c).Reply(); err == nil && len(r.ScreenInfo) > 0 {
-			s := r.ScreenInfo[0]
-			return image.Rect(int(s.XOrg), int(s.YOrg), int(s.XOrg)+int(s.Width), int(s.YOrg)+int(s.Height)), nil
-		}
+	scr := xproto.Setup(c).DefaultScreen(c)
+	if all := randrMonitors(c, scr.Root); len(all) > 0 {
+		return all, nil
 	}
-	s := xproto.Setup(c).DefaultScreen(c)
-	return image.Rect(0, 0, int(s.WidthInPixels), int(s.HeightInPixels)), nil
+	return []Monitor{{Name: "screen", Primary: true, Bounds: image.Rect(0, 0, int(scr.WidthInPixels), int(scr.HeightInPixels))}}, nil
+}
+
+func randrMonitors(c *xgb.Conn, root xproto.Window) []Monitor {
+	if randr.Init(c) != nil {
+		return nil
+	}
+	if v, err := randr.QueryVersion(c, 1, 5).Reply(); err != nil || v.MajorVersion == 1 && v.MinorVersion < 5 {
+		return nil
+	}
+	r, err := randr.GetMonitors(c, root, true).Reply()
+	if err != nil {
+		return nil
+	}
+	var all []Monitor
+	for _, m := range r.Monitors {
+		if m.Width == 0 || m.Height == 0 {
+			continue
+		}
+		out := Monitor{Primary: m.Primary, Bounds: image.Rect(int(m.X), int(m.Y), int(m.X)+int(m.Width), int(m.Y)+int(m.Height))}
+		if a, err := xproto.GetAtomName(c, m.Name).Reply(); err == nil {
+			out.Name = a.Name
+		}
+		all = append(all, out)
+	}
+	return mainFirst(all)
+}
+
+func connect() (*xgb.Conn, error) {
+	c, err := xgb.NewConn()
+	if err != nil {
+		return nil, fmt.Errorf("cannot reach the X server (on Wayland, XWayland must be running): %w", err)
+	}
+	return c, nil
 }
 
 // New opens an overlay window.
 func New(opt Options) (Window, error) {
-	c, err := xgb.NewConn()
+	c, err := connect()
 	if err != nil {
-		return nil, fmt.Errorf("cannot reach the X server (on Wayland, XWayland must be running): %w", err)
+		return nil, err
 	}
 	w, err := newX11(c, opt)
 	if err != nil {
@@ -109,9 +139,6 @@ func newX11(c *xgb.Conn, opt Options) (*x11Window, error) {
 		return nil, err
 	}
 	if err := xproto.CreateGCChecked(c, gc, xproto.Drawable(win), 0, nil).Check(); err != nil {
-		return nil, err
-	}
-	if err := xproto.MapWindowChecked(c, win).Check(); err != nil {
 		return nil, err
 	}
 	w := &x11Window{conn: c, win: win, gc: gc, size: b.Size(), managed: opt.Managed, done: make(chan struct{})}
@@ -214,6 +241,12 @@ func (w *x11Window) keepOnTop() {
 		case <-w.done:
 			return
 		case <-t.C:
+			w.mu.Lock()
+			hidden := w.last == nil
+			w.mu.Unlock()
+			if hidden {
+				continue
+			}
 			xproto.ConfigureWindow(w.conn, w.win, xproto.ConfigWindowStackMode, []uint32{xproto.StackModeAbove})
 		}
 	}
@@ -225,8 +258,26 @@ func (w *x11Window) Draw(img *image.RGBA) error {
 	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	w.last = bgra(img)
-	return w.put(w.last)
+	hidden := w.last == nil
+	pix := bgra(img)
+	if hidden {
+		// On top of what was opened in the meantime.
+		xproto.ConfigureWindow(w.conn, w.win, xproto.ConfigWindowStackMode, []uint32{xproto.StackModeAbove})
+		if err := xproto.MapWindowChecked(w.conn, w.win).Check(); err != nil {
+			return err
+		}
+	}
+	w.last = pix
+	return w.put(pix)
+}
+
+func (w *x11Window) Hide() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.last != nil {
+		w.last = nil
+		xproto.UnmapWindow(w.conn, w.win)
+	}
 }
 
 // put sends the picture in strips that fit in one X request.

@@ -14,13 +14,7 @@ import (
 func checkPlacement(t *testing.T, w Window, r image.Rectangle) {
 	t.Helper()
 	time.Sleep(200 * time.Millisecond)
-	var h uintptr
-	byHandle.Range(func(k, v any) bool {
-		if v == w {
-			h = uintptr(k.(windows.HWND))
-		}
-		return true
-	})
+	h := handle(w)
 	if v, _, _ := user32.NewProc("IsWindowVisible").Call(h); v == 0 {
 		t.Error("window is not visible")
 	}
@@ -46,4 +40,21 @@ func checkPlacement(t *testing.T, w Window, r image.Rectangle) {
 	defer pReleaseDC.Call(0, dc)
 	px, _, _ := gdi32.NewProc("GetPixel").Call(dc, uintptr((r.Min.X+r.Max.X)/2), uintptr((r.Min.Y+r.Max.Y)/2))
 	t.Logf("pixel at the overlay's center: %#06x (red is 0x0000ff)", px)
+}
+
+func handle(w Window) (h uintptr) {
+	byHandle.Range(func(k, v any) bool {
+		if v == w {
+			h = uintptr(k.(windows.HWND))
+		}
+		return true
+	})
+	return h
+}
+
+func checkHidden(t *testing.T, w Window) {
+	t.Helper()
+	if v, _, _ := user32.NewProc("IsWindowVisible").Call(handle(w)); v != 0 {
+		t.Error("the hidden window is visible")
+	}
 }

@@ -63,11 +63,11 @@ jobs:
       - name: web view for the desktop program
         if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -qy libgtk-4-dev libwebkitgtk-6.0-dev
-      - name: overlay window on a real desktop
+      - name: overlay windows on a real desktop
         shell: bash
         run: |
           run=; [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
-          $run go test ./internal/overlay -count=1 -v
+          $run go test ./internal/overlay ./internal/hud -count=1 -v
           CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/ ./cmd/overlay-trial
       - name: build the web UI (embedded in the binary)
         working-directory: web
@@ -81,6 +81,12 @@ jobs:
         run: go test ./internal/source ./internal/server -run 'Archive|Compress|Follow' -v
       - name: trigger tests, and the delay from a line to its trigger
         run: go test ./internal/trigger -v -run 'Follows|Ends|Pack|Hand' -count=1
+      # The machine has no sound device, so this makes speech without playing.
+      - name: sound files and Windows speech
+        shell: bash
+        run: |
+          [ "$RUNNER_OS" = Windows ] && export EQLYTICS_TEST_VOICE=windows
+          go test ./internal/sound -count=1 -v
       - name: desktop program (pages, tray, second copy, update, quit)
         shell: bash
         run: |

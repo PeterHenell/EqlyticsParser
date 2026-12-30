@@ -218,9 +218,9 @@ file and fight gap from its `settings.json`.
 ## Triggers (in development)
 
 A trigger watches the log for a text you choose and answers with a countdown
-timer, a large text, a sound or speech. The overlays, the sounds and the page
-to set triggers up come in later versions. What works now is the part that
-reads the log and decides what fires, with a command to try it:
+timer, a large text (a splash), a sound or speech, while Eqlytics follows the
+log. The page to set triggers up comes in a later version; until then you
+import them and switch them on with a command:
 
 ```
 eqlytics triggers import "Respawn Timer.gtp"       a GINA file, or a .eqtriggers pack
@@ -241,6 +241,36 @@ Expressions ignore upper and lower case. `{C}` stands for your character's
 name, `{S}` for any text and `{N}` for a number, as in GINA, and texts can use
 what was captured: `${mob}`, `${1}`, `{S}`. GINA's clipboard texts and counters
 are not supported, and its packages do not hold their sound files.
+
+### Overlays
+
+Timers and splashes lie over the game and let every click through. **Settings >
+Trigger overlays** shows your monitors with an area for each of the two: drag
+an area to move it, or its corner to change its size, and pick another monitor
+from the list. **Show examples** shows where they end up. Positions are kept as
+a share of the monitor, so they stay in place when the resolution changes, and
+the text grows with the resolution. Run the game in a window or a borderless
+window: an exclusive full screen hides everything else.
+
+Replay an old raid (**Settings > Replay**) to see and hear your triggers
+without playing.
+
+### Sound and speech
+
+A trigger can play one of six built-in sounds (chime, bell, alarm, horn, tick,
+success) or your own WAV, MP3 or Ogg file from the `sounds` folder next to the
+settings file (the first minute of it). **Settings > Trigger sound and speech**
+has the volume and a mute switch; the desktop app also has **Mute triggers** in
+its tray menu.
+
+On Windows, triggers speak with the voices of Windows. On Linux they use your
+desktop's speech service (`spd-say`) until you click **Download the voice**,
+which gets the program Piper and an English voice from GitHub (89 MB, kept in
+`~/.local/share/eqlytics-voice`; delete that folder to remove it). Nothing you
+hear is sent anywhere. Linux sound goes through PipeWire or PulseAudio.
+
+These choices are yours and not part of shared triggers. They are kept in
+`overlays.json` next to the settings file.
 
 ## Several characters
 

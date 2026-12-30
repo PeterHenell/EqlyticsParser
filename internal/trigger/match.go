@@ -306,3 +306,23 @@ func groupEnd(s string) int {
 	}
 	return len(s)
 }
+
+// Prepare returns what can be made ready before the triggers fire: spoken
+// texts that are always the same, and the names of sound files.
+func Prepare(triggers []*Trigger, character string) (phrases, files []string) {
+	c := captures{"c": character}
+	for _, t := range triggers {
+		for _, a := range t.actions() {
+			if a.Sound != nil && a.Sound.File != "" && !slices.Contains(files, a.Sound.File) {
+				files = append(files, a.Sound.File)
+			}
+			if a.Speech == nil {
+				continue
+			}
+			if text := c.expand(a.Speech.Text); !textRe.MatchString(text) && !slices.Contains(phrases, text) {
+				phrases = append(phrases, text)
+			}
+		}
+	}
+	return phrases, files
+}

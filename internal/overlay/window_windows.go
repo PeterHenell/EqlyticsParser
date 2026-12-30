@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -29,7 +30,8 @@ var (
 	pUpdateLayeredWindow = user32.NewProc("UpdateLayeredWindow")
 	pGetDC               = user32.NewProc("GetDC")
 	pReleaseDC           = user32.NewProc("ReleaseDC")
-	pGetSystemMetrics    = user32.NewProc("GetSystemMetrics")
+	pEnumDisplayMonitors = user32.NewProc("EnumDisplayMonitors")
+	pGetMonitorInfo      = user32.NewProc("GetMonitorInfoW")
 	pSetDpiAwareness     = user32.NewProc("SetProcessDpiAwarenessContext")
 	pCreateCompatibleDC  = gdi32.NewProc("CreateCompatibleDC")
 	pDeleteDC            = gdi32.NewProc("DeleteDC")
@@ -49,6 +51,7 @@ const (
 
 	swpNoSize, swpNoMove, swpNoActivate = 0x1, 0x2, 0x10
 
+	swHide           = 0
 	swShowNoActivate = 4
 	ulwAlpha         = 2
 	wmLButtonDown    = 0x0201
@@ -90,7 +93,7 @@ type bitmapInfo struct {
 type blend struct{ Op, Flags, Alpha, Format byte }
 
 type drawReq struct {
-	pix []byte
+	pix []byte // nil hides the window
 	err chan error
 }
 
@@ -137,14 +140,46 @@ func wndProc(h windows.HWND, m uint32, wp, lp uintptr) uintptr {
 	return r
 }
 
-// Screen returns the main monitor's area in pixels.
-func Screen() (image.Rectangle, error) {
+type monitorInfo struct {
+	Size          uint32
+	Monitor, Work struct{ Left, Top, Right, Bottom int32 }
+	Flags         uint32
+	Device        [32]uint16
+}
+
+// found collects the monitors while Windows lists them; the callback can be
+// made only once, because Go never frees callbacks.
+var (
+	foundMu   sync.Mutex
+	found     []Monitor
+	onMonitor = windows.NewCallback(func(h, _, _, _ uintptr) uintptr {
+		mi := monitorInfo{}
+		mi.Size = uint32(unsafe.Sizeof(mi))
+		if ok, _, _ := pGetMonitorInfo.Call(h, uintptr(unsafe.Pointer(&mi))); ok != 0 {
+			r := mi.Monitor
+			found = append(found, Monitor{
+				Name:    strings.TrimPrefix(windows.UTF16ToString(mi.Device[:]), `\\.\`),
+				Bounds:  image.Rect(int(r.Left), int(r.Top), int(r.Right), int(r.Bottom)),
+				Primary: mi.Flags&1 != 0,
+			})
+		}
+		return 1
+	})
+)
+
+// Monitors lists the screens, the main one first.
+func Monitors() ([]Monitor, error) {
 	if err := initProcess(); err != nil {
-		return image.Rectangle{}, err
+		return nil, err
 	}
-	w, _, _ := pGetSystemMetrics.Call(0)
-	h, _, _ := pGetSystemMetrics.Call(1)
-	return image.Rect(0, 0, int(int32(w)), int(int32(h))), nil
+	foundMu.Lock()
+	defer foundMu.Unlock()
+	found = nil
+	pEnumDisplayMonitors.Call(0, 0, onMonitor, 0)
+	if len(found) == 0 {
+		return nil, errors.New("no monitor found")
+	}
+	return mainFirst(found), nil
 }
 
 // New opens an overlay window.
@@ -180,8 +215,8 @@ func (w *layeredWindow) loop(ready chan<- error) {
 		byHandle.Delete(windows.HWND(h))
 		pDestroyWindow.Call(h)
 	}()
-	pShowWindow.Call(h, swShowNoActivate)
 	ready <- nil
+	shown := false
 
 	pump := time.NewTicker(10 * time.Millisecond)
 	defer pump.Stop()
@@ -192,9 +227,23 @@ func (w *layeredWindow) loop(ready chan<- error) {
 		case <-w.stop:
 			return
 		case r := <-w.draws:
-			r.err <- w.update(h, r.pix)
+			if r.pix == nil {
+				pShowWindow.Call(h, swHide)
+				shown = false
+				r.err <- nil
+				continue
+			}
+			err := w.update(h, r.pix)
+			if err == nil && !shown {
+				pShowWindow.Call(h, swShowNoActivate)
+				toTop(h)
+				shown = true
+			}
+			r.err <- err
 		case <-raise.C:
-			pSetWindowPos.Call(h, ^uintptr(0), 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoActivate) // HWND_TOPMOST
+			if shown {
+				toTop(h)
+			}
 		case <-pump.C:
 			var m msg
 			for {
@@ -206,6 +255,10 @@ func (w *layeredWindow) loop(ready chan<- error) {
 			}
 		}
 	}
+}
+
+func toTop(h uintptr) {
+	pSetWindowPos.Call(h, ^uintptr(0), 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoActivate) // HWND_TOPMOST
 }
 
 func (w *layeredWindow) update(h uintptr, pix []byte) error {
@@ -238,7 +291,13 @@ func (w *layeredWindow) Draw(img *image.RGBA) error {
 	if img.Bounds().Size() != w.bounds.Size() {
 		return errors.New("overlay: picture and window differ in size")
 	}
-	r := drawReq{bgra(img), make(chan error, 1)}
+	return w.request(bgra(img))
+}
+
+func (w *layeredWindow) Hide() { _ = w.request(nil) }
+
+func (w *layeredWindow) request(pix []byte) error {
+	r := drawReq{pix, make(chan error, 1)}
 	select {
 	case w.draws <- r:
 		return <-r.err
