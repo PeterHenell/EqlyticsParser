@@ -30,11 +30,13 @@ type Pack struct {
 }
 
 const (
-	packFile     = "pack.json"
-	maxPackJSON  = 32 << 20
-	maxSoundFile = 16 << 20
-	maxSounds    = 200 << 20
+	packFile    = "pack.json"
+	maxPackJSON = 32 << 20
+	maxSounds   = 200 << 20
 )
+
+// MaxSoundFile is the size limit of one sound file.
+const MaxSoundFile = 16 << 20
 
 // Export makes a pack of a folder, or of one trigger, which then lies in a
 // folder with its name.
@@ -155,7 +157,7 @@ func readPack(f *zip.File, files map[string]*zip.File) (*Pack, error) {
 		if zf == nil {
 			return nil, fmt.Errorf("the pack lacks its sound file %s", name)
 		}
-		b, err := readZip(zf, maxSoundFile)
+		b, err := readZip(zf, MaxSoundFile)
 		if err != nil {
 			return nil, err
 		}
@@ -246,19 +248,12 @@ func (s *Store) Import(p *Pack, into string) (ImportResult, error) {
 func (s *Store) saveSounds(p *Pack, f *Folder) error {
 	renamed := map[string]string{}
 	for name, b := range p.Sounds {
-		old, err := os.ReadFile(s.SoundPath(name))
-		if err == nil && bytes.Equal(old, b) {
-			continue
-		}
-		file := name
-		if err == nil {
-			ext := filepath.Ext(name)
-			sum := sha256.Sum256(b)
-			file = strings.TrimSuffix(name, ext) + "-" + hex.EncodeToString(sum[:4]) + ext
-			renamed[name] = file
-		}
-		if err := writeFile(s.SoundPath(file), b); err != nil {
+		file, err := s.saveSound(name, b)
+		if err != nil {
 			return err
+		}
+		if file != name {
+			renamed[name] = file
 		}
 	}
 	f.Walk(func(_ []*Folder, _ *Folder, t *Trigger) {
@@ -272,6 +267,45 @@ func (s *Store) saveSounds(p *Pack, f *Folder) error {
 		}
 	})
 	return nil
+}
+
+// saveSound writes a sound file and returns the name it got.
+func (s *Store) saveSound(name string, b []byte) (string, error) {
+	old, err := os.ReadFile(s.SoundPath(name))
+	if err == nil && bytes.Equal(old, b) {
+		return name, nil
+	}
+	if err == nil {
+		ext := filepath.Ext(name)
+		sum := sha256.Sum256(b)
+		name = strings.TrimSuffix(name, ext) + "-" + hex.EncodeToString(sum[:4]) + ext
+	}
+	return name, writeFile(s.SoundPath(name), b)
+}
+
+// AddSound copies a sound file to the player's own and returns its name there.
+func (s *Store) AddSound(path string) (string, error) {
+	name := filepath.Base(path)
+	if !fileRe.MatchString(name) {
+		return "", fmt.Errorf("%q is not a WAV, MP3 or Ogg file", name)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	return s.saveSound(name, b)
+}
+
+// SoundFiles lists the player's own sound files.
+func (s *Store) SoundFiles() []string {
+	out := []string{}
+	files, _ := os.ReadDir(filepath.Join(s.Dir, soundsDir))
+	for _, f := range files {
+		if !f.IsDir() && fileRe.MatchString(f.Name()) {
+			out = append(out, f.Name())
+		}
+	}
+	return out
 }
 
 func shortHash(s string) string {

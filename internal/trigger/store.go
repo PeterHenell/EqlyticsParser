@@ -25,6 +25,7 @@ type Store struct {
 	lib   *Library
 	sw    *Switches
 	stamp [2]fileStamp
+	bad   error // the files on disk cannot be used; lib and sw are older
 }
 
 type fileStamp struct {
@@ -66,9 +67,10 @@ func (s *Store) Changed() (bool, error) {
 	return err == nil, err
 }
 
-func (s *Store) reload() error {
+func (s *Store) reload() (err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	defer func() { s.bad = err }()
 	s.stamp = s.stamps()
 	lib, sw := &Library{Format: Format}, &Switches{Format: Format}
 	if err := readJSON(filepath.Join(s.Dir, libraryFile), lib); err != nil {
@@ -129,8 +131,8 @@ func clone[T any](v *T) *T {
 func (s *Store) Update(fn func(*Library, *Switches) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.lib == nil {
-		return errors.New("the trigger files could not be read; correct them first")
+	if s.bad != nil { // saving would overwrite what the player wrote by hand
+		return fmt.Errorf("the trigger files cannot be read; correct them first: %w", s.bad)
 	}
 	if s.stamp != s.stamps() {
 		return errors.New("the trigger files were changed outside this program; try again")

@@ -10,7 +10,7 @@
 // way, so on Linux the page steps are skipped and the rest uses the API.
 import { spawn, execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, cpSync, existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'
+import { appendFileSync, copyFileSync, cpSync, existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -114,6 +114,7 @@ try {
     page.on('pageerror', (e) => errors.push(e.message))
     const pages = {
       Live: 'Recent encounters',
+      Triggers: 'Alerts from your log',
       Analytics: 'Tick encounters to compare',
       Loot: 'Looted items',
       Search: 'Search the log',
@@ -127,6 +128,39 @@ try {
       check(body.toLowerCase().includes(text.toLowerCase()), `page ${name}`)
       await page.screenshot({ path: join(dir, `${name}.png`) })
     }
+    // Make a trigger, put it in a folder by dragging, and let a line fire it.
+    await page.click('nav >> text="Triggers"')
+    await page.getByRole('button', { name: 'New trigger' }).click()
+    await page.getByLabel('Name', { exact: true }).fill('Ping')
+    await page.getByLabel('When a line of the log has', { exact: true }).fill('^(?<who>\\w+) says ping')
+    await page.getByLabel('On a match: text to show').fill('${who} pings')
+    await page.getByLabel('On a match: text to say').fill('ping')
+    await page.getByRole('button', { name: 'Create trigger', exact: true }).click()
+    await page.getByText('“Ping” saved').waitFor()
+    await page.getByRole('button', { name: 'New folder' }).click()
+    await page.getByText('Folder created').waitFor()
+    const row = (name) => page.locator('[data-row]', { hasText: name }).boundingBox()
+    const from = await row('Ping')
+    await page.mouse.move(from.x + 120, from.y + 12)
+    await page.mouse.down()
+    await page.mouse.move(from.x + 130, from.y + 20, { steps: 4 })
+    const to = await row('New folder')
+    await page.mouse.move(to.x + 100, to.y + 10, { steps: 5 })
+    await page.mouse.up()
+    const triggers = async () => (await fetch(base + '/api/triggers')).json()
+    await until('a trigger is dragged into a folder', async () => (await triggers()).root.folders[0].triggers?.[0].name === 'Ping')
+    await sleep(500)
+    appendFileSync(log, '[Sun Aug 27 20:22:00 2023] Bob says ping\r\n')
+    await page.getByText('Bob pings').first().waitFor()
+    console.log('ok   a new line fires the trigger')
+    screenshot('trigger.png')
+    const now = await overlays()
+    check(!now.overlay_error && !now.speech_error?.includes('speech'), 'it shows ' + (now.speech_error ?? ''))
+    await page.screenshot({ path: join(dir, 'Triggers.png') })
+    const saved = await (await fetch(base + '/api/triggers/export', { method: 'POST', body: '{"id":""}' })).json()
+    check(existsSync(saved.path ?? ''), 'a pack is saved to ' + (saved.path ?? saved.error))
+    await page.click('nav >> text="Settings"')
+
     // Archiving moves the log while the app follows it.
     const archiveNow = page.getByRole('button', { name: 'Archive now' })
     page.on('dialog', (d) => d.accept())

@@ -5,6 +5,9 @@
   import { dateTime } from '../lib/datetime'
   import { dirname, highlight, logSearch, type LogLine } from '../lib/logsearch'
   import { maxLimit, pageSize, search } from '../lib/logsearch.svelte'
+  import { href } from '../lib/router.svelte'
+  import { fromLine, lineBody } from '../lib/triggers'
+  import { triggers } from '../lib/triggers.svelte'
   import type { LogFile } from '../lib/types'
   import DataTable from './analytics/DataTable.svelte'
 
@@ -80,6 +83,12 @@
       context = null
       contextError = (e as Error).message
     }
+  }
+  function createTrigger(line: LogLine) {
+    if (!triggers.leave()) return
+    triggers.start = { trigger: fromLine(line.text), line: lineBody(line.text) }
+    triggers.error = triggers.notice = ''
+    location.hash = href('triggers', 'new')
   }
   let contextEl = $state<HTMLElement>()
   $effect(() => {
@@ -179,7 +188,8 @@
             <div class="mb-2 flex items-center gap-3 text-xs text-zinc-500">
               <h2 class="text-sm font-medium text-zinc-300">Around this line</h2>
               <span class="truncate" title={context.of.file}>{context.of.file}</span>
-              <button type="button" class="ml-auto text-zinc-400 hover:text-zinc-200" onclick={() => (context = null)}>Close</button>
+              <button type="button" class="ml-auto shrink-0 text-amber-400 hover:underline" onclick={() => createTrigger(context!.of)}>Create trigger from this line</button>
+              <button type="button" class="text-zinc-400 hover:text-zinc-200" onclick={() => (context = null)}>Close</button>
             </div>
             <div bind:this={contextEl} class="max-h-[640px] overflow-auto text-sm">
               {#each context.lines as l, i (l.offset)}

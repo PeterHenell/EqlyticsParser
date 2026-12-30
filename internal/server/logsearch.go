@@ -10,17 +10,26 @@ import (
 	"github.com/PeterHenell/EqlyticsParser/internal/logsearch"
 )
 
-// searchFiles returns the files to search for the request's log: the one in
-// ?log=, or the configured one. Only the configured log and the logs of the
-// picker can be read, not any file on the computer.
+// searchFiles returns the files to search for the request's log.
 func (s *Server) searchFiles(r *http.Request) ([]string, error) {
+	path, err := s.pickLog(r)
+	if err != nil {
+		return nil, err
+	}
+	return logsearch.Files(path)
+}
+
+// pickLog returns the request's log: the one in ?log=, or the configured one.
+// Only the configured log and the logs of the picker can be read, not any
+// file on the computer.
+func (s *Server) pickLog(r *http.Request) (string, error) {
 	cfg := s.Config()
 	path := r.URL.Query().Get("log")
 	if path == "" {
 		path = cfg.LogPath
 	}
 	if path == "" {
-		return nil, errNoLog
+		return "", errNoLog
 	}
 	if path != cfg.LogPath {
 		dir := cfg.LogDir
@@ -29,17 +38,17 @@ func (s *Server) searchFiles(r *http.Request) ([]string, error) {
 		}
 		_, logs, err := FindLogs(dir)
 		if err != nil {
-			return nil, err
+			return "", err
 		}
 		known := false
 		for _, l := range logs {
 			known = known || l.Path == path
 		}
 		if !known {
-			return nil, errors.New("not one of your logs: " + path)
+			return "", errors.New("not one of your logs: " + path)
 		}
 	}
-	return logsearch.Files(path)
+	return path, nil
 }
 
 var errNoLog = errors.New("no log is set: choose one in Settings")

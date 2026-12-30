@@ -215,12 +215,49 @@ file you name, so run it for each archive too.
 Run `eqlytics import-settings path\to\settings.json` to take over the log
 file and fight gap from its `settings.json`.
 
-## Triggers (in development)
+## Triggers
 
 A trigger watches the log for a text you choose and answers with a countdown
-timer, a large text (a splash), a sound or speech, while Eqlytics follows the
-log. The page to set triggers up comes in a later version; until then you
-import them and switch them on with a command:
+timer or a large text (a splash) over the game, a sound or speech, while
+Eqlytics follows the log. The **Triggers** page has them in folders.
+
+**Make one** with **New trigger**, or find a line on the **Search** tab, click
+it and choose **Create trigger from this line**.
+
+- *When a line of the log has* is plain text, or a regular expression. Upper
+  and lower case are the same unless you tick **Match case**. `{C}` stands for
+  your character's name. In an expression `{S}` stands for any text and `{N}`
+  for a number, as in GINA, and texts can use what a part found: with
+  `^(?<mob>.+) has been mesmerized` the text `${mob}` becomes the name.
+- *Then* is what happens: a text, a sound, something to say.
+- *Timer* starts a bar that counts down, again and again if you like, or up.
+  Times are seconds or `1:30`. It can warn before the end, do something at the
+  end, and stop early when another line comes (the mez broke). A line that
+  captures the same name stops only the bar of that one.
+- *Try it* shows whether a line matches, shows and plays the result, and
+  **Test on my log** finds every line in your log and its archives that would
+  have fired.
+
+**Switches.** All your characters share the triggers, but each has its own
+switches. Pick the character at the top; Eqlytics uses the switches of the one
+whose log it follows. A trigger runs when it and all folders above it are on,
+so one click turns a whole folder off without changing what is inside. A
+trigger you make is on for the character picked, and off for the others.
+**Copy from** gives a character the switches of another one.
+
+**Folders.** Drag triggers and folders to where you want them, or pick the
+folder in the editor. Rest on a closed folder while dragging to open it.
+
+**Share.** **Export** saves the open folder or trigger, or everything, as an
+`.eqtriggers` file in your Downloads folder, with its sound files. **Import**
+takes such files and GINA packages (`.gtp`). An imported folder starts switched
+off. Importing a newer version updates the triggers where they are and keeps
+your switches. GINA's clipboard texts and counters are not supported, and its
+packages do not hold their sound files; the page lists what it left out.
+
+Everything is in files next to the settings file: `triggers.json`,
+`characters.json` for the switches, and the `sounds` folder. You can edit or
+copy them while Eqlytics runs. The same from the command line:
 
 ```
 eqlytics triggers import "Respawn Timer.gtp"       a GINA file, or a .eqtriggers pack
@@ -230,17 +267,6 @@ eqlytics triggers test -on path/to/eqlog_Anamorf_aradune.txt
 eqlytics triggers watch path/to/eqlog_Anamorf_aradune.txt
 eqlytics triggers export "Respawn Timer" respawn.eqtriggers
 ```
-
-`test` prints what would have fired in a log and its archives; `watch` prints
-what fires while you play. Triggers are shared by all your characters, in
-`triggers.json` next to the settings file; each character has its own on and
-off switches, in `characters.json`. A trigger runs when it and all folders
-above it are on. Imported folders start switched off.
-
-Expressions ignore upper and lower case. `{C}` stands for your character's
-name, `{S}` for any text and `{N}` for a number, as in GINA, and texts can use
-what was captured: `${mob}`, `${1}`, `{S}`. GINA's clipboard texts and counters
-are not supported, and its packages do not hold their sound files.
 
 ### Overlays
 
@@ -258,8 +284,8 @@ without playing.
 ### Sound and speech
 
 A trigger can play one of six built-in sounds (chime, bell, alarm, horn, tick,
-success) or your own WAV, MP3 or Ogg file from the `sounds` folder next to the
-settings file (the first minute of it). **Settings > Trigger sound and speech**
+success) or your own WAV, MP3 or Ogg file (the first minute of it): choose
+**Add a file** in the list of sounds. **Settings > Trigger sound and speech**
 has the volume and a mute switch; the desktop app also has **Mute triggers** in
 its tray menu.
 

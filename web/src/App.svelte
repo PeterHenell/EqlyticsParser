@@ -12,6 +12,10 @@
 <main class="mx-auto max-w-[1600px] px-5 py-5">
   {#if router.route === 'settings'}
     <Settings />
+  {:else if router.route === 'triggers'}
+    {#await import('./components/triggers/Triggers.svelte') then m}
+      <m.default />
+    {/await}
   {:else if router.route === 'analytics'}
     {#await import('./components/analytics/Analytics.svelte') then m}
       <m.default />

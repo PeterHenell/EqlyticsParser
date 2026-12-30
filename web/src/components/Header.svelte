@@ -27,6 +27,7 @@
   const st = $derived(live.snap?.status)
   const tabs: { id: Route; label: string }[] = [
     { id: 'live', label: 'Live' },
+    { id: 'triggers', label: 'Triggers' },
     { id: 'analytics', label: 'Analytics' },
     { id: 'loot', label: 'Loot' },
     { id: 'search', label: 'Search' },

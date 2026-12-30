@@ -74,6 +74,9 @@ The Live view shows the current encounter (timer, raid DPS, enemies), DPS over t
 |---|---|---|
 | GET | `/api/status` | tail state, character, line number, lines/s, caught up |
 | GET, PUT | `/api/config` | log path, log folder, data folder, combat gap, roster, auto start |
+| GET | `/api/triggers`, `/api/triggers/status` | the trigger library with each character's switches; what runs and fired last |
+| POST | `/api/triggers/{save,folder,move,delete,switch,copy-switches,import,sound,export}` | change the library (see `internal/server/triggersapi.go`) |
+| POST | `/api/triggers/{line,preview,test}` | try a trigger on a line, on screen, or on the whole log |
 | GET, PUT | `/api/overlays` | overlay areas, volume, mute and voice; GET also lists monitors and voices |
 | POST | `/api/overlays/test` | show or play an example (`{"what": "overlays"}`, `"sound"` with `name`, `"speech"` with `text`) |
 | POST | `/api/speech/download` | Linux: download the Piper voice |
