@@ -27,6 +27,7 @@ const check = (ok, what) => {
   console.log('ok  ', what)
 }
 async function until(what, f, seconds = 40) {
+  let last
   for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(250)) {
     try {
       const v = await f()
@@ -34,9 +35,11 @@ async function until(what, f, seconds = 40) {
         console.log('ok  ', what)
         return v
       }
-    } catch { /* not yet */ }
+    } catch (e) {
+      last = e // not yet
+    }
   }
-  throw new Error('FAILED: ' + what)
+  throw new Error(`FAILED: ${what} ${last?.message ?? ''}`)
 }
 const version = async () => (await (await fetch(base + '/api/version')).json()).version
 const post = (path, headers = {}) => fetch(base + path, { method: 'POST', headers })
@@ -139,6 +142,19 @@ try {
   failed = false
 } catch (e) {
   console.error(e.message)
+  if (win) {
+    const ps = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+      Get-CimInstance Win32_Process -Filter "name like '%webview2%' or name like 'eqlytics%'" | ForEach-Object { $_.ProcessId; $_.CommandLine }
+      $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+      $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+      [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+      $i.Save('${join(dir, 'failed.png')}')`
+    try {
+      console.log(execFileSync('powershell', ['-Command', ps]).toString())
+    } catch (e) {
+      console.log(e.message)
+    }
+  }
 } finally {
   gh.close()
   if (failed) await post('/api/shutdown', { 'X-Eqlytics-Quit': '1' }).catch(() => {})
