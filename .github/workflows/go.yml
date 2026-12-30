@@ -55,6 +55,12 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - name: overlay window on a real desktop
+        shell: bash
+        run: |
+          run=; [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
+          $run go test ./internal/overlay -count=1 -v
+          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/ ./cmd/overlay-trial
       - name: build the web UI (embedded in the binary)
         working-directory: web
         run: npm ci && npm run build
