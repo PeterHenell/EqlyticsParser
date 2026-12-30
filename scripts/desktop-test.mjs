@@ -85,6 +85,7 @@ function screenshot(name) {
 }
 
 let failed = true
+let page
 try {
   const first = start()
   await until('the server answers', async () => (await version()).startsWith('v1.0.0'))
@@ -104,7 +105,6 @@ try {
   }
   check(!(await overlays()).overlay_error, 'the overlays are drawn without an error')
 
-  let page
   if (win) {
     const { chromium } = createRequire(join(dir, 'x.js'))('playwright-core')
     // Only one connection: a second one would dismiss the page's dialogs.
@@ -133,8 +133,10 @@ try {
     await archiveNow.click()
     await until('the log is archived', () => !existsSync(log))
     await page.click('nav >> text="Search"')
-    await page.fill('input', 'Cazic')
-    await page.keyboard.press('Enter')
+    // By its type: the settings page, with inputs of its own, may still show.
+    const box = page.locator('input[type=search]')
+    await box.fill('Cazic')
+    await box.press('Enter')
     await until('Search finds lines in the archive', async () => (await page.evaluate(() => document.body.innerText)).includes('Cazic-Thule'))
     check(errors.length === 0, 'no script errors ' + errors.join('; '))
 
@@ -165,6 +167,7 @@ try {
   failed = false
 } catch (e) {
   console.error(e.message)
+  if (page) console.error(page.url(), await page.evaluate(() => document.body.innerText).catch((e) => e.message))
   if (win) {
     const ps = `Get-CimInstance Win32_Process -Filter "name like '%webview2%' or name like 'eqlytics%'" | ForEach-Object { $_.ProcessId; $_.CommandLine }`
     try {
