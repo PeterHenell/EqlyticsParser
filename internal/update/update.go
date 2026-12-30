@@ -3,9 +3,12 @@
 //
 // A check reads the latest release from the GitHub API. An install downloads
 // the archive for this OS, verifies it against the release's SHA256SUMS.txt,
-// takes eqlytics(.exe) out of it and swaps it in: the running file is renamed
-// to eqlytics(.exe).old (Windows cannot overwrite a running exe, but it can
-// rename one) and the new file takes its name. The caller then restarts.
+// takes the running program out of it and swaps it in: the running file is
+// renamed to <name>.old (Windows cannot overwrite a running exe, but it can
+// rename one) and the new file takes its name. Eqlytics is two programs,
+// eqlytics and eqlytics-desktop; when the other one lies in the same folder
+// it is replaced too, so they never differ in version. The caller then
+// restarts.
 package update
 
 import (
@@ -258,11 +261,23 @@ func (u *Updater) archiveFor(rel *release) (asset, bool) {
 	return asset{}, false
 }
 
-func (u *Updater) exeName() string {
-	if u.GOOS == "windows" {
-		return "eqlytics.exe"
+const (
+	cliName     = "eqlytics"
+	desktopName = "eqlytics-desktop"
+)
+
+// exeNames returns the archive names of the running program and of the other
+// one. A renamed file counts as eqlytics unless it starts with
+// eqlytics-desktop.
+func exeNames(exe, goos string) (own, other string) {
+	own, other = cliName, desktopName
+	if strings.HasPrefix(strings.ToLower(filepath.Base(exe)), desktopName) {
+		own, other = other, own
 	}
-	return "eqlytics"
+	if goos == "windows" {
+		own, other = own+".exe", other+".exe"
+	}
+	return own, other
 }
 
 // Install downloads and verifies the latest release and swaps it in for the
@@ -337,27 +352,48 @@ func (u *Updater) install(ctx context.Context, rel *release) error {
 		return fmt.Errorf("%s: checksum mismatch (got %s, want %s)", arch.Name, got, want)
 	}
 
-	newPath := exe + ".new"
-	out, err := os.OpenFile(newPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
+	own, other := exeNames(exe, u.GOOS)
+	paths := []string{exe}
+	if err := extract(tmp, arch.Name, own, exe+".new"); err != nil {
+		return err
+	}
+	defer os.Remove(exe + ".new") // gone already after a successful swap
+	if u.Verify != nil {
+		if err := u.Verify(ctx, exe+".new", rel.TagName); err != nil {
+			return err
+		}
+	}
+	// The other program is not test-run: eqlytics-desktop needs the system's
+	// web view, and a computer without it must still get eqlytics updates.
+	otherPath := filepath.Join(dir, other)
+	if fi, err := os.Stat(otherPath); err == nil && fi.Mode().IsRegular() && otherPath != exe {
+		defer os.Remove(otherPath + ".new")
+		if err := extract(tmp, arch.Name, other, otherPath+".new"); err != nil {
+			return err
+		}
+		paths = append(paths, otherPath)
+	}
+	return swap(paths)
+}
+
+// extract writes the program called name in the archive to path.
+func extract(f *os.File, archive, name, path string) error {
+	out, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
 	if err != nil {
 		return err
 	}
-	if strings.HasSuffix(arch.Name, ".zip") {
-		err = extractZip(tmp, u.exeName(), out)
+	if strings.HasSuffix(archive, ".zip") {
+		err = extractZip(f, name, out)
 	} else {
-		err = extractTarGz(tmp, u.exeName(), out)
+		err = extractTarGz(f, name, out)
 	}
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
-	if err == nil && u.Verify != nil {
-		err = u.Verify(ctx, newPath, rel.TagName)
-	}
 	if err != nil {
-		os.Remove(newPath)
-		return err
+		os.Remove(path)
 	}
-	return swap(exe, newPath)
+	return err
 }
 
 // RunVersion runs "path version" and checks that it names tag.
@@ -375,19 +411,34 @@ func RunVersion(ctx context.Context, path, tag string) error {
 	return nil
 }
 
-// swap moves exe to exe.old and newPath to exe, undoing the first rename if
-// the second fails.
-func swap(exe, newPath string) error {
-	old := exe + ".old"
-	os.Remove(old) // left by an earlier update
-	if err := os.Rename(exe, old); err != nil {
-		os.Remove(newPath)
-		return fmt.Errorf("cannot move the running program aside: %w", err)
-	}
-	if err := os.Rename(newPath, exe); err != nil {
-		os.Rename(old, exe)
-		os.Remove(newPath)
-		return fmt.Errorf("cannot put the new program in place: %w", err)
+// swap moves each path to path.old and path.new to path. If one step fails,
+// it puts every program back, so all of them keep the same version.
+func swap(paths []string) (err error) {
+	type moved struct{ path, old string }
+	var done []moved
+	defer func() {
+		if err == nil {
+			return
+		}
+		for _, m := range done {
+			os.Remove(m.path)
+			os.Rename(m.old, m.path)
+		}
+	}()
+	for _, p := range paths {
+		old := p + ".old"
+		if err := os.Remove(old); err != nil && !errors.Is(err, os.ErrNotExist) {
+			// Windows: a process started before an earlier update still runs it.
+			old = fmt.Sprintf("%s.old%d", p, time.Now().UnixNano())
+		}
+		if err := os.Rename(p, old); err != nil {
+			return fmt.Errorf("cannot move %s aside: %w", filepath.Base(p), err)
+		}
+		if err := os.Rename(p+".new", p); err != nil {
+			os.Rename(old, p)
+			return fmt.Errorf("cannot put the new %s in place: %w", filepath.Base(p), err)
+		}
+		done = append(done, moved{p, old})
 	}
 	return nil
 }
@@ -494,17 +545,30 @@ func extractTarGz(f *os.File, name string, w io.Writer) error {
 	}
 }
 
-// Cleanup removes the .old binary an earlier update left behind. On Windows
-// the old process may still hold it for a moment, so it retries briefly.
+// Cleanup removes the .old programs an earlier update left behind. On Windows
+// the old process may still hold one for a moment, so it retries briefly.
 func Cleanup() {
 	exe, err := Executable()
 	if err != nil {
 		return
 	}
-	old := exe + ".old"
+	cleanup(exe, runtime.GOOS)
+}
+
+func cleanup(exe, goos string) {
+	_, other := exeNames(exe, goos)
 	for i := 0; i < 10; i++ {
-		err := os.Remove(old)
-		if err == nil || errors.Is(err, os.ErrNotExist) {
+		left := false
+		for _, p := range []string{exe, filepath.Join(filepath.Dir(exe), other)} {
+			dir, base := filepath.Split(p)
+			entries, _ := os.ReadDir(filepath.Clean(dir))
+			for _, e := range entries {
+				if suffix, ok := strings.CutPrefix(e.Name(), base+".old"); ok && strings.Trim(suffix, "0123456789") == "" {
+					left = os.Remove(filepath.Join(dir, e.Name())) != nil || left
+				}
+			}
+		}
+		if !left {
 			return
 		}
 		time.Sleep(500 * time.Millisecond)

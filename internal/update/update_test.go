@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -228,5 +229,72 @@ func TestVerifyRejects(t *testing.T) {
 	}
 	if _, err := os.Stat(exe + ".new"); !os.IsNotExist(err) {
 		t.Errorf(".new left behind")
+	}
+}
+
+// The two programs lie in one folder and are always replaced together.
+func TestInstallBothPrograms(t *testing.T) {
+	for _, running := range []string{"eqlytics", "eqlytics-desktop"} {
+		t.Run(running, func(t *testing.T) {
+			arc := targz(t, map[string]string{"x/eqlytics": "new cli", "x/eqlytics-desktop": "new desktop"})
+			srv := fakeGitHub(t, "v1.2.0", "eqlytics-v1.2.0-linux-amd64.tar.gz", arc, false)
+			u, exe := newTest(t, srv, "v1.1.0", "linux")
+			desktop := exe + "-desktop"
+			os.WriteFile(desktop, []byte("old desktop"), 0o755)
+			u.Exe = filepath.Join(filepath.Dir(exe), running)
+			verified := ""
+			u.Verify = func(_ context.Context, path, _ string) error { verified = filepath.Base(path); return nil }
+			u.Check(context.Background())
+			if _, err := u.Install(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			wantFiles(t, filepath.Dir(exe), map[string]string{
+				"eqlytics": "new cli", "eqlytics.old": "old binary",
+				"eqlytics-desktop": "new desktop", "eqlytics-desktop.old": "old desktop",
+			})
+			if verified != running+".new" {
+				t.Errorf("verified %q, want the running program", verified)
+			}
+			cleanup(u.Exe, "linux")
+			wantFiles(t, filepath.Dir(exe), map[string]string{"eqlytics": "new cli", "eqlytics-desktop": "new desktop"})
+		})
+	}
+}
+
+// A release that lacks one of the programs changes neither.
+func TestInstallMissingProgram(t *testing.T) {
+	arc := targz(t, map[string]string{"x/eqlytics": "new cli"})
+	srv := fakeGitHub(t, "v1.2.0", "eqlytics-v1.2.0-linux-amd64.tar.gz", arc, false)
+	u, exe := newTest(t, srv, "v1.1.0", "linux")
+	os.WriteFile(exe+"-desktop", []byte("old desktop"), 0o755)
+	u.Check(context.Background())
+	if _, err := u.Install(context.Background()); err == nil {
+		t.Fatal("Install succeeded")
+	}
+	wantFiles(t, filepath.Dir(exe), map[string]string{"eqlytics": "old binary", "eqlytics-desktop": "old desktop"})
+}
+
+func TestSwapUndoesAll(t *testing.T) {
+	dir := t.TempDir()
+	a, b := filepath.Join(dir, "a"), filepath.Join(dir, "b")
+	for path, s := range map[string]string{a: "old a", a + ".new": "new a", b: "old b"} { // b.new is missing
+		os.WriteFile(path, []byte(s), 0o644)
+	}
+	if err := swap([]string{a, b}); err == nil {
+		t.Fatal("swap succeeded")
+	}
+	wantFiles(t, dir, map[string]string{"a": "old a", "b": "old b"})
+}
+
+func wantFiles(t *testing.T, dir string, want map[string]string) {
+	t.Helper()
+	entries, _ := os.ReadDir(dir)
+	got := map[string]string{}
+	for _, e := range entries {
+		b, _ := os.ReadFile(filepath.Join(dir, e.Name()))
+		got[e.Name()] = string(b)
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("files = %v, want %v", got, want)
 	}
 }

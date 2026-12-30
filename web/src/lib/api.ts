@@ -34,6 +34,7 @@ export const api = {
   archive: () => call<ArchiveInfo>('POST', '/api/archive', undefined, { 'X-Eqlytics-Archive': '1' }),
   stop: () => call<Status>('POST', '/api/tail/stop'),
   quit: () => call<{ stopping: boolean }>('POST', '/api/shutdown', undefined, { 'X-Eqlytics-Quit': '1' }),
+  openURL: (url: string) => call<{ opened: boolean }>('POST', '/api/open', { url }),
   updateStatus: () => call<UpdateStatus>('GET', '/api/update'),
   checkUpdate: () => call<UpdateStatus>('POST', '/api/update/check'),
   installUpdate: () =>

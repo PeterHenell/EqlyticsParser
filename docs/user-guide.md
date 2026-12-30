@@ -8,22 +8,67 @@ is sent anywhere.
 ## Start
 
 1. In EverQuest, turn on logging once with `/log on`.
-2. Unzip the download anywhere and double-click **eqlytics.exe**. A console
-   window opens and your browser shows Eqlytics at http://127.0.0.1:7070.
-   Keep the console window open while you use it.
+2. Unpack the download anywhere you can write and start
+   **eqlytics-desktop.exe** (Linux: **eqlytics-desktop**, see below). Eqlytics
+   opens in its own window.
 3. Open **Settings**, pick your character's log from the list (Eqlytics looks
    in the usual EverQuest `Logs` folders; type the folder if yours is
    elsewhere) and press **Follow log**.
 
 Eqlytics reads the whole log first (a 100 MB log takes about 15 seconds),
-then keeps up with new lines as you play. Double-clicking eqlytics.exe again
-just opens the browser on the running copy.
+then keeps up with new lines as you play. Only one copy runs at a time:
+starting it again shows the window of the running one.
+
+Closing the window leaves Eqlytics running in the tray, where it keeps
+reading the log. Click the tray icon to get the window back. To make the close
+button quit instead, untick **Settings > Keep running in the tray when I close
+the window**. On a Linux desktop without a tray (GNOME without an extension),
+closing the window always quits.
+
+**Windows** needs the Microsoft Edge WebView2 Runtime. Windows 11 has it, and
+so do most Windows 10 computers; if the window does not open, install it from
+Microsoft.
+
+**Linux** needs GTK 4, WebKitGTK 6.0 and glibc 2.39 or newer:
+
+| | |
+|---|---|
+| Arch, CachyOS | `sudo pacman -S --needed gtk4 webkitgtk-6.0` |
+| Ubuntu 24.04+, Debian 13+ | `sudo apt install libgtk-4-1 libwebkitgtk-6.0-4` |
+| Fedora | `sudo dnf install gtk4 webkitgtk6.0` |
+
+Ubuntu lets only listed programs use the sandbox that WebKitGTK needs, so
+there Eqlytics closes at once until you list it. Save this as
+`/etc/apparmor.d/eqlytics-desktop`, with your own path in the third line:
+
+```
+abi <abi/4.0>,
+include <tunables/global>
+profile eqlytics-desktop /home/me/eqlytics/eqlytics-desktop flags=(unconfined) {
+  userns,
+}
+```
+
+Then run `sudo apparmor_parser -r /etc/apparmor.d/eqlytics-desktop`. Arch,
+CachyOS and Fedora do not need this.
+
+Run `./eqlytics-desktop add-to-menu` once to get Eqlytics in your application
+menu.
+
+## In the browser instead
+
+The download also holds **eqlytics** (`eqlytics.exe`), the same Eqlytics
+without a window of its own. Start it and your browser shows Eqlytics at
+http://127.0.0.1:7070; keep its console window open while you use it. Both
+programs share settings and data, and only one of them follows the log at a
+time. The browser address works while the desktop window runs too.
 
 ## Stop
 
-Click **Quit** at the top right of the page. Eqlytics saves what it has read
-and exits, and the page says it has stopped; close the tab. Closing the
-console window or pressing Ctrl-C in it does the same.
+Click **Quit** at the top right, or **Quit** in the tray icon's menu. Eqlytics
+saves what it has read and exits. In the browser the page then says it has
+stopped; close the tab. Closing the console window of `eqlytics` or pressing
+Ctrl-C in it does the same.
 
 On Linux, starting `eqlytics` from a file manager such as Dolphin opens no
 terminal, so **Quit** is the way to stop it. If the page is already closed,
@@ -183,9 +228,13 @@ and says why, and it checks again every two minutes.
 
 Installing downloads the release for your system, checks it against the
 release's `SHA256SUMS.txt`, makes sure the new program starts, and puts it in
-place of the old one (kept as `eqlytics.exe.old` until the next start). Eqlytics
-then saves what it has read, restarts in the same window, and the page reloads
-by itself. The folder that holds `eqlytics.exe` must be one you can write to.
+place of the old one (kept as `.old` until the next start). When `eqlytics` and
+`eqlytics-desktop` lie in the same folder, both are replaced. Eqlytics then
+saves what it has read and restarts by itself. The folder that holds the
+programs must be one you can write to.
+
+Versions before the desktop window only update `eqlytics` itself: to get
+`eqlytics-desktop`, download that release by hand once.
 
 Versions before 1.2 cannot update themselves: download that release by hand
 once.

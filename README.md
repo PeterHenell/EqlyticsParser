@@ -1,12 +1,12 @@
 # Eqlytics
 
 EverQuest combat log parser: live DPS, healing and damage taken while you
-play, and analytics over every fight you have logged. One local program
-(Windows, and Linux for development) with a web UI in your browser.
+play, and analytics over every fight you have logged. A desktop program for
+Windows and Linux; the same UI also works in your browser.
 
-**Players:** download the latest Windows zip from
-[Releases](https://github.com/PeterHenell/EqlyticsParser/releases), unzip it
-and double-click `eqlytics.exe`. See the [user guide](docs/user-guide.md).
+**Players:** download the latest archive for your system from
+[Releases](https://github.com/PeterHenell/EqlyticsParser/releases), unpack it
+and start `eqlytics-desktop`. See the [user guide](docs/user-guide.md).
 
 The project was rewritten from C# to Go; see
 [docs/migration-plan.md](docs/migration-plan.md). The C# version is in the git
@@ -48,9 +48,15 @@ npm run check && npm test                    # type check and unit tests (in web
 
 Without a built UI the server falls back to a bare status page. CI uploads the Windows and Linux binaries of every build as artifacts.
 
+### Desktop program
+
+`cmd/eqlytics-desktop` shows the UI of the same local server in a window ([Wails v3](https://v3.wails.io/), WebView2 on Windows, WebKitGTK 6.0 on Linux) with a tray icon; `cmd/eqlytics` stays the command line, browser and MCP program. On Linux, building it (and so `go build ./...` and `go test ./...`) needs the GTK 4 and WebKitGTK 6.0 development files: `sudo pacman -S gtk4 webkitgtk-6.0` or `sudo apt install libgtk-4-dev libwebkitgtk-6.0-dev`.
+
+`scripts/desktop-test.mjs` drives the built program; CI runs it on both systems. The Windows icon and manifest are in `rsrc_windows_amd64.syso`; after changing `icon.png` or `winres.json` run `go-winres make --in winres.json --arch amd64` in that folder.
+
 ### Releases
 
-Push a version tag (`git tag v1.0.0 && git push origin v1.0.0`). The `release` workflow builds Windows and Linux binaries natively (DuckDB needs cgo), stamps the version (`eqlytics version`), smoke-tests them and publishes a GitHub release with `eqlytics-<tag>-windows-amd64.zip`, `eqlytics-<tag>-linux-amd64.tar.gz` (each with the user guide) and `SHA256SUMS.txt`. Re-run it for an existing tag from the Actions tab. A first-run config stores fights in `%LocalAppData%\eqlytics\data` (`~/.local/share/eqlytics` on Linux).
+Push a version tag (`git tag v1.0.0 && git push origin v1.0.0`). The `release` workflow builds Windows and Linux binaries natively (DuckDB needs cgo), stamps the version (`eqlytics version`), smoke-tests them and publishes a GitHub release with `eqlytics-<tag>-windows-amd64.zip`, `eqlytics-<tag>-linux-amd64.tar.gz` (each with both programs and the user guide) and `SHA256SUMS.txt`. Re-run it for an existing tag from the Actions tab. A first-run config stores fights in `%LocalAppData%\eqlytics\data` (`~/.local/share/eqlytics` on Linux).
 
 The Live view shows the current encounter (timer, raid DPS, enemies), DPS over time for the top eight damage dealers, damage done (total, DPS, 10 s rolling DPS), healing (effective, overheal, HPS), damage taken, top heals, recent encounters and a kill/death feed, for the encounter or the whole session. The Analytics view reads the data folder: an encounter list with filters (character, dates, enemy, length), an encounter page (DPS and healing/damage-taken timelines, damage done with crit and hit rates, damage by spell or skill, healing with overheal, healing by spell, damage taken, healing received), trends of one player's DPS, HPS or damage share across encounters, parser coverage (unrecognised lines grouped by shape). The Search tab finds lines in the raw log and its archives. The SQL tab runs your own read-only queries over the same data; the title of each Analytics section opens that section's query there. Settings picks the log (found in the usual EverQuest folders), the data folder and the fight gap, and starts following or a replay.
 

@@ -5,9 +5,24 @@
   --font-mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
 }
 
+:root {
+  color-scheme: dark;
+}
+
 html,
 body {
   height: 100%;
+}
+
+/* WebKitGTK (the Linux desktop window) draws native lists light whatever the
+   page's colours, so draw them ourselves. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a1a1aa' stroke-width='1.5'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.4rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  padding-right: 1.75rem !important;
 }
 
 .num {

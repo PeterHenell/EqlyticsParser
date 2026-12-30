@@ -7,12 +7,15 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: web view for the desktop program
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -qy libgtk-4-dev libwebkitgtk-6.0-dev
       - name: gofmt
         run: test -z "$(gofmt -l cmd internal)" || (gofmt -l cmd internal; exit 1)
       - run: go vet ./...
@@ -40,8 +43,10 @@ jobs:
   # DuckDB needs cgo, so each OS builds natively instead of cross-compiling.
   build:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # The Linux build runs on glibc 2.39 (Ubuntu 24.04) or newer.
+        os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     env:
       CGO_ENABLED: "1"
@@ -55,6 +60,15 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - name: web view for the desktop program
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -qy libgtk-4-dev libwebkitgtk-6.0-dev
+      - name: overlay window on a real desktop
+        shell: bash
+        run: |
+          run=; [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
+          $run go test ./internal/overlay -count=1 -v
+          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/ ./cmd/overlay-trial
       - name: build the web UI (embedded in the binary)
         working-directory: web
         run: npm ci && npm run build
@@ -65,6 +79,28 @@ jobs:
       - name: test archiving on Windows
         if: runner.os == 'Windows'
         run: go test ./internal/source ./internal/server -run 'Archive|Compress|Follow' -v
+      - name: desktop program (pages, tray, second copy, update, quit)
+        shell: bash
+        run: |
+          mkdir -p desktop-test/old desktop-test/new
+          flags="-s -w -X github.com/PeterHenell/EqlyticsParser/internal/buildinfo.Version"
+          [ "$RUNNER_OS" = Windows ] && static="-extldflags=-static" gui="-H windowsgui"
+          for v in old:v1.0.0 new:v99.0.0; do
+            go build -trimpath -ldflags "$flags=${v#*:} ${static:-}" -o desktop-test/${v%:*}/ ./cmd/eqlytics
+            go build -trimpath -tags production -ldflags "$flags=${v#*:} ${static:-} ${gui:-}" -o desktop-test/${v%:*}/ ./cmd/eqlytics-desktop
+          done
+          npm install --prefix desktop-test --no-save playwright-core@1.56.1
+          run=
+          if [ "$RUNNER_OS" = Linux ]; then
+            run="xvfb-run -a dbus-run-session"
+            # Ubuntu only lets listed programs create the sandbox WebKit needs
+            # (docs/user-guide.md gives players the same profile).
+            printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' \
+              'profile eqlytics-desktop /tmp/eqlytics-*/app/eqlytics-desktop flags=(unconfined) {' '  userns,' '}' |
+              sudo tee /etc/apparmor.d/eqlytics-desktop
+            sudo apparmor_parser -r /etc/apparmor.d/eqlytics-desktop
+          fi
+          $run node scripts/desktop-test.mjs desktop-test
       - name: smoke test (parse -out, query)
         shell: bash
         run: |
@@ -75,4 +111,11 @@ jobs:
         with:
           name: eqlytics-${{ matrix.os }}
           path: dist/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-test-${{ matrix.os }}
+          path: desktop-test/*.png
+          if-no-files-found: ignore
           retention-days: 7

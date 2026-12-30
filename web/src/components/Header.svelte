@@ -3,6 +3,7 @@
   import { router, type Route } from '../lib/router.svelte'
   import { basename, compact, pct } from '../lib/format'
   import { api } from '../lib/api'
+  import { desktop } from '../lib/desktop'
   import { updates } from '../lib/update.svelte'
 
   updates.start()
@@ -112,7 +113,7 @@
         onclick={quit}
         disabled={!live.connected || quitState !== ''}
         class="rounded-md border border-zinc-700 px-2.5 py-1 text-zinc-300 hover:border-rose-500/60 hover:text-rose-300 disabled:opacity-40 disabled:hover:border-zinc-700 disabled:hover:text-zinc-300"
-        title={quitError || 'Stop the Eqlytics server and exit'}>{quitState === 'stopping' ? 'Quitting…' : 'Quit'}</button
+        title={quitError || (desktop ? 'Save and quit Eqlytics' : 'Stop the Eqlytics server and exit')}>{quitState === 'stopping' ? 'Quitting…' : 'Quit'}</button
       >
     </div>
   </div>
@@ -125,7 +126,7 @@
       <h1 class="text-lg font-semibold text-zinc-100">
         {updates.phase === 'installing' ? `Downloading Eqlytics ${upd?.latest ?? ''}…` : 'Restarting Eqlytics…'}
       </h1>
-      <p class="mt-2 text-sm text-zinc-400">Your data is saved. This page reloads by itself when the new version is running.</p>
+      <p class="mt-2 text-sm text-zinc-400">Your data is saved. {desktop ? 'Eqlytics opens again by itself with the new version.' : 'This page reloads by itself when the new version is running.'}</p>
     </div>
   </div>
 {/if}
@@ -135,7 +136,7 @@
     <div class="max-w-md text-center">
       <img src="/favicon.svg" alt="" class="mx-auto mb-4 w-10 h-10 opacity-70" />
       <h1 class="text-lg font-semibold text-zinc-100">Eqlytics has stopped</h1>
-      <p class="mt-2 text-sm text-zinc-400">Your data is saved. You can close this tab. Start Eqlytics again to pick up where you left off.</p>
+      <p class="mt-2 text-sm text-zinc-400">Your data is saved. You can close this {desktop ? 'window' : 'tab'}. Start Eqlytics again to pick up where you left off.</p>
     </div>
   </div>
 {/if}

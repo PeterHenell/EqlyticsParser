@@ -21,7 +21,7 @@ jobs:
         include:
           - os: windows-latest
             goos: windows
-          - os: ubuntu-latest
+          - os: ubuntu-24.04 # runs on glibc 2.39 or newer
             goos: linux
     runs-on: ${{ matrix.os }}
     env:
@@ -39,12 +39,15 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - name: web view for the desktop program
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -qy libgtk-4-dev libwebkitgtk-6.0-dev
       - name: build the web UI
         working-directory: web
         run: npm ci && npm run build
-      - name: build eqlytics
+      - name: build both programs
         shell: bash
-        run: scripts/build.sh "$TAG" && ./dist/eqlytics version
+        run: scripts/build.sh "$TAG" && ./dist/eqlytics version && ./dist/eqlytics-desktop version | grep -F "$TAG"
       - name: smoke test
         shell: bash
         run: |
