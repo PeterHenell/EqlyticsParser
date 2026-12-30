@@ -27,6 +27,9 @@ type Config struct {
 	// ArchiveMB archives the followed log when it reaches this many
 	// megabytes; 0 = only when asked.
 	ArchiveMB int `json:"archive_mb"`
+	// StayOnLog keeps following LogPath when the player goes on with another
+	// character.
+	StayOnLog bool `json:"stay_on_log"`
 	// QuitOnClose makes closing the desktop window quit the app instead of
 	// leaving it in the tray.
 	QuitOnClose bool `json:"quit_on_close"`

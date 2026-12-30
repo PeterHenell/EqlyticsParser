@@ -11,6 +11,7 @@
 //	                                  eqlytics.exe opens the app)
 //	eqlytics import-settings <file>   take the log path and fight gap from the
 //	                                  old C# app's settings.json
+//	eqlytics triggers <command>       list, test, import and export triggers
 //	eqlytics version
 //	eqlytics coverage [-parser ID] <log> [top]
 //	                                  parser coverage report: counts per event
@@ -57,6 +58,8 @@ func main() {
 		err = mcpCmd(args[1:], os.Stderr)
 	case "serve":
 		err = serveCmd(args[1:], os.Stdout, os.Stderr)
+	case "triggers":
+		err = triggersCmd(args[1:], os.Stdout, os.Stderr)
 	case "coverage":
 		pid := "auto"
 		if len(args) > 2 && (args[1] == "-parser" || args[1] == "--parser") {
@@ -90,7 +93,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: eqlytics [serve|parse|query|compact|mcp|coverage|import-settings|version] ... (eqlytics <command> -h for help)")
+	fmt.Fprintln(os.Stderr, "usage: eqlytics [serve|parse|query|compact|mcp|coverage|triggers|import-settings|version] ... (eqlytics <command> -h for help)")
 	os.Exit(2)
 }
 

@@ -24,6 +24,8 @@
 //	POST /api/update/check  check GitHub for a newer release now
 //	POST /api/update/install download, verify and install the latest release,
 //	                        then restart; needs the X-Eqlytics-Update header
+//	GET  /api/triggers/status  the running triggers and timers, and what
+//	                        fired last
 //	POST /api/desktop/show  bring the desktop window to the front; 404 when
 //	                        this server has no window (eqlytics serve)
 //	POST /api/open          open a page of the project on GitHub ({"url"}) in
@@ -62,6 +64,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -110,6 +113,7 @@ type Server struct {
 	tailer    *Tailer
 	archiver  archiver
 	hub       *live.Hub
+	triggers  *triggerRunner
 	analytics analyticsDB
 	quit      chan struct{}
 	quitOnce  sync.Once
@@ -128,6 +132,7 @@ func New(configPath string) (*Server, error) {
 		return nil, err
 	}
 	s := &Server{ConfigPath: configPath, cfg: cfg, tailer: NewTailer(), archiver: archiver{kick: make(chan struct{}, 1)}, quit: make(chan struct{}), Updates: update.New(buildinfo.Version)}
+	s.triggers = newTriggerRunner(filepath.Dir(configPath))
 	s.hub = live.NewHub(func() any { return s.snapshot() })
 	return s, nil
 }
@@ -225,6 +230,7 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, s.Updates.CheckManual(r.Context()))
 	})
 	mux.HandleFunc("POST /api/update/install", s.installUpdate)
+	mux.HandleFunc("GET /api/triggers/status", s.triggerStatus)
 	mux.HandleFunc("POST /api/desktop/show", s.showWindow)
 	mux.HandleFunc("POST /api/open", s.openURL)
 	s.analyticsRoutes(mux)
@@ -415,7 +421,14 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	go s.hub.Run(hubCtx)
 	archiverDone := make(chan struct{})
 	go func() { defer close(archiverDone); s.runArchiver(hubCtx) }()
-	defer func() { cancel(); <-archiverDone }()
+	triggersDone := make(chan struct{})
+	go func() { defer close(triggersDone); s.runTriggers(hubCtx) }()
+	defer func() {
+		cancel()
+		<-archiverDone
+		<-triggersDone
+		s.tailer.Stop() // in case they just started it again
+	}()
 	if s.CheckForUpdates {
 		go s.Updates.Run(hubCtx)
 	}

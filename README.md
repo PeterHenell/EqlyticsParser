@@ -54,6 +54,10 @@ Without a built UI the server falls back to a bare status page. CI uploads the W
 
 `scripts/desktop-test.mjs` drives the built program; CI runs it on both systems. The Windows icon and manifest are in `rsrc_windows_amd64.syso`; after changing `icon.png` or `winres.json` run `go-winres make --in winres.json --arch amd64` in that folder.
 
+### Triggers
+
+`internal/trigger` holds the library (folders, switches per character, packs, GINA import) and the `Engine`, which turns log lines into events (splash, sound, speech, timers) and draws nothing. The server runs it on its own reader of the log (10 ms poll) next to the tailer; keep it out of `internal/pipeline`, where saving fights would delay it. Expressions run in Go's engine, or in `dlclark/regexp2` with a time limit when they need .NET features.
+
 ### Releases
 
 Push a version tag (`git tag v1.0.0 && git push origin v1.0.0`). The `release` workflow builds Windows and Linux binaries natively (DuckDB needs cgo), stamps the version (`eqlytics version`), smoke-tests them and publishes a GitHub release with `eqlytics-<tag>-windows-amd64.zip`, `eqlytics-<tag>-linux-amd64.tar.gz` (each with both programs and the user guide) and `SHA256SUMS.txt`. Re-run it for an existing tag from the Actions tab. A first-run config stores fights in `%LocalAppData%\eqlytics\data` (`~/.local/share/eqlytics` on Linux).
