@@ -154,8 +154,8 @@ func (t *Tailer) Archive(cfg Config) (string, error) {
 	return moved, err
 }
 
-// Compress compresses an archive, unless it may still be read: then it does
-// nothing and a later call will. Starting and stopping wait meanwhile, so
+// Compress compresses an archive. It returns errNotNow when a run that is
+// catching up may still read it, and does nothing while the game has it open. Starting and stopping wait meanwhile, so
 // the file cannot disappear from under a run that is about to open it.
 // cfg is the followed log's.
 func (t *Tailer) Compress(cfg Config, path string) error {
@@ -166,7 +166,7 @@ func (t *Tailer) Compress(cfg Config, path string) error {
 	t.mu.Unlock()
 	running := st.State == "starting" || st.State == "tailing"
 	if running && (st.Replay != nil || !st.CaughtUp) {
-		return nil
+		return errNotNow
 	}
 	if path == pending {
 		if st.LogPath != cfg.LogPath || agg.InFight() || source.HasWriter(path) {

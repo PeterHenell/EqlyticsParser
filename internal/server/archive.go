@@ -51,11 +51,15 @@ func (s *Server) runArchiver(ctx context.Context) {
 	defer tick.Stop()
 	for {
 		s.archiveIfLarge()
-		s.compressArchives(ctx)
+		var soon <-chan time.Time
+		if s.compressArchives(ctx) {
+			soon = time.After(2 * time.Second)
+		}
 		select {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
+		case <-soon:
 		case <-s.archiver.kick:
 		}
 	}
@@ -84,23 +88,29 @@ func (s *Server) archiveIfLarge() {
 	}
 }
 
-func (s *Server) compressArchives(ctx context.Context) {
+// compressArchives reports whether to try again soon, because an archive
+// may still be read by the run that is starting.
+func (s *Server) compressArchives(ctx context.Context) (again bool) {
 	cfg := s.Config()
 	arcs, err := source.Archives(cfg.LogPath)
 	if err != nil {
-		return
+		return false
 	}
 	for _, a := range arcs {
 		if ctx.Err() != nil {
-			return
+			return false
 		}
 		if a.Compressed {
 			continue
 		}
-		if err := s.tailer.Compress(cfg, a.Path); err != nil {
+		err := s.tailer.Compress(cfg, a.Path)
+		if errors.Is(err, errNotNow) {
+			again = true
+		} else if err != nil {
 			s.archiver.set(err, time.Time{})
 		}
 	}
+	return again
 }
 
 // ArchiveInfo is what /api/archives sends.

@@ -123,6 +123,8 @@ func TestArchiveWhileGameWrites(t *testing.T) {
 					}
 				}
 			}()
+			quiet := sync.OnceFunc(func() { close(stop); <-stopped })
+			defer quiet() // also when skipped
 			for i := 0; i < 4; i++ {
 				waitFor(t, "archiving", func() bool {
 					_, err := s.tailer.Archive(s.Config())
@@ -138,8 +140,7 @@ func TestArchiveWhileGameWrites(t *testing.T) {
 				reopen()
 				s.archiver.poke()
 			}
-			close(stop)
-			<-stopped
+			quiet()
 			reopen()
 			waitFor(t, "the last line", func() bool {
 				return s.tailer.Aggregator().Snapshot().Lines == int64(n)
