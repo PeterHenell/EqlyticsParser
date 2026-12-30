@@ -200,7 +200,7 @@
     <Panel title="Keep the log small">
       <p class="text-sm text-zinc-400">
         Archiving moves the log into a compressed file in the <span class="text-zinc-300">archive</span> folder next to it, and the game
-        starts a new, empty log. No lines are lost, and your saved fights stay.
+        starts a new, empty log. Your saved fights stay. It waits for a quiet moment, so it can take a few seconds.
       </p>
       {#if archives && archives.log_path === cfg.log_path}
         <p class="mt-3 text-sm text-zinc-300">

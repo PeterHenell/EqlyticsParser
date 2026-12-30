@@ -15,7 +15,7 @@ import (
 const (
 	archiveCheckEvery = 30 * time.Second
 	// archiveRetryAfter spaces out automatic tries when the log cannot be
-	// moved, since each one interrupts following for a few seconds.
+	// moved.
 	archiveRetryAfter = 10 * time.Minute
 )
 

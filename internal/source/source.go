@@ -71,13 +71,13 @@ func Read(ctx context.Context, path string, from Position, opt Options, out chan
 	if next == "" {
 		next = path
 	}
-	f, err := os.Open(path)
+	f, err := openLog(path)
 	for opt.Follow && opt.Wait && errors.Is(err, os.ErrNotExist) {
 		from = Position{}
 		if err := idle(ctx, opt, out); err != nil {
 			return err
 		}
-		f, err = os.Open(path)
+		f, err = openLog(path)
 	}
 	if err != nil {
 		return err
@@ -231,7 +231,7 @@ func readLines(ctx context.Context, in io.Reader, next string, pos Position, res
 			if last, err := f.Stat(); err != nil || last.Size() != cur.Size() {
 				continue
 			}
-			nf, err := os.Open(next)
+			nf, err := openLog(next)
 			if err != nil {
 				continue // may be mid-rename; retry next poll
 			}
@@ -254,7 +254,7 @@ func trimEOL(b []byte) string {
 // EndPosition returns the position at the current end of the file, counting
 // complete lines so line numbers stay correct when following from the end.
 func EndPosition(path string) (Position, error) {
-	f, err := os.Open(path)
+	f, err := openLog(path)
 	if err != nil {
 		return Position{}, err
 	}
@@ -284,7 +284,7 @@ func EndPosition(path string) (Position, error) {
 }
 
 func tailWithoutNewline(path string, size int64) int64 {
-	f, err := os.Open(path)
+	f, err := openLog(path)
 	if err != nil {
 		return 0
 	}

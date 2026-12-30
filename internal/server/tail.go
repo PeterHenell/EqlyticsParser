@@ -63,6 +63,9 @@ type Tailer struct {
 	rateLine int64
 	// Now overrides the clock that closes quiet fights (tests).
 	Now func() time.Time
+	// QuietWait is how long Archive waits at most for a moment in which the
+	// game writes nothing.
+	QuietWait time.Duration
 
 	ctx         context.Context
 	replayClock *replay.Clock
@@ -72,7 +75,7 @@ type Tailer struct {
 
 // NewTailer starts idle.
 func NewTailer() *Tailer {
-	return &Tailer{status: Status{State: "idle"}, agg: live.NewAggregator()}
+	return &Tailer{QuietWait: 10 * time.Second, status: Status{State: "idle"}, agg: live.NewAggregator()}
 }
 
 // Status returns a copy of the current status.
@@ -130,28 +133,57 @@ func (t *Tailer) Reparse(cfg Config) error {
 var errNotNow = errors.New("archiving waits until the fight is over and the log has been read; try again in a moment")
 
 // Archive moves cfg.LogPath into its archive folder and returns where it
-// went. Following pauses for the move and then goes on where it was, keeping
-// the live session: first whatever the game wrote to the moved file in the
-// meantime, then the new log.
+// went. Following then restarts where it was, keeping the live session: first
+// whatever is left to read in the moved file, then the new log.
 func (t *Tailer) Archive(cfg Config) (string, error) {
 	t.op.Lock()
 	defer t.op.Unlock()
-	t.mu.Lock()
-	st, agg := t.statusLocked(), t.agg
-	t.mu.Unlock()
-	following := st.Replay == nil && st.LogPath == cfg.LogPath && (st.State == "starting" || st.State == "tailing")
-	if !following {
-		return source.MoveToArchive(cfg.LogPath, time.Now())
+	check := func() (agg *live.Aggregator, following bool, err error) {
+		t.mu.Lock()
+		defer t.mu.Unlock()
+		st := t.statusLocked()
+		following = st.Replay == nil && st.LogPath == cfg.LogPath && (st.State == "starting" || st.State == "tailing")
+		if following && (!st.CaughtUp || t.agg.InFight()) {
+			return nil, true, errNotNow
+		}
+		return t.agg, following, nil
 	}
-	if !st.CaughtUp || agg.InFight() {
-		return "", errNotNow
+	if _, _, err := check(); err != nil {
+		return "", err
+	}
+	waitQuiet(cfg.LogPath, t.QuietWait)
+	agg, following, err := check() // a fight may have begun
+	if err != nil {
+		return "", err
+	}
+	// Move first, while it is quiet: stopping can take seconds. The running
+	// tail has the file open and does not mind.
+	moved, err := source.MoveToArchive(cfg.LogPath, time.Now())
+	if err != nil || !following {
+		return moved, err
 	}
 	t.stop()
-	moved, err := source.MoveToArchive(cfg.LogPath, time.Now())
-	if serr := t.start(cfg, t.Now, startOptions{agg: agg}); err == nil {
-		err = serr
+	return moved, t.start(cfg, t.Now, startOptions{agg: agg})
+}
+
+// waitQuiet returns when the log has not grown for a second, or after max.
+// Windows refuses the game its log for the instant it is being renamed, and
+// the game may then drop the line.
+func waitQuiet(path string, max time.Duration) {
+	const quiet, step = time.Second, 50 * time.Millisecond
+	size := int64(-1)
+	var since time.Time
+	for start := time.Now(); time.Since(start) < max; time.Sleep(step) {
+		fi, err := os.Stat(path)
+		if err != nil {
+			return
+		}
+		if fi.Size() != size {
+			size, since = fi.Size(), time.Now()
+		} else if time.Since(since) >= quiet {
+			return
+		}
 	}
-	return moved, err
 }
 
 // Compress compresses an archive. It returns errNotNow when a run that is

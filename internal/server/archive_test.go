@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -69,6 +70,7 @@ func TestArchiveWhileGameWrites(t *testing.T) {
 	for _, mode := range []string{"opens the log for each line", "keeps the log open"} {
 		t.Run(mode, func(t *testing.T) {
 			s, ts, dir := newTestServer(t)
+			s.tailer.QuietWait = 0 // this game is never quiet
 			go s.runArchiver(t.Context())
 			logPath := filepath.Join(dir, "eqlog_Bob_xegony.txt")
 			data := filepath.Join(dir, "data")
@@ -81,8 +83,18 @@ func TestArchiveWhileGameWrites(t *testing.T) {
 				defer mu.Unlock()
 				f := held
 				if f == nil {
-					var err error
-					if f, err = os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644); err != nil {
+					// Windows refuses this during the rename itself (see
+					// MoveToArchive); this game then tries again.
+					open := func() (err error) {
+						f, err = os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+						return err
+					}
+					err := open()
+					for try := 0; err != nil && runtime.GOOS == "windows" && try < 100; try++ {
+						time.Sleep(time.Millisecond)
+						err = open()
+					}
+					if err != nil {
 						t.Error(err)
 						return
 					}
@@ -212,6 +224,16 @@ func TestArchiveEndpointAndRestart(t *testing.T) {
 	}
 	s.tailer.Stop()
 	wantAmounts(t, data, 2)
+}
+
+func TestWaitQuiet(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "log.txt")
+	os.WriteFile(p, []byte("a\n"), 0o644)
+	start := time.Now()
+	waitQuiet(p, 10*time.Second)
+	if d := time.Since(start); d < time.Second || d > 5*time.Second {
+		t.Errorf("a quiet log took %s", d)
+	}
 }
 
 func TestAutoArchive(t *testing.T) {

@@ -124,16 +124,18 @@ its next line. **Archive now** does it once; tick **Archive by itself** to do
 it whenever the log reaches the size you set (100 MB unless you change it).
 That happens only while Eqlytics follows the log, and never during a fight.
 
-- No lines are lost. The log is moved, not copied and emptied, so a line the
-  game writes at that moment ends up in the archive or in the new log, and
-  Eqlytics reads both.
+- The log is moved, not copied and emptied, so what the game writes ends up in
+  the archive or in the new log, and Eqlytics reads both. One gap remains on
+  Windows: it refuses the game its log during the move itself, well under a
+  millisecond, and the game may drop a line it writes right then. Eqlytics
+  therefore waits up to ten seconds for a second without new lines.
 - Saved fights stay as they are, and the live view carries on.
 - The archive is compressed once no program writes to it any more, to about a
   tenth of its size. Eqlytics deletes the uncompressed file only after
   reading the compressed one back and comparing it. It is a normal
   Zstandard file (`.txt.zst`), which 7-Zip and the `zstd` tool can open.
-- If another program keeps the game from starting a new file (some hold the
-  log open), nothing is moved and Eqlytics says so. Close that program, or
+- If a program that has the log open keeps Windows from moving it, nothing
+  changes and Eqlytics says so. Close that program, or
   try again after leaving the game.
 
 Archives are yours to move or delete. An archive in the folder is read again

@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -111,8 +112,18 @@ func TestCompressWaitsForWriter(t *testing.T) {
 	game.WriteString("one\n")
 	plain, err := MoveToArchive(log, archiveTime)
 	if err != nil {
-		game.Close()
-		t.Skipf("an open file cannot be moved here: %v", err) // Windows
+		defer game.Close()
+		if runtime.GOOS != "windows" {
+			t.Fatal(err)
+		}
+		// Windows refuses the move; the game must not notice.
+		if _, err := game.WriteString("two\n"); err != nil {
+			t.Fatal(err)
+		}
+		if l := collect(t, log, Position{}); len(l) != 2 {
+			t.Errorf("log after a refused move: %+v", l)
+		}
+		return
 	}
 	if _, err := CompressArchive(plain); !errors.Is(err, ErrInUse) {
 		t.Fatalf("compressed a file the game writes to: %v", err)

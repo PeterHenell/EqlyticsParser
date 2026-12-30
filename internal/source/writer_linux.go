@@ -9,6 +9,8 @@ import (
 
 const fSetLease = 1024 // F_SETLEASE
 
+func openLog(path string) (*os.File, error) { return os.Open(path) }
+
 // openNoWriter opens path for reading, or returns ErrInUse when any process
 // has it open for writing: the kernel grants a read lease only then.
 func openNoWriter(path string) (*os.File, error) {

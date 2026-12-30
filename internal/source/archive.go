@@ -76,7 +76,7 @@ func (z zstReader) Close() error {
 
 // Open reads a log's text, whether it is a plain log or a compressed archive.
 func Open(path string) (io.ReadCloser, error) {
-	f, err := os.Open(path)
+	f, err := openLog(path)
 	if err != nil || !compressed(path) {
 		return f, err
 	}
@@ -90,7 +90,7 @@ func Open(path string) (io.ReadCloser, error) {
 
 // Size is the length of a log's text, normally without decompressing an archive.
 func Size(path string) (int64, error) {
-	f, err := os.Open(path)
+	f, err := openLog(path)
 	if err != nil {
 		return 0, err
 	}
@@ -217,6 +217,9 @@ func Archives(logPath string) ([]Archive, error) {
 // MoveToArchive renames the log into its archive folder and returns the new
 // path. When another program denies that, nothing has changed. A program
 // that still has the log open keeps writing to the renamed file.
+//
+// On Windows, a program that tries to open the log during the rename itself
+// (well under a millisecond) is refused, so callers pick a quiet moment.
 func MoveToArchive(logPath string, now time.Time) (string, error) {
 	fi, err := os.Stat(logPath)
 	if err != nil {
@@ -356,7 +359,7 @@ func compressTo(path string, in io.Reader) ([]byte, error) {
 }
 
 func verify(path string, want []byte) error {
-	f, err := os.Open(path)
+	f, err := openLog(path)
 	if err != nil {
 		return err
 	}
