@@ -37,6 +37,21 @@ Microsoft.
 | Ubuntu 24.04+, Debian 13+ | `sudo apt install libgtk-4-1 libwebkitgtk-6.0-4` |
 | Fedora | `sudo dnf install gtk4 webkitgtk6.0` |
 
+Ubuntu lets only listed programs use the sandbox that WebKitGTK needs, so
+there Eqlytics closes at once until you list it. Save this as
+`/etc/apparmor.d/eqlytics-desktop`, with your own path in the third line:
+
+```
+abi <abi/4.0>,
+include <tunables/global>
+profile eqlytics-desktop /home/me/eqlytics/eqlytics-desktop flags=(unconfined) {
+  userns,
+}
+```
+
+Then run `sudo apparmor_parser -r /etc/apparmor.d/eqlytics-desktop`. Arch,
+CachyOS and Fedora do not need this.
+
 Run `./eqlytics-desktop add-to-menu` once to get Eqlytics in your application
 menu.
 

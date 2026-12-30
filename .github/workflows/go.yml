@@ -43,6 +43,7 @@ jobs:
   # DuckDB needs cgo, so each OS builds natively instead of cross-compiling.
   build:
     strategy:
+      fail-fast: false
       matrix:
         # The Linux build runs on glibc 2.39 (Ubuntu 24.04) or newer.
         os: [ubuntu-24.04, windows-latest]
@@ -89,7 +90,16 @@ jobs:
             go build -trimpath -tags production -ldflags "$flags=${v#*:} ${static:-} ${gui:-}" -o desktop-test/${v%:*}/ ./cmd/eqlytics-desktop
           done
           npm install --prefix desktop-test --no-save playwright-core@1.56.1
-          run=; [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a dbus-run-session"
+          run=
+          if [ "$RUNNER_OS" = Linux ]; then
+            run="xvfb-run -a dbus-run-session"
+            # Ubuntu only lets listed programs create the sandbox WebKit needs
+            # (docs/user-guide.md gives players the same profile).
+            printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' \
+              'profile eqlytics-desktop /tmp/eqlytics-*/app/eqlytics-desktop flags=(unconfined) {' '  userns,' '}' |
+              sudo tee /etc/apparmor.d/eqlytics-desktop
+            sudo apparmor_parser -r /etc/apparmor.d/eqlytics-desktop
+          fi
           $run node scripts/desktop-test.mjs desktop-test
       - name: smoke test (parse -out, query)
         shell: bash
