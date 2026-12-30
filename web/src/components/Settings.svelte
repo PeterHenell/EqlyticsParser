@@ -4,6 +4,7 @@
   import { basename, bytes } from '../lib/format'
   import type { ArchiveInfo, Config, LogFile, ParserInfo } from '../lib/types'
   import Panel from './Panel.svelte'
+  import { desktop } from '../lib/desktop'
   import { updates } from '../lib/update.svelte'
 
   let cfg = $state<Config | null>(null)
@@ -193,6 +194,13 @@
         <label class="flex items-center gap-2 self-end pb-2 text-sm text-zinc-300">
           <input type="checkbox" bind:checked={cfg.auto_start} class="accent-amber-500" /> Follow the log when Eqlytics starts</label
         >
+        {#if desktop}
+          <label class="flex items-center gap-2 text-sm text-zinc-300 sm:col-span-2">
+            <input type="checkbox" class="accent-amber-500" checked={!cfg.quit_on_close}
+              onchange={(e) => (cfg!.quit_on_close = !e.currentTarget.checked)} />
+            Keep running in the tray when I close the window</label
+          >
+        {/if}
       </div>
       <button disabled={busy} onclick={save} class="mt-4 rounded-md border border-zinc-700 px-4 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-40">Save</button>
     </Panel>

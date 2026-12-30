@@ -1,0 +1,146 @@
+// Drives a real eqlytics-desktop: opens it on the sample log, visits every
+// page, closes it to the tray, starts a second copy, updates it from a fake
+// release and quits. CI runs it on Windows and Linux.
+//
+//   node scripts/desktop-test.mjs DIR
+//
+// DIR/old and DIR/new hold both programs, stamped v1.0.0 and v99.0.0, and
+// playwright-core is installed in DIR. Windows shows the pages through
+// WebView2, which Playwright can control; WebKitGTK cannot be controlled that
+// way, so on Linux the page steps are skipped and the rest uses the API.
+import { spawn, execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { copyFileSync, cpSync, existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const dir = resolve(process.argv[2])
+const win = process.platform === 'win32'
+const exe = (name) => name + (win ? '.exe' : '')
+const base = 'http://127.0.0.1:7070'
+const tmp = mkdtempSync(join(tmpdir(), 'eqlytics-'))
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const check = (ok, what) => {
+  if (!ok) throw new Error('FAILED: ' + what)
+  console.log('ok  ', what)
+}
+async function until(what, f, seconds = 40) {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(250)) {
+    try {
+      const v = await f()
+      if (v) {
+        console.log('ok  ', what)
+        return v
+      }
+    } catch { /* not yet */ }
+  }
+  throw new Error('FAILED: ' + what)
+}
+const version = async () => (await (await fetch(base + '/api/version')).json()).version
+const post = (path, headers = {}) => fetch(base + path, { method: 'POST', headers })
+
+// A fake GitHub release with the new programs.
+const tag = 'v99.0.0'
+const archive = `eqlytics-${tag}-${win ? 'windows' : 'linux'}-amd64.${win ? 'zip' : 'tar.gz'}`
+execFileSync(win ? 'C:\\Windows\\System32\\tar.exe' : 'tar', ['-caf', join(tmp, archive), '-C', dir, 'new'])
+const bytes = readFileSync(join(tmp, archive))
+const sums = createHash('sha256').update(bytes).digest('hex') + '  ' + archive + '\n'
+const gh = createServer((req, res) => {
+  const at = (p) => `http://127.0.0.1:${gh.address().port}${p}`
+  if (req.url === '/a') return res.end(bytes)
+  if (req.url === '/s') return res.end(sums)
+  res.end(JSON.stringify({ tag_name: tag, html_url: at('/'), assets: [{ name: archive, url: at('/a') }, { name: 'SHA256SUMS.txt', url: at('/s') }] }))
+})
+await new Promise((r) => gh.listen(0, '127.0.0.1', r))
+
+const app = join(tmp, 'app')
+cpSync(join(dir, 'old'), app, { recursive: true })
+const log = join(tmp, 'eqlog_Anamorf_aradune.txt')
+copyFileSync('testdata/sample-excerpt.txt', log)
+const args = ['-config', join(tmp, 'config.json'), '-log', log, '-data', join(tmp, 'data')]
+const env = {
+  ...process.env,
+  EQLYTICS_UPDATE_API: `http://127.0.0.1:${gh.address().port}/latest`,
+  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222',
+}
+const start = () => {
+  const p = spawn(join(app, exe('eqlytics-desktop')), args, { env, stdio: 'inherit' })
+  p.done = new Promise((r) => p.on('exit', (code) => r((p.code = code))))
+  return p
+}
+
+let failed = true
+try {
+  const first = start()
+  await until('the server answers', async () => (await version()).startsWith('v1.0.0'))
+  await until('the whole log is read', async () => (await (await fetch(base + '/api/status')).json()).caught_up)
+  await until('the window can be shown', async () => (await post('/api/desktop/show')).ok)
+  check((await start().done) === 0, 'a second copy shows the first and exits')
+
+  let page
+  if (win) {
+    const { chromium } = createRequire(join(dir, 'x.js'))('playwright-core')
+    const connect = async () => (await chromium.connectOverCDP('http://127.0.0.1:9222')).contexts()[0].pages()[0]
+    page = await until('WebView2 shows the page', connect)
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    const pages = {
+      Live: 'Recent encounters',
+      Analytics: 'Tick encounters to compare',
+      Loot: 'Looted items',
+      Search: 'Search the log',
+      SQL: 'Top damage dealers',
+      Settings: 'Keep running in the tray',
+    }
+    for (const [name, text] of Object.entries(pages)) {
+      await page.click(`nav >> text="${name}"`)
+      await page.getByText(text).first().waitFor({ timeout: 15000 }).catch(() => {}) // placeholder texts do not count
+      const body = await page.evaluate(() => document.body.innerText)
+      check(body.toLowerCase().includes(text.toLowerCase()), `page ${name}`)
+      await page.screenshot({ path: join(dir, `${name}.png`) })
+    }
+    // Archiving moves the log while the app follows it.
+    const archiveNow = page.getByRole('button', { name: 'Archive now' })
+    page.on('dialog', (d) => d.accept())
+    await archiveNow.click()
+    await until('the log is archived', () => !existsSync(log))
+    await page.click('nav >> text="Search"')
+    await page.fill('input', 'Cazic')
+    await page.keyboard.press('Enter')
+    await until('Search finds lines in the archive', async () => (await page.evaluate(() => document.body.innerText)).includes('Cazic-Thule'))
+    check(errors.length === 0, 'no script errors ' + errors.join('; '))
+
+    execFileSync('powershell', ['-Command', '(Get-Process eqlytics-desktop | Where-Object MainWindowHandle -ne 0).CloseMainWindow()'])
+    await sleep(1500)
+    const visible = () => execFileSync('powershell', ['-Command', '@(Get-Process eqlytics-desktop | Where-Object MainWindowHandle -ne 0).Count']).toString().trim()
+    check((await version()) && visible() === '0', 'closing the window keeps the app in the tray')
+    await post('/api/desktop/show')
+    await until('showing it brings the window back', () => visible() === '1')
+  }
+
+  await until('the update is found', async () => (await (await fetch(base + '/api/update')).json()).can_install)
+  if (page) await page.getByRole('button', { name: 'Update to ' + tag }).click()
+  else check((await post('/api/update/install', { 'X-Eqlytics-Update': '1' })).ok, 'the update installs')
+  await until('the new version runs', async () => (await version()).startsWith(tag), 60)
+  if (win) check((await first.done) === 0, 'the old process has ended')
+  for (const name of ['eqlytics', 'eqlytics-desktop']) {
+    const out = execFileSync(join(app, exe(name)), ['version']).toString()
+    check(out.includes(tag), `${name} is ${tag}`)
+  }
+  await until('the new window can be shown', async () => (await post('/api/desktop/show')).ok)
+  await until('no old programs are left', () => !readdirSync(app).some((f) => f.includes('.old')), 20)
+
+  check((await post('/api/shutdown', { 'X-Eqlytics-Quit': '1' })).ok, 'quit is accepted')
+  await until('nothing answers any more', () => version().then(() => false, () => true))
+  if (!win) check((await first.done) === 0, 'the program ended without an error')
+  else await until('the process has ended', () => !execFileSync('tasklist').toString().includes('eqlytics-desktop'))
+  failed = false
+} catch (e) {
+  console.error(e.message)
+} finally {
+  gh.close()
+  if (failed) await post('/api/shutdown', { 'X-Eqlytics-Quit': '1' }).catch(() => {})
+}
+process.exit(failed ? 1 : 0)

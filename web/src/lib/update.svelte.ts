@@ -1,4 +1,5 @@
 import { api } from './api'
+import { desktop } from './desktop'
 import type { UpdateStatus } from './types'
 
 /**
@@ -41,7 +42,7 @@ class Updates {
   async install() {
     const target = this.st?.latest
     if (!target) return
-    if (!confirm(`Install Eqlytics ${target}? The app saves your data, restarts, and this page reloads by itself.`)) return
+    if (!confirm(`Install Eqlytics ${target}? The app saves your data, restarts, and ${desktop ? 'opens again' : 'this page reloads'} by itself.`)) return
     this.error = ''
     this.phase = 'installing'
     try {

@@ -24,6 +24,10 @@
 //	POST /api/update/check  check GitHub for a newer release now
 //	POST /api/update/install download, verify and install the latest release,
 //	                        then restart; needs the X-Eqlytics-Update header
+//	POST /api/desktop/show  bring the desktop window to the front; 404 when
+//	                        this server has no window (eqlytics serve)
+//	POST /api/open          open a page of the project on GitHub ({"url"}) in
+//	                        the system browser, for links in the desktop window
 //	GET  /api/live          Server-Sent Events: live.Snapshot once per second
 //	GET  /api/analytics/{overview,encounters,encounter,actors,trend,coverage}
 //	                        predefined DuckDB queries over the data folder
@@ -94,6 +98,11 @@ type Server struct {
 	CheckForUpdates bool
 	// Updates checks for and installs new releases.
 	Updates *update.Updater
+
+	// ShowWindow, when set, brings the desktop window to the front.
+	ShowWindow func()
+	// OpenURL opens a page in the system browser (nil = not supported).
+	OpenURL func(url string)
 
 	restart   atomic.Bool
 	mu        sync.Mutex
@@ -216,6 +225,8 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, s.Updates.CheckManual(r.Context()))
 	})
 	mux.HandleFunc("POST /api/update/install", s.installUpdate)
+	mux.HandleFunc("POST /api/desktop/show", s.showWindow)
+	mux.HandleFunc("POST /api/open", s.openURL)
 	s.analyticsRoutes(mux)
 	s.logSearchRoutes(mux)
 	mcpH := s.mcpHandler()

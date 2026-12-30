@@ -27,6 +27,9 @@ type Config struct {
 	// ArchiveMB archives the followed log when it reaches this many
 	// megabytes; 0 = only when asked.
 	ArchiveMB int `json:"archive_mb"`
+	// QuitOnClose makes closing the desktop window quit the app instead of
+	// leaving it in the tray.
+	QuitOnClose bool `json:"quit_on_close"`
 }
 
 func (c *Config) defaults() {
