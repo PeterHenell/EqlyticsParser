@@ -52,7 +52,7 @@ Without a built UI the server falls back to a bare status page. CI uploads the W
 
 Push a version tag (`git tag v1.0.0 && git push origin v1.0.0`). The `release` workflow builds Windows and Linux binaries natively (DuckDB needs cgo), stamps the version (`eqlytics version`), smoke-tests them and publishes a GitHub release with `eqlytics-<tag>-windows-amd64.zip`, `eqlytics-<tag>-linux-amd64.tar.gz` (each with the user guide) and `SHA256SUMS.txt`. Re-run it for an existing tag from the Actions tab. A first-run config stores fights in `%LocalAppData%\eqlytics\data` (`~/.local/share/eqlytics` on Linux).
 
-The Live view shows the current encounter (timer, raid DPS, enemies), DPS over time for the top eight damage dealers, damage done (total, DPS, 10 s rolling DPS), healing (effective, overheal, HPS), damage taken, top heals, recent encounters and a kill/death feed, for the encounter or the whole session. The Analytics view reads the data folder: an encounter list with filters (character, dates, enemy, length), an encounter page (DPS and healing/damage-taken timelines, damage done with crit and hit rates, damage by spell or skill, healing with overheal, healing by spell, damage taken, healing received), trends of one player's DPS, HPS or damage share across encounters, parser coverage (unrecognised lines grouped by shape). The SQL tab runs your own read-only queries over the same data; the title of each Analytics section opens that section's query there. Settings picks the log (found in the usual EverQuest folders), the data folder and the fight gap, and starts following or a replay.
+The Live view shows the current encounter (timer, raid DPS, enemies), DPS over time for the top eight damage dealers, damage done (total, DPS, 10 s rolling DPS), healing (effective, overheal, HPS), damage taken, top heals, recent encounters and a kill/death feed, for the encounter or the whole session. The Analytics view reads the data folder: an encounter list with filters (character, dates, enemy, length), an encounter page (DPS and healing/damage-taken timelines, damage done with crit and hit rates, damage by spell or skill, healing with overheal, healing by spell, damage taken, healing received), trends of one player's DPS, HPS or damage share across encounters, parser coverage (unrecognised lines grouped by shape). The Search tab finds lines in the raw log and its archives. The SQL tab runs your own read-only queries over the same data; the title of each Analytics section opens that section's query there. Settings picks the log (found in the usual EverQuest folders), the data folder and the fight gap, and starts following or a replay.
 
 ### Local server
 
@@ -70,6 +70,7 @@ The Live view shows the current encounter (timer, raid DPS, enemies), DPS over t
 | POST | `/api/shutdown` | save and exit (the Quit button); needs the `X-Eqlytics-Quit` header |
 | GET | `/api/analytics/overview`, `encounters`, `encounter`, `actors`, `trend`, `coverage` | predefined DuckDB queries over the data folder (filters: `character`, `server`, `from`, `to`, `enemy`, `min_duration`) |
 | POST | `/api/analytics/sql` | SQL tab: one read-only `SELECT` (`{"sql": ...}`), at most 1,000 rows; DuckDB may read only the data folder |
+| GET | `/api/log/search`, `/api/log/context` | lines of the raw log and its archives that contain every word of `q` (newest first, `limit`), and the lines around one (`file`, `offset`); `log` picks another log from the log folder |
 | GET, POST, DELETE | `/mcp` | MCP server (streamable HTTP) for AI agents: the analytics tools below plus `live_snapshot` |
 | GET | `/api/live` | Server-Sent Events: a full `snapshot` every second (current encounter with DPS, 10 s rolling DPS, damage taken, healing, overheal, top spells; session totals; last 30 encounters; kill/death feed) |
 
@@ -151,6 +152,7 @@ Layout so far:
 | `internal/pipeline` | reader -> parser -> enricher -> sink goroutines |
 | `internal/store/parquet` | Parquet writer, manifest, compaction |
 | `internal/store/duck` | in-process DuckDB with views over the data folder |
+| `internal/logsearch` | text search over the raw log and its archives; scans, no index (a scan of 500 MB is as fast as a Parquet copy) |
 | `internal/mcpserver` | MCP tools for AI agents over `internal/analytics` |
 | `cmd/eqlytics` | CLI: `parse`, `query`, `compact`, `coverage`, `mcp` |
 | `testdata/sample-excerpt.txt` | ~3k real lines covering every shape in a 1.18M-line raid log, with golden output |

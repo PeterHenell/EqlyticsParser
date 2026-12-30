@@ -28,6 +28,7 @@
     { id: 'live', label: 'Live' },
     { id: 'analytics', label: 'Analytics' },
     { id: 'loot', label: 'Loot' },
+    { id: 'search', label: 'Search' },
     { id: 'sql', label: 'SQL' },
     { id: 'settings', label: 'Settings' },
   ]
