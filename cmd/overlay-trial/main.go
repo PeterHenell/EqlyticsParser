@@ -10,6 +10,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"image"
@@ -90,11 +91,17 @@ func run() error {
 	path := flag.Arg(0)
 	if path != "" {
 		from, err := source.EndPosition(path)
+		if errors.Is(err, os.ErrNotExist) {
+			// Just archived: the game starts a new log with its next line.
+			if arcs, _ := source.Archives(path); len(arcs) > 0 {
+				err = nil
+			}
+		}
 		if err != nil {
 			return err
 		}
 		go func() {
-			readErr <- source.Read(ctx, path, from, source.Options{Follow: true, Poll: 10 * time.Millisecond}, lines)
+			readErr <- source.Read(ctx, path, from, source.Options{Follow: true, Wait: true, Poll: 10 * time.Millisecond}, lines)
 		}()
 	}
 	fmt.Println("The overlay is showing. Start EverQuest in windowed or borderless mode, then check:")

@@ -12,6 +12,10 @@
 //	                        JSON {"log_path"}) and follow it again from line
 //	                        1; needs the X-Eqlytics-Reparse header
 //	POST /api/tail/stop
+//	GET  /api/archives      size and archives of the configured log
+//	POST /api/archive       move the configured log into its archive folder so
+//	                        the game starts a new one; needs the
+//	                        X-Eqlytics-Archive header
 //	POST /api/replay/start  replay an old log as if live (JSON {"log_path", "speed"})
 //	POST /api/shutdown      stop following (flushing data) and exit; needs
 //	                        the X-Eqlytics-Quit header, which other sites
@@ -33,6 +37,9 @@
 //	                        to to_s (not included) of an encounter into a new
 //	                        one ({"log_id", "id", "from_s", "to_s", "name"})
 //	POST /api/analytics/sql the SQL console: one read-only SELECT ({"sql"})
+//	GET  /api/log/search    lines of the log and its archives with every word
+//	                        of ?q=, newest first (?log=, ?limit=)
+//	GET  /api/log/context   the lines around a match (?log=, ?file=, ?offset=)
 //	/mcp                    MCP server (streamable HTTP) with the analytics
 //	                        tools and live_snapshot, for AI agents
 //	GET  /                  the web UI (web/, built into web/dist), or a
@@ -92,6 +99,7 @@ type Server struct {
 	mu        sync.Mutex
 	cfg       Config
 	tailer    *Tailer
+	archiver  archiver
 	hub       *live.Hub
 	analytics analyticsDB
 	quit      chan struct{}
@@ -110,7 +118,7 @@ func New(configPath string) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{ConfigPath: configPath, cfg: cfg, tailer: NewTailer(), quit: make(chan struct{}), Updates: update.New(buildinfo.Version)}
+	s := &Server{ConfigPath: configPath, cfg: cfg, tailer: NewTailer(), archiver: archiver{kick: make(chan struct{}, 1)}, quit: make(chan struct{}), Updates: update.New(buildinfo.Version)}
 	s.hub = live.NewHub(func() any { return s.snapshot() })
 	return s, nil
 }
@@ -187,6 +195,8 @@ func (s *Server) Handler() http.Handler {
 		s.tailer.Stop()
 		writeJSON(w, s.tailer.Status())
 	})
+	mux.HandleFunc("GET /api/archives", s.listArchives)
+	mux.HandleFunc("POST /api/archive", s.archiveNow)
 	mux.HandleFunc("POST /api/replay/start", s.startReplay)
 	mux.HandleFunc("POST /api/shutdown", func(w http.ResponseWriter, r *http.Request) {
 		// A custom header: a cross-site form or fetch cannot set it
@@ -207,6 +217,7 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.HandleFunc("POST /api/update/install", s.installUpdate)
 	s.analyticsRoutes(mux)
+	s.logSearchRoutes(mux)
 	mcpH := s.mcpHandler()
 	for _, m := range []string{"GET", "POST", "DELETE"} {
 		mux.Handle(m+" /mcp", mcpH)
@@ -391,6 +402,9 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	hubCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	go s.hub.Run(hubCtx)
+	archiverDone := make(chan struct{})
+	go func() { defer close(archiverDone); s.runArchiver(hubCtx) }()
+	defer func() { cancel(); <-archiverDone }()
 	if s.CheckForUpdates {
 		go s.Updates.Run(hubCtx)
 	}

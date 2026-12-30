@@ -24,6 +24,9 @@ type Config struct {
 	Parser     string `json:"parser"`       // parser id; "" or "auto" = by the server in the log file name
 	RosterPath string `json:"roster_path"`
 	AutoStart  bool   `json:"auto_start"` // start following LogPath when the server starts
+	// ArchiveMB archives the followed log when it reaches this many
+	// megabytes; 0 = only when asked.
+	ArchiveMB int `json:"archive_mb"`
 }
 
 func (c *Config) defaults() {
@@ -40,8 +43,18 @@ func (c *Config) Validate() error {
 	if _, err := parser.Lookup(c.Parser, ""); err != nil {
 		return fmt.Errorf("parser: %w", err)
 	}
+	if c.ArchiveMB < 0 {
+		return errors.New("archive_mb must not be negative")
+	}
 	if c.LogPath != "" {
-		if fi, err := os.Stat(c.LogPath); err != nil || fi.IsDir() {
+		// Right after archiving there is no log until the game writes again.
+		fi, err := os.Stat(c.LogPath)
+		if errors.Is(err, os.ErrNotExist) {
+			if arcs, _ := source.Archives(c.LogPath); len(arcs) > 0 {
+				err = nil
+			}
+		}
+		if err != nil || fi != nil && fi.IsDir() {
 			return fmt.Errorf("log_path: not a file: %s", c.LogPath)
 		}
 	}

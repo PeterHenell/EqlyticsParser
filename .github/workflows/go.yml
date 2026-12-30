@@ -67,6 +67,10 @@ jobs:
       - name: build (same flags as a release)
         shell: bash
         run: scripts/build.sh ci-${GITHUB_SHA::7} && ./dist/eqlytics version
+      # Moving and compressing a log depends on how the OS shares open files.
+      - name: test archiving on Windows
+        if: runner.os == 'Windows'
+        run: go test ./internal/source ./internal/server -run 'Archive|Compress|Follow' -v
       - name: smoke test (parse -out, query)
         shell: bash
         run: |

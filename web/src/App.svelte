@@ -20,6 +20,10 @@
     {#await import('./components/Loot.svelte') then m}
       <m.default />
     {/await}
+  {:else if router.route === 'search'}
+    {#await import('./components/LogSearch.svelte') then m}
+      <m.default />
+    {/await}
   {:else if router.route === 'sql'}
     {#await import('./components/SqlView.svelte') then m}
       <m.default />

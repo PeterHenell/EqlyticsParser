@@ -93,6 +93,13 @@ func (a *Aggregator) SetClock(clock func() time.Time) {
 	a.clock = clock
 }
 
+// InFight reports whether an encounter is going on.
+func (a *Aggregator) InFight() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.enc != nil && a.enc.active
+}
+
 // NewAggregator returns an empty aggregator.
 func NewAggregator() *Aggregator {
 	return &Aggregator{session: newScope(), wall: time.Now}

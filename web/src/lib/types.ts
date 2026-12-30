@@ -93,6 +93,7 @@ export interface Status {
   lines_per_sec: number
   caught_up: boolean
   reparse?: boolean
+  archive?: string
   replay?: ReplayStatus
 }
 
@@ -115,6 +116,23 @@ export interface Config {
   parser: string
   roster_path: string
   auto_start: boolean
+  archive_mb: number
+}
+
+export interface LogArchive {
+  path: string
+  size: number
+  disk_size: number
+  compressed: boolean
+  archived_at: string
+}
+
+export interface ArchiveInfo {
+  log_path: string
+  log_size: number
+  dir: string
+  archives: LogArchive[]
+  error?: string
 }
 
 export interface ParserInfo {

@@ -50,7 +50,8 @@ type Writer struct {
 
 	pos      source.Position
 	manifest *Manifest
-	Files    int // files written so far
+	finished []finished // logs replaced by the current one since the last flush
+	Files    int        // files written so far
 }
 
 // NewWriter prepares a writer for one log. When fresh is true (parsing the
@@ -87,7 +88,15 @@ func (w *Writer) reset() {
 }
 
 // purge deletes a log's files from every dataset and its manifest entry.
+// The entry goes first: a run that stops halfway must not leave a position
+// that says the deleted lines are stored.
 func (w *Writer) purge(logID string) error {
+	if _, ok := w.manifest.Logs[logID]; ok {
+		delete(w.manifest.Logs, logID)
+		if err := w.manifest.Save(w.data); err != nil {
+			return err
+		}
+	}
 	for _, ds := range []string{Events, Unparsed, Combats, Encounters} {
 		parts, err := logParts(w.data, ds, logID)
 		if err != nil {
@@ -99,7 +108,6 @@ func (w *Writer) purge(logID string) error {
 			}
 		}
 	}
-	delete(w.manifest.Logs, logID)
 	return purgeCopiesOf(w.data, logID)
 }
 
@@ -165,6 +173,11 @@ func (w *Writer) Progress(pos source.Position, logID string) error {
 		if err := w.purge(logID); err != nil {
 			return err
 		}
+		// The old log is read to its end. That goes into the manifest with
+		// the next flush, which also writes its last rows.
+		if w.pos != (source.Position{}) {
+			w.finished = append(w.finished, finished{w.logID, w.state()})
+		}
 		w.logID = logID
 	}
 	w.pos = pos
@@ -208,9 +221,21 @@ func (w *Writer) Flush() error {
 	if w.pos == (source.Position{}) {
 		return nil
 	}
-	w.manifest.Logs[w.logID] = LogState{Path: w.logPath, Character: w.character, Server: w.server,
-		Position: w.pos, UpdatedAt: time.Now().UTC()}
+	for _, f := range w.finished {
+		w.manifest.Logs[f.logID] = f.state
+	}
+	w.finished = nil
+	w.manifest.Logs[w.logID] = w.state()
 	return w.manifest.Save(w.data)
+}
+
+type finished struct {
+	logID string
+	state LogState
+}
+
+func (w *Writer) state() LogState {
+	return LogState{Path: w.logPath, Character: w.character, Server: w.server, Position: w.pos, UpdatedAt: time.Now().UTC()}
 }
 
 func flushMap[T any](w *Writer, dataset string, m map[string][]T, key func(T) int64) error {

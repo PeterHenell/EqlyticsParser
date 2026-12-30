@@ -79,6 +79,13 @@ code-signed). Choose **More info**, then **Run anyway**.
   (inventory, bank, sold or destroyed, on servers that log that). Below are
   the money per day, the biggest money drops and the latest money. Every
   section title opens its query in the SQL tab.
+- **Search**: find any line in your log, newest first. A line matches when it
+  has all the words you type, in any order; put a phrase in quotes to match it
+  exactly, such as `"tells you"`. Dates and times are written as in the log, so
+  `opal "Aug 15"` finds opals on that day. Click a line to see what happened
+  around it. Archived logs are searched too, and nothing has to be imported
+  first: a 500 MB log takes about half a second or less once your computer has
+  it in memory (the first search can take longer on a slow disk).
 - **SQL**: run your own queries over the saved fights and see the results.
   Only a single read-only SELECT is allowed, and it can read nothing outside
   the data folder, so a query cannot change or damage your data.
@@ -115,12 +122,39 @@ servers. Settings has a **Log format (parser)** choice for that:
 A change applies to lines read from then on. To read fights you already
 imported again, use **Reparse the whole log** (below).
 
+## Keep the log small
+
+EverQuest only ever adds to its log, and a log of hundreds of megabytes can
+slow the game down. **Settings > Keep the log small** archives it: the log
+moves to an `archive` folder next to it, and the game starts a new one with
+its next line. **Archive now** does it once; tick **Archive by itself** to do
+it whenever the log reaches the size you set (100 MB unless you change it).
+That happens only while Eqlytics follows the log, and never during a fight.
+
+- The log is moved, not copied and emptied, so what the game writes ends up in
+  the archive or in the new log, and Eqlytics reads both. One gap remains on
+  Windows: it refuses the game its log during the move itself, well under a
+  millisecond, and the game may drop a line it writes right then. Eqlytics
+  therefore waits up to ten seconds for a second without new lines.
+- Saved fights stay as they are, and the live view carries on.
+- The archive is compressed once no program writes to it any more, to about a
+  tenth of its size. Eqlytics deletes the uncompressed file only after
+  reading the compressed one back and comparing it. It is a normal
+  Zstandard file (`.txt.zst`), which 7-Zip and the `zstd` tool can open.
+- If a program that has the log open keeps Windows from moving it, nothing
+  changes and Eqlytics says so. Close that program, or
+  try again after leaving the game.
+
+Archives are yours to move or delete. An archive in the folder is read again
+by **Reparse the whole log**; fights from one you deleted stay as they are.
+`eqlytics parse` and `coverage` and **Replay** also read `.txt.zst` files.
+
 ## Reparse the whole log
 
 After an update that parses more lines, or parses them better, the fights you
 already stored keep the old results. **Settings > Reparse the whole log**
 fixes that for the selected log: after you confirm, it deletes everything
-stored from that log (other logs' data stays), reads the file again from the
+stored from that log and its archives (other logs' data stays), reads them again from the
 first line with the current parser, and keeps following it. Encounters you
 renamed, merged or trimmed from that log are deleted too: rename, merge and
 trim them again on the fresh data. Whatever was
@@ -128,7 +162,8 @@ running (following or a replay) is stopped first. The header shows
 **Reparsing** until it has caught up.
 
 The command line equivalent is `eqlytics parse -out <data folder> -fresh
-<log>` (run it while Eqlytics is not following that log).
+<log>` (run it while Eqlytics is not following that log). It reads only the
+file you name, so run it for each archive too.
 
 ## Coming from the old Eqlytics app
 
