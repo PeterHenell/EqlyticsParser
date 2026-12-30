@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/PeterHenell/EqlyticsParser/internal/logline"
+	"github.com/PeterHenell/EqlyticsParser/internal/source"
 )
 
 // MaxGap is the longest quiet stretch (in log time) a replay waits through;
@@ -74,7 +75,7 @@ func (c *Clock) wait(t time.Time) time.Duration {
 
 // FirstTime returns the timestamp of the first line of src that has one.
 func FirstTime(src string) (time.Time, error) {
-	f, err := os.Open(src)
+	f, err := source.Open(src)
 	if err != nil {
 		return time.Time{}, err
 	}
@@ -97,7 +98,7 @@ func FirstTime(src string) (time.Time, error) {
 // out with the line before them. Each line is written whole, so a reader
 // never sees a partial line.
 func Run(ctx context.Context, src, dst string, clock *Clock) error {
-	in, err := os.Open(src)
+	in, err := source.Open(src)
 	if err != nil {
 		return err
 	}

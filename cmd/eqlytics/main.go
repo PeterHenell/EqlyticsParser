@@ -95,7 +95,7 @@ func usage() {
 }
 
 func withFile(path string, f func(io.Reader) error) error {
-	fh, err := os.Open(path)
+	fh, err := source.Open(path)
 	if err != nil {
 		return err
 	}

@@ -44,18 +44,41 @@ type Options struct {
 	// is ordered with the lines, so a consumer that sees it has seen every
 	// line written so far.
 	IdleMarkers bool
+	// Next, with Follow, is where the log's successor appears when that is
+	// not path itself: path was archived while a program still wrote to it.
+	Next string
+	// Wait, with Follow, waits for a missing file to be created (the game
+	// has not written since the log was archived).
+	Wait bool
 }
 
 // Read sends the lines of path, starting at from, to out in batches. Without
 // Follow it returns at end of file (a final line without newline is
-// included). With Follow it returns only when ctx is done; it then handles a
+// included); path may then also be a compressed archive. With Follow it returns only when ctx is done; it then handles a
 // file that shrinks (truncated: restart at 0) or is replaced by a new file
 // at the same path (rotated: drain the old one, then start the new one at 0).
 func Read(ctx context.Context, path string, from Position, opt Options, out chan<- []Line) error {
 	if opt.Poll <= 0 {
 		opt.Poll = 250 * time.Millisecond
 	}
-	f, err := os.Open(path)
+	if compressed(path) {
+		if opt.Follow {
+			return errors.New("a compressed archive cannot be followed")
+		}
+		return readArchive(ctx, path, from, out)
+	}
+	next := opt.Next
+	if next == "" {
+		next = path
+	}
+	f, err := openLog(path)
+	for opt.Follow && opt.Wait && errors.Is(err, os.ErrNotExist) {
+		from = Position{}
+		if err := idle(ctx, opt, out); err != nil {
+			return err
+		}
+		f, err = openLog(path)
+	}
 	if err != nil {
 		return err
 	}
@@ -72,7 +95,57 @@ func Read(ctx context.Context, path string, from Position, opt Options, out chan
 	if _, err := f.Seek(pos.Offset, io.SeekStart); err != nil {
 		return err
 	}
-	r := bufio.NewReaderSize(f, 256*1024)
+	return readLines(ctx, f, next, pos, reset, opt, out)
+}
+
+// idle reports being caught up and waits one poll interval.
+func idle(ctx context.Context, opt Options, out chan<- []Line) error {
+	if opt.IdleMarkers {
+		select {
+		case out <- []Line{}:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(opt.Poll):
+		return nil
+	}
+}
+
+// readArchive reads a compressed archive to its end.
+func readArchive(ctx context.Context, path string, from Position, out chan<- []Line) error {
+	size, err := Size(path)
+	if err != nil {
+		return err
+	}
+	in, err := Open(path)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	reset := from.Offset > size
+	if reset {
+		from = Position{}
+	}
+	if _, err := io.CopyN(io.Discard, in, from.Offset); err != nil {
+		return err
+	}
+	return readLines(ctx, in, "", from, reset, Options{}, out)
+}
+
+// readLines is the loop of Read. in is an *os.File when following.
+func readLines(ctx context.Context, in io.Reader, next string, pos Position, reset bool, opt Options, out chan<- []Line) error {
+	f, _ := in.(*os.File)
+	opened := false // f was opened here, not by the caller
+	defer func() {
+		if opened {
+			f.Close()
+		}
+	}()
+	r := bufio.NewReaderSize(in, 256*1024)
 
 	const batchSize = 1024
 	batch := make([]Line, 0, batchSize)
@@ -130,17 +203,8 @@ func Read(ctx context.Context, path string, from Position, opt Options, out chan
 		if err := flush(); err != nil {
 			return err
 		}
-		if opt.IdleMarkers {
-			select {
-			case out <- []Line{}:
-			case <-ctx.Done():
-				return ctx.Err()
-			}
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(opt.Poll):
+		if err := idle(ctx, opt, out); err != nil {
+			return err
 		}
 		// Detect truncation and rotation. A partial line is kept and
 		// completed by the next read; its bytes are not yet in pos.
@@ -160,14 +224,21 @@ func Read(ctx context.Context, path string, from Position, opt Options, out chan
 		if cur.Size() > pos.Offset+int64(len(partial)) {
 			continue // grew: read on
 		}
-		if nfi, err := os.Stat(path); err == nil && !os.SameFile(cur, nfi) {
-			// Replaced: the old handle is drained (we are at its EOF).
-			nf, err := os.Open(path)
+		if nfi, err := os.Stat(next); err == nil && !os.SameFile(cur, nfi) {
+			// Replaced. The game may have written its last lines to the old
+			// file since cur was taken; now that the new file exists it has
+			// moved on, so one more look settles it.
+			if last, err := f.Stat(); err != nil || last.Size() != cur.Size() {
+				continue
+			}
+			nf, err := openLog(next)
 			if err != nil {
 				continue // may be mid-rename; retry next poll
 			}
-			f.Close()
-			f = nf
+			if opened {
+				f.Close()
+			}
+			f, opened = nf, true
 			r.Reset(f)
 			pos, partial, reset = Position{}, nil, true
 		}
@@ -183,7 +254,7 @@ func trimEOL(b []byte) string {
 // EndPosition returns the position at the current end of the file, counting
 // complete lines so line numbers stay correct when following from the end.
 func EndPosition(path string) (Position, error) {
-	f, err := os.Open(path)
+	f, err := openLog(path)
 	if err != nil {
 		return Position{}, err
 	}
@@ -213,7 +284,7 @@ func EndPosition(path string) (Position, error) {
 }
 
 func tailWithoutNewline(path string, size int64) int64 {
-	f, err := os.Open(path)
+	f, err := openLog(path)
 	if err != nil {
 		return 0
 	}
@@ -235,7 +306,7 @@ func tailWithoutNewline(path string, size int64) int64 {
 // first line, so it is stable while the game appends and changes when the
 // file is truncated or replaced. An empty file has an ID based on the name.
 func LogID(path string) (string, error) {
-	f, err := os.Open(path)
+	f, err := Open(path)
 	if err != nil {
 		return "", err
 	}
@@ -244,7 +315,13 @@ func LogID(path string) (string, error) {
 	if err != nil && !errors.Is(err, io.EOF) {
 		return "", err
 	}
-	return logID(filepath.Base(path), strings.TrimRight(first, "\r\n")), nil
+	return LogIDFor(path, first), nil
+}
+
+// LogIDFor is the LogID of a log at path that starts with firstLine. An
+// archived log keeps the id it had.
+func LogIDFor(path, firstLine string) string {
+	return logID(OriginalName(path), strings.TrimRight(firstLine, "\r\n"))
 }
 
 func logID(base, firstLine string) string {

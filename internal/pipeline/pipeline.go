@@ -9,6 +9,7 @@ package pipeline
 import (
 	"context"
 	"errors"
+	"os"
 	"time"
 
 	"github.com/PeterHenell/EqlyticsParser/internal/enrich"
@@ -23,6 +24,9 @@ type Config struct {
 	Path   string
 	From   source.Position
 	Follow bool
+	// Next and Wait are passed to source.Read (following an archived log).
+	Next   string
+	Wait   bool
 	Poll   time.Duration
 	Enrich enrich.Config // LogID is filled in by Run
 	// Progress, when set, is called after each processed batch with the
@@ -36,6 +40,9 @@ type Config struct {
 	// PrescanPath, when set, is scanned for players instead of Path (a
 	// replay knows the whole original log up front).
 	PrescanPath string
+	// PrescanAlso is scanned too: the archive the log continues, since a
+	// log that was just started names few players.
+	PrescanAlso string
 	// Now returns the current floating local time (tests override it).
 	Now func() time.Time
 	// Parser reads the lines (default parser.Live).
@@ -56,8 +63,8 @@ type parsed struct {
 	err  error
 }
 
-// Run processes the log until EOF (or, when following, until ctx is done).
-// Open fights are closed at the end. A cancelled follow is not an error.
+// Run processes the log until EOF or until ctx is done, which is not an error.
+// Open fights are closed at the end.
 func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error) {
 	if cfg.Now == nil {
 		cfg.Now = FloatingNow
@@ -66,6 +73,10 @@ func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error)
 		cfg.Parser = parser.Live
 	}
 	logID, err := source.LogID(cfg.Path)
+	missing := cfg.Wait && errors.Is(err, os.ErrNotExist)
+	if missing {
+		logID, err = source.LogIDFor(cfg.Path, ""), nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -76,8 +87,17 @@ func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error)
 		if cfg.PrescanPath != "" {
 			scan = cfg.PrescanPath
 		}
-		if ecfg.Roster, err = Prescan(ctx, cfg.Parser, scan, ecfg.Character, ecfg.Roster); err != nil {
-			return nil, err
+		var scans []string
+		if cfg.PrescanAlso != "" {
+			scans = append(scans, cfg.PrescanAlso)
+		}
+		if !missing || scan != cfg.Path {
+			scans = append(scans, scan)
+		}
+		for _, p := range scans {
+			if ecfg.Roster, err = Prescan(ctx, cfg.Parser, p, ecfg.Character, ecfg.Roster); err != nil {
+				return nil, err
+			}
 		}
 	}
 	ecfg.CritAfterHit = cfg.Parser.CritAfterHit
@@ -91,7 +111,7 @@ func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error)
 	readErr := make(chan error, 1)
 	go func() {
 		defer close(lines)
-		readErr <- source.Read(ctx, cfg.Path, cfg.From, source.Options{Follow: cfg.Follow, Poll: cfg.Poll, IdleMarkers: cfg.Follow}, lines)
+		readErr <- source.Read(ctx, cfg.Path, cfg.From, source.Options{Follow: cfg.Follow, Poll: cfg.Poll, IdleMarkers: cfg.Follow, Next: cfg.Next, Wait: cfg.Wait}, lines)
 	}()
 	go func() {
 		defer close(events)
@@ -131,11 +151,17 @@ func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error)
 		}
 		for i := range batch {
 			p := &batch[i]
+			// The id depends on the first line, which may be new: the file
+			// was replaced, or it was still empty when the run started.
+			id := logID
+			if p.line.No == 1 {
+				id = source.LogIDFor(cfg.Path, p.line.Text)
+			}
 			if p.line.Reset {
 				res.Resets++
-				if id, err := source.LogID(cfg.Path); err == nil {
-					logID = id
-				}
+			}
+			if p.line.Reset || id != logID {
+				logID = id
 				if procErr = en.Reset(logID); procErr != nil {
 					break
 				}
@@ -166,7 +192,7 @@ func Run(ctx context.Context, cfg Config, sink enrich.Sink) (*Enrichment, error)
 	if procErr != nil {
 		return res, procErr
 	}
-	if err != nil && !(cfg.Follow && errors.Is(err, context.Canceled)) {
+	if err != nil && !errors.Is(err, context.Canceled) {
 		return res, err
 	}
 	return res, en.Close()

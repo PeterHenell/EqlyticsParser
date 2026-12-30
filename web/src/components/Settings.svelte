@@ -2,7 +2,7 @@
   import { api } from '../lib/api'
   import { live } from '../lib/live.svelte'
   import { basename, bytes } from '../lib/format'
-  import type { Config, LogFile, ParserInfo } from '../lib/types'
+  import type { ArchiveInfo, Config, LogFile, ParserInfo } from '../lib/types'
   import Panel from './Panel.svelte'
   import { updates } from '../lib/update.svelte'
 
@@ -24,12 +24,23 @@
     return parsers.find((p) => p.servers?.some((s) => s.toLowerCase() === srv)) ?? parsers[0]
   })
 
+  let archives = $state<ArchiveInfo | null>(null)
+  const archivedSize = $derived(archives?.archives.reduce((n, a) => n + a.size, 0) ?? 0)
+  const archivedDisk = $derived(archives?.archives.reduce((n, a) => n + a.disk_size, 0) ?? 0)
+  const loadArchives = () => api.archives().then((a) => (archives = a)).catch(() => {})
+  // The log grows and archives are compressed in the background.
+  $effect(() => {
+    const id = setInterval(loadArchives, 5000)
+    return () => clearInterval(id)
+  })
+
   const st = $derived(live.snap?.status)
   const running = $derived(st?.state === 'tailing' || st?.state === 'starting')
 
   async function load() {
     try {
       cfg = await api.config()
+      loadArchives()
       await findLogs(cfg.log_dir)
     } catch (e) {
       error = (e as Error).message
@@ -60,7 +71,17 @@
     }
   }
 
-  const save = () => run('Settings saved', async () => (cfg = await api.saveConfig(cfg!)))
+  const save = () =>
+    run('Settings saved', async () => {
+      cfg = await api.saveConfig(cfg!)
+      await loadArchives()
+    })
+  const archive = () =>
+    run('Log archived', async () => {
+      cfg = await api.saveConfig(cfg!)
+      archives = await api.archive()
+      await findLogs(logDir)
+    })
   const start = () =>
     run('Following the log', async () => {
       cfg = await api.saveConfig(cfg!)
@@ -140,7 +161,7 @@
       </p>
       {#if st && st.state !== 'idle'}
         <p class="mt-2 text-xs text-zinc-400">
-          Now: {st.replay ? `replaying ${basename(st.replay.source)}` : `${st.reparse && !st.caught_up ? 'reparsing' : 'following'} ${basename(st.log_path ?? '')}`}
+          Now: {st.replay ? `replaying ${basename(st.replay.source)}` : `${st.reparse && !st.caught_up ? 'reparsing' : 'following'} ${st.archive || basename(st.log_path ?? '')}`}
           {#if st.error}<span class="text-rose-300">({st.error})</span>{/if}
         </p>
       {/if}
@@ -176,9 +197,55 @@
       <button disabled={busy} onclick={save} class="mt-4 rounded-md border border-zinc-700 px-4 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-40">Save</button>
     </Panel>
 
+    <Panel title="Keep the log small">
+      <p class="text-sm text-zinc-400">
+        Archiving moves the log into a compressed file in the <span class="text-zinc-300">archive</span> folder next to it, and the game
+        starts a new, empty log. Your saved fights stay. It waits for a quiet moment, so it can take a few seconds.
+      </p>
+      {#if archives && archives.log_path === cfg.log_path}
+        <p class="mt-3 text-sm text-zinc-300">
+          The log is <span class="num text-zinc-100">{bytes(archives.log_size)}</span> now.
+          {#if archives.archives.length > 0}
+            {archives.archives.length === 1 ? '1 archive holds' : `${archives.archives.length} archives hold`}
+            <span class="num text-zinc-100">{bytes(archivedSize)}</span> of log in
+            <span class="num text-zinc-100">{bytes(archivedDisk)}</span> on disk.
+          {/if}
+        </p>
+        {#if archives.archives.length > 0}
+          <ul class="mt-2 max-h-40 overflow-auto rounded-md border border-zinc-800" title={archives.dir}>
+            {#each [...archives.archives].reverse() as a (a.path)}
+              <li class="flex items-center gap-3 px-3 py-1.5 text-xs text-zinc-400">
+                <span class="truncate text-zinc-300" title={a.path}>{basename(a.path)}</span>
+                <span class="ml-auto num shrink-0">{a.compressed ? `${bytes(a.size)}, ${bytes(a.disk_size)} on disk` : `${bytes(a.size)}, not compressed yet`}</span>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+        {#if archives.error}<p class="mt-2 text-xs text-rose-300">Automatic archiving: {archives.error}</p>{/if}
+      {/if}
+      <div class="mt-3 flex flex-wrap items-center gap-2 text-sm text-zinc-300">
+        <label class="flex items-center gap-2">
+          <input type="checkbox" class="accent-amber-500" checked={cfg.archive_mb > 0}
+            onchange={(e) => (cfg!.archive_mb = e.currentTarget.checked ? 100 : 0)} />
+          Archive by itself{cfg.archive_mb > 0 ? ' when the log reaches' : ' when the log gets big'}
+        </label>
+        {#if cfg.archive_mb > 0}
+          <input type="number" min="1" bind:value={cfg.archive_mb} aria-label="Megabytes"
+            class="w-24 rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 text-sm" /> MB
+        {/if}
+      </div>
+      <p class="mt-1 text-xs text-zinc-500">Happens while Eqlytics follows the log, and never during a fight.</p>
+      <div class="mt-3 flex gap-2">
+        <button disabled={busy} onclick={save} class="rounded-md border border-zinc-700 px-4 py-1.5 text-sm hover:bg-zinc-800 disabled:opacity-40">Save</button>
+        <button disabled={busy || !cfg.log_path} onclick={archive}
+          class="rounded-md border border-amber-700 px-3 py-1.5 text-sm text-amber-200 hover:bg-amber-950 disabled:opacity-40"
+          >{busy ? 'Working…' : 'Archive now'}</button>
+      </div>
+    </Panel>
+
     <Panel title="Reparse the whole log">
       <p class="text-sm text-zinc-400">
-        Reads the selected log again from the first line with the current parser. Use it after an update that parses more
+        Reads the selected log and its archives again from the first line with the current parser. Use it after an update that parses more
         lines or parses them better, so fights you already stored get the fixes too.
       </p>
       {#if !confirmReparse}
@@ -190,8 +257,8 @@
       {:else}
         <div class="mt-3 rounded-md border border-rose-900 bg-rose-950/40 p-3 text-sm text-rose-100" role="alertdialog" aria-labelledby="reparse-q">
           <p id="reparse-q">
-            This deletes all stored fights and events from <span class="font-medium">{basename(cfg.log_path)}</span>, then
-            parses the whole file again. Fights you renamed, merged or trimmed from this log are deleted too, so make those again
+            This deletes all stored fights and events from <span class="font-medium">{basename(cfg.log_path)}</span> and
+            its archives, then parses them all again. Fights you renamed, merged or trimmed from this log are deleted too, so make those again
             afterwards. Data from other logs stays.
             {#if running}It stops what runs now ({st?.replay ? 'the replay' : 'following the log'}) and follows this log when done.{:else}It keeps following the log afterwards.{/if}
             A big log takes a minute or so; analytics for it are incomplete until it has caught up.

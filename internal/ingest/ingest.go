@@ -4,6 +4,7 @@ package ingest
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -45,6 +46,10 @@ type Options struct {
 	Log io.Writer
 	// PrescanPath is scanned for players instead of Path (replays).
 	PrescanPath string
+	// Next, Wait and PrescanAlso: see pipeline.Config.
+	Next        string
+	Wait        bool
+	PrescanAlso string
 	// Now overrides the clock used to close quiet fights (tests).
 	Now func() time.Time
 }
@@ -74,6 +79,9 @@ func Prepare(opt *Options) (logID string, from source.Position, err error) {
 		opt.Gap = 15 * time.Second
 	}
 	logID, err = source.LogID(opt.Path)
+	if opt.Wait && errors.Is(err, os.ErrNotExist) {
+		return source.LogIDFor(opt.Path, ""), from, nil
+	}
 	if err != nil {
 		return "", from, err
 	}
@@ -143,7 +151,7 @@ func Run(ctx context.Context, opt Options) (*Result, error) {
 
 	en, err := pipeline.Run(ctx, pipeline.Config{
 		Path: opt.Path, From: from, Follow: opt.Follow, Enrich: ecfg, Now: opt.Now,
-		PrescanPath: opt.PrescanPath, Parser: p,
+		PrescanPath: opt.PrescanPath, PrescanAlso: opt.PrescanAlso, Next: opt.Next, Wait: opt.Wait, Parser: p,
 		Progress: func(pos source.Position, id string) error {
 			if pw != nil {
 				if err := pw.Progress(pos, id); err != nil {
