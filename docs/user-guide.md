@@ -2,7 +2,8 @@
 
 Eqlytics reads your EverQuest log while you play and shows live DPS, healing
 and damage taken for every fight, and keeps every fight so you can look back
-at encounters, spells and trends later. It runs on your own computer; nothing
+at encounters, spells and trends later. Triggers put timers and warnings over
+the game, play a sound or speak when something happens in the log. It runs on your own computer; nothing
 is sent anywhere.
 
 ## Start
@@ -16,7 +17,10 @@ is sent anywhere.
    elsewhere) and press **Follow log**.
 
 Eqlytics reads the whole log first (a 100 MB log takes about 15 seconds),
-then keeps up with new lines as you play. Only one copy runs at a time:
+then keeps up with new lines as you play. For alerts over the game, open
+**Triggers** and click **Add the starter set** (see [Triggers](#triggers)).
+
+Only one copy runs at a time:
 starting it again shows the window of the running one.
 
 Closing the window leaves Eqlytics running in the tray, where it keeps
@@ -221,6 +225,16 @@ A trigger watches the log for a text you choose and answers with a countdown
 timer or a large text (a splash) over the game, a sound or speech, while
 Eqlytics follows the log. The **Triggers** page has them in folders.
 
+**Start with the starter set.** **Add the starter set** gives you ready-made
+triggers, switched on for the character you play: enrage (with a timer),
+rampage, Death Touch, being summoned or stunned, spells that are interrupted,
+fizzle or are resisted, a broken mesmerize, invisibility or levitation that is
+about to end, a failed feign death, tells, invitations and more. Two start
+switched off: a mesmerize timer, which needs the time of your own spell, and
+one for every spell that wears off a target. They are ordinary triggers: change
+them, switch off what you do not need, or delete the folder. To get the button
+back, delete the folder and open **Triggers** again.
+
 **Make one** with **New trigger**, or find a line on the **Search** tab, click
 it and choose **Create trigger from this line**.
 
@@ -292,7 +306,8 @@ its tray menu.
 On Windows, triggers speak with the voices of Windows. On Linux they use your
 desktop's speech service (`spd-say`) if it has a voice. Many systems, such as
 Arch and CachyOS, come without one; then triggers stay silent until you click
-**Download the voice** (there, or in the trigger editor), which gets the program Piper and an English voice from GitHub (89 MB, kept in
+**Download the voice** (there, or in the trigger editor), which gets the
+program Piper and an English voice from GitHub (89 MB, kept in
 `~/.local/share/eqlytics-voice`; delete that folder to remove it). Nothing you
 hear is sent anywhere. Linux sound goes through PipeWire or PulseAudio.
 
@@ -324,8 +339,9 @@ place of the old one (kept as `.old` until the next start). When `eqlytics` and
 saves what it has read and restarts by itself. The folder that holds the
 programs must be one you can write to.
 
-Versions before the desktop window only update `eqlytics` itself: to get
-`eqlytics-desktop`, download that release by hand once.
+Versions before 2.0 only update `eqlytics` itself. To get the desktop window,
+download 2.0 or later by hand once and unpack it over the old folder. Your
+settings and saved fights lie elsewhere and stay as they are.
 
 Versions before 1.2 cannot update themselves: download that release by hand
 once.
@@ -373,9 +389,28 @@ Then ask in plain words, for example "Compare Anamorf's last three
 encounters against Xaendar" or "Which of my spells crit most often this
 week?".
 
+## When something does not work
+
+- **No overlay over the game.** Run EverQuest in a window or a borderless
+  window, not in exclusive full screen. Click **Show examples** in **Settings >
+  Trigger overlays**: if they show, the overlays work and the trigger did not
+  fire.
+- **A trigger does not fire.** It and the folders above it must be on for the
+  character you play, `/log on` must be set in the game, and the header must
+  say **Live**. Open the trigger and click **Test on my log** to see if its
+  text matches any line at all.
+- **No sound.** Look at the volume and **Mute** in **Settings > Trigger sound
+  and speech**; **Play** there tries a sound and shows an error if there is
+  one.
+- **No speech on Linux.** Click **Download the voice** in the same place.
+- **The window does not open.** See [Start](#start) for what Windows and Linux
+  need. The browser version, `eqlytics`, needs none of it and shows overlays
+  too.
+
 ## Where things are kept
 
-- Settings: `%AppData%\eqlytics\config.json`
+- Settings: `%AppData%\eqlytics\config.json`, and next to it your triggers
+  (`triggers.json`, `characters.json`, `sounds`) and overlays (`overlays.json`)
 - Saved fights: `%LocalAppData%\eqlytics\data` (change it in Settings; empty
   means do not save). These are Parquet files that open in DuckDB, Python or
   Excel's Power Query.

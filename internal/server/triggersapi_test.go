@@ -38,10 +38,22 @@ func TestTriggersAPI(t *testing.T) {
 	}
 	type m = map[string]any
 
+	lib := call("starter", m{"character": "Bob_xegony"})
+	if lib.Imported == nil || lib.Imported.Added < 10 || !lib.Switches["Bob_xegony"][trigger.StarterID] {
+		t.Errorf("starter set: %+v, %v", lib.Imported, lib.Switches)
+	}
+	if n := len(s.triggers.store.Active("Ann_xegony")); n != 0 {
+		t.Errorf("%d starter triggers are on for Ann", n)
+	}
+	if w := raw("starter", []byte(`{}`)); w.Code != http.StatusBadRequest {
+		t.Error("added the starter set twice")
+	}
+	call("delete", m{"id": trigger.StarterID})
+
 	mezzed := m{"name": "Mez", "match": `^(?<mob>.+) has been mesmerized`, "splash": m{"text": "${mob}!"},
 		"timer": m{"kind": "countdown", "seconds": 30, "again": "restart", "name": "Mez ${mob}"}}
 	folder := call("folder", m{"name": " Mez spells "}).Saved
-	lib := call("save", m{"parent": folder, "character": "Bob_xegony", "trigger": mezzed})
+	lib = call("save", m{"parent": folder, "character": "Bob_xegony", "trigger": mezzed})
 	id := lib.Saved
 	if f := lib.Root.Folders[0]; f.Name != "Mez spells" || !f.On || f.Triggers[0].ID != id || f.Triggers[0].On {
 		t.Fatalf("after saving: %+v", f)

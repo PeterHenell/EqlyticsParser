@@ -28,7 +28,8 @@
 //	                        fired last
 //	GET  /api/triggers      the library, each character's switches and sound
 //	                        files; POST /api/triggers/{save,folder,move,
-//	                        delete,switch,copy-switches,import,sound}
+//	                        delete,switch,copy-switches,import,
+//	                        starter,sound}
 //	                        change it and answer the same
 //	POST /api/triggers/export  save a pack to the Downloads folder ({"id"})
 //	POST /api/triggers/line, /preview  test a trigger on one line; preview

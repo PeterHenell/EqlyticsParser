@@ -1,7 +1,8 @@
 # Eqlytics
 
 EverQuest combat log parser: live DPS, healing and damage taken while you
-play, and analytics over every fight you have logged. A desktop program for
+play, analytics over every fight you have logged, and triggers that put timers
+and warnings over the game, play sounds and speak. A desktop program for
 Windows and Linux; the same UI also works in your browser.
 
 **Players:** download the latest archive for your system from
@@ -58,6 +59,8 @@ Without a built UI the server falls back to a bare status page. CI uploads the W
 
 `internal/trigger` holds the library (folders, switches per character, packs, GINA import) and the `Engine`, which turns log lines into events (splash, sound, speech, timers) and draws nothing. The server runs it on its own reader of the log (10 ms poll) next to the tailer; keep it out of `internal/pipeline`, where saving fights would delay it. Expressions run in Go's engine, or in `dlclark/regexp2` with a time limit when they need .NET features.
 
+`starter.json` is the starter set. Set `EQLYTICS_TEST_LOG=<log>` to see what it finds in a real log: `go test ./internal/trigger -run StarterOnLog -v`.
+
 The server passes the events to `internal/hud` (timer bars and splashes, drawn into the windows of `internal/overlay`) and `internal/sound` (built-in sounds made in code, WAV/MP3/Ogg files, speech). Speech is SAPI on Windows and a running [Piper](https://github.com/rhasspy/piper) process on Linux, downloaded on request with pinned checksums, or `spd-say`. Phrases that never change are made ahead and kept in the user cache folder. `EQLYTICS_TEST_SOUND=1` and `EQLYTICS_TEST_VOICE=<folder of the voice>` make `go test ./internal/sound` use the real sound device and voice.
 
 ### Releases
@@ -75,7 +78,7 @@ The Live view shows the current encounter (timer, raid DPS, enemies), DPS over t
 | GET | `/api/status` | tail state, character, line number, lines/s, caught up |
 | GET, PUT | `/api/config` | log path, log folder, data folder, combat gap, roster, auto start |
 | GET | `/api/triggers`, `/api/triggers/status` | the trigger library with each character's switches; what runs and fired last |
-| POST | `/api/triggers/{save,folder,move,delete,switch,copy-switches,import,sound,export}` | change the library (see `internal/server/triggersapi.go`) |
+| POST | `/api/triggers/{save,folder,move,delete,switch,copy-switches,import,starter,sound,export}` | change the library (see `internal/server/triggersapi.go`) |
 | POST | `/api/triggers/{line,preview,test}` | try a trigger on a line, on screen, or on the whole log |
 | GET, PUT | `/api/overlays` | overlay areas, volume, mute and voice; GET also lists monitors and voices |
 | POST | `/api/overlays/test` | show or play an example (`{"what": "overlays"}`, `"sound"` with `name`, `"speech"` with `text`) |

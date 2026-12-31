@@ -116,6 +116,7 @@ export const triggersApi = {
   toggle: (character: string, id: string, on: boolean) => post<Library>('switch', { character, id, on }),
   copySwitches: (from: string, to: string) => post<Library>('copy-switches', { from, to }),
   importPack: (file: File, into: string) => upload('import', file, { into }),
+  addStarter: (character: string) => post<Library>('starter', { character }),
   addSound: (file: File) => upload('sound', file, {}),
   exportPack: (id: string) => post<{ path: string }>('export', { id }),
   line: (trigger: Trigger, line: string, character: string) => post<LineResult>('line', { trigger, line, character }),
