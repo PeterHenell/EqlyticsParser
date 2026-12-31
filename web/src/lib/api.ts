@@ -1,6 +1,6 @@
 import type { AlertSettings, AlertStatus, ArchiveInfo, Config, LogFile, ParserInfo, Status, UpdateStatus } from './types'
 
-async function call<T>(method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<T> {
+export async function call<T>(method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<T> {
   const res = await fetch(path, {
     method,
     headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...extra },

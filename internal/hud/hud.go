@@ -28,7 +28,7 @@ type HUD struct {
 	mu       sync.Mutex
 	layout   Layout
 	splashes []splash
-	samples  []trigger.RunningTimer // from Sample
+	samples  []sample
 	monitors []overlay.Monitor
 	err      error
 
@@ -95,15 +95,34 @@ func (h *HUD) Clear() {
 	h.wake()
 }
 
+// sample is a timer that only shows how it looks.
+type sample struct {
+	trigger.RunningTimer
+	until time.Time
+}
+
+// sampleFor is how long a sample is shown at most.
+const sampleFor = 10 * time.Second
+
+// ShowTimer shows a timer that belongs to no engine for a few seconds. One
+// with the same name takes its place.
+func (h *HUD) ShowTimer(t trigger.RunningTimer) {
+	until := time.Now().Add(sampleFor)
+	if !t.End.IsZero() && t.End.Before(until) {
+		until = t.End
+	}
+	h.mu.Lock()
+	h.samples = slices.DeleteFunc(h.samples, func(s sample) bool { return s.Name == t.Name })
+	h.samples = append(h.samples, sample{t, until})
+	h.mu.Unlock()
+	h.wake()
+}
+
 // Sample shows example timers and a splash, to see where they appear.
 func (h *HUD) Sample() {
 	now := time.Now()
-	h.mu.Lock()
-	h.samples = []trigger.RunningTimer{
-		{Name: "Example timer", Color: "#ef4444", Start: now, End: now.Add(8 * time.Second)},
-		{Name: "Another example", Start: now.Add(-5 * time.Second), End: now.Add(15 * time.Second)},
-	}
-	h.mu.Unlock()
+	h.ShowTimer(trigger.RunningTimer{Name: "Example timer", Color: "#ef4444", Start: now, End: now.Add(8 * time.Second)})
+	h.ShowTimer(trigger.RunningTimer{Name: "Another example", Start: now.Add(-5 * time.Second), End: now.Add(15 * time.Second)})
 	h.splash(trigger.Splash{Text: "Example splash"}, now)
 	h.wake()
 }
@@ -196,8 +215,10 @@ func (h *HUD) show(bars, texts *pane, fonts faces, now time.Time) (time.Duration
 	timers := h.timers()
 	h.mu.Lock()
 	h.splashes = slices.DeleteFunc(h.splashes, func(s splash) bool { return !s.end.After(now) })
-	h.samples = slices.DeleteFunc(h.samples, func(t trigger.RunningTimer) bool { return !t.End.After(now) })
-	timers = append(slices.Clone(h.samples), timers...)
+	h.samples = slices.DeleteFunc(h.samples, func(s sample) bool { return !s.until.After(now) })
+	for i, s := range h.samples {
+		timers = slices.Insert(timers, i, s.RunningTimer)
+	}
 	splashes, layout, monitors := slices.Clone(h.splashes), h.layout, h.monitors
 	h.mu.Unlock()
 

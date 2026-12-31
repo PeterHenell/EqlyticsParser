@@ -15,8 +15,9 @@ func checkPlacement(t *testing.T, w Window, r image.Rectangle) {
 	t.Helper()
 	time.Sleep(200 * time.Millisecond)
 	h := handle(w)
+	user32.NewProc("SendMessageW").Call(h, wmClose, 0, 0)
 	if v, _, _ := user32.NewProc("IsWindowVisible").Call(h); v == 0 {
-		t.Error("window is not visible")
+		t.Error("window is not visible, or closed when asked to")
 	}
 	var got struct{ L, T, R, B int32 }
 	user32.NewProc("GetWindowRect").Call(h, uintptr(unsafe.Pointer(&got)))

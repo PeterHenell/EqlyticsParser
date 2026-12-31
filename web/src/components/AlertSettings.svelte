@@ -1,9 +1,9 @@
 <script lang="ts">
   import { api } from '../lib/api'
-  import { bytes } from '../lib/format'
   import { dragArea } from '../lib/overlayarea'
   import type { AlertStatus, OverlayArea } from '../lib/types'
   import Panel from './Panel.svelte'
+  import VoiceDownload from './VoiceDownload.svelte'
 
   let st = $state<AlertStatus | null>(null)
   let error = $state('')
@@ -172,22 +172,7 @@
     {#if st.sound_error}<p class="mt-2 text-xs text-rose-300">Sound: {st.sound_error}</p>{/if}
     {#if st.speech_error}<p class="mt-2 text-xs text-rose-300">Speech: {st.speech_error}</p>{/if}
     {#if st.speech.download}
-      {@const d = st.speech.download}
-      <div class="mt-3 rounded-md border border-zinc-800 p-3 text-sm text-zinc-400">
-        <p>
-          {st.speech.engine === 'desktop' ? "Triggers speak with your desktop's voice." : 'No voice is installed, so triggers cannot speak.'}
-          Eqlytics can download a natural English voice ({bytes(d.bytes)}: the program Piper and its voice, from GitHub). It runs on this
-          computer only.
-        </p>
-        {#if d.state === 'running'}
-          <p class="num mt-2 text-zinc-300" role="status">
-            {d.done < d.bytes ? `Downloading… ${Math.floor((d.done / d.bytes) * 100)}%` : 'Unpacking…'}
-          </p>
-        {:else}
-          {#if d.error}<p class="mt-2 text-xs text-rose-300">{d.error}</p>{/if}
-          <button class="mt-2 {button}" onclick={() => run(api.downloadVoice)}>{d.state === 'failed' ? 'Try again' : 'Download the voice'}</button>
-        {/if}
-      </div>
+      <VoiceDownload speech={st.speech} download={() => run(api.downloadVoice)} />
     {:else if st.speech.engine === 'piper'}
       <p class="mt-2 text-xs text-zinc-500">Triggers speak with the downloaded Piper voice.</p>
     {:else if !st.speech.engine}

@@ -2,6 +2,7 @@ package sound
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -31,7 +33,7 @@ func openVoice(dir, _ string) (voice, error) {
 	if piperInstalled(dir) {
 		return &piperVoice{dir: dir}, nil
 	}
-	if _, err := exec.LookPath("spd-say"); err == nil {
+	if desktopSpeaks() {
 		return desktopVoice{}, nil
 	}
 	return nil, errNoVoice
@@ -45,11 +47,58 @@ func (p *Player) Speech() SpeechStatus {
 		st.Engine = "piper"
 		return st
 	}
-	if _, err := exec.LookPath("spd-say"); err == nil {
+	if desktopSpeaks() {
 		st.Engine = "desktop"
 	}
 	st.Download = p.speech.download.status()
 	return st
+}
+
+// desktopCheck remembers the last answer of desktopSpeaks: the settings page
+// asks every two seconds.
+var desktopCheck struct {
+	sync.Mutex
+	at     time.Time
+	speaks bool
+}
+
+// desktopSpeaks reports whether the desktop's speech service has a voice. On
+// Arch and its relatives it comes without one: spd-say is there, but only its
+// "dummy" module answers and nothing is spoken.
+func desktopSpeaks() bool {
+	d := &desktopCheck
+	d.Lock()
+	defer d.Unlock()
+	if d.at.IsZero() || time.Since(d.at) > time.Minute {
+		d.speaks = listsVoice(desktopVoices())
+		d.at = time.Now()
+	}
+	return d.speaks
+}
+
+func desktopVoices() string {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "spd-say", "--list-synthesis-voices")
+	// The service that spd-say may start can keep the output open.
+	cmd.WaitDelay = 300 * time.Millisecond
+	out, err := cmd.Output()
+	if err != nil && !errors.Is(err, exec.ErrWaitDelay) {
+		return ""
+	}
+	return string(out)
+}
+
+// listsVoice looks for a real voice in the table that spd-say prints: a line
+// of headings, then a voice per line.
+func listsVoice(table string) bool {
+	lines := strings.Split(strings.TrimSpace(table), "\n")
+	for _, l := range lines[1:] {
+		if f := strings.Fields(l); len(f) > 0 && f[0] != "dummy" {
+			return true
+		}
+	}
+	return false
 }
 
 // piperVoice keeps one Piper process running: it reads a line of text and

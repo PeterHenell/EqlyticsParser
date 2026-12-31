@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/PeterHenell/EqlyticsParser/internal/logline"
 	"github.com/PeterHenell/EqlyticsParser/internal/server"
 	"github.com/PeterHenell/EqlyticsParser/internal/source"
 	"github.com/PeterHenell/EqlyticsParser/internal/trigger"
@@ -237,74 +236,22 @@ func describe(ev trigger.Event) string {
 	return ""
 }
 
-// testTriggers runs a log and its archives through the triggers, with the
-// log's own clock.
+// testTriggers prints what the triggers would have done in a log.
 func testTriggers(triggers []*trigger.Trigger, log string, quiet bool, w io.Writer) error {
-	fired := map[string]int{}
-	e := trigger.NewEngine(func(ev trigger.Event) {
-		if !quiet {
-			fmt.Fprintf(w, "%s  %-24s %s\n", ev.At.Format(time.DateTime), ev.TriggerName, describe(ev))
+	fired := map[string]bool{}
+	res, err := trigger.TestLog(context.Background(), triggers, log, func(_ time.Time, _ string, events []trigger.Event) {
+		for _, ev := range events {
+			fired[ev.Trigger] = true
+			if !quiet {
+				fmt.Fprintf(w, "%s  %-24s %s\n", ev.At.Format(time.DateTime), ev.TriggerName, describe(ev))
+			}
 		}
-		fired[ev.Trigger]++
 	})
-	name, _, _ := source.CharacterServer(log)
-	if err := e.Load(triggers, name); err != nil {
-		fmt.Fprintln(w, "warning:", err)
-	}
-	var files []string
-	archives, err := source.Archives(log)
 	if err != nil {
 		return err
 	}
-	for _, a := range archives {
-		files = append(files, a.Path)
-	}
-	if _, err := os.Stat(log); err == nil || len(files) == 0 {
-		files = append(files, log)
-	}
-	lines, spent := 0, time.Duration(0)
-	var last time.Time
-	for _, f := range files {
-		in := make(chan []source.Line, 4)
-		read := make(chan error, 1)
-		go func() {
-			read <- source.Read(context.Background(), f, source.Position{}, source.Options{}, in)
-			close(in)
-		}()
-		for batch := range in {
-			start := time.Now()
-			for _, l := range batch {
-				at, body, err := logline.Split(l.Text)
-				if err != nil {
-					continue
-				}
-				if at.Before(last) {
-					at = last // the clock was set back
-				}
-				last = at
-				e.Tick(at)
-				e.Line(body, at)
-				lines++
-			}
-			spent += time.Since(start)
-		}
-		if err := <-read; err != nil {
-			return err
-		}
-	}
-	matched := 0
-	for _, t := range triggers {
-		if fired[t.ID] > 0 {
-			matched++
-		}
-	}
-	perLine := time.Duration(0)
-	if lines > 0 {
-		perLine = spent / time.Duration(lines)
-	}
-	fmt.Fprintf(w, "%d of %d triggers fired on %d lines in %d files; %v per line\n", matched, len(triggers), lines, len(files), perLine)
-	_, problems := e.State()
-	for _, p := range problems {
+	fmt.Fprintf(w, "%d of %d triggers fired on %d lines in %d files; %v per line\n", len(fired), len(triggers), res.Lines, res.Files, res.PerLine)
+	for _, p := range res.Problems {
 		fmt.Fprintf(w, "stopped: %s: %s\n", p.Name, p.Reason)
 	}
 	return nil

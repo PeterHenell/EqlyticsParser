@@ -54,6 +54,7 @@ const (
 	swHide           = 0
 	swShowNoActivate = 4
 	ulwAlpha         = 2
+	wmClose          = 0x0010
 	wmLButtonDown    = 0x0201
 	wmRButtonDown    = 0x0204
 )
@@ -135,6 +136,11 @@ func wndProc(h windows.HWND, m uint32, wp, lp uintptr) uintptr {
 		if w, ok := byHandle.Load(h); ok {
 			w.(*layeredWindow).clicks.Add(1)
 		}
+	}
+	if m == wmClose {
+		// Whoever closes the program may find the overlay instead of the main
+		// window. By default Windows would remove it, for good.
+		return 0
 	}
 	r, _, _ := pDefWindowProc.Call(uintptr(h), uintptr(m), wp, lp)
 	return r

@@ -25,6 +25,7 @@ type triggerRunner struct {
 	err       string // the files cannot be read
 	character string // trigger.CharacterKey
 	recent    []trigger.Event
+	changed   chan struct{} // the page changed the triggers
 
 	// Used by runTriggers only.
 	path   string // the log being read
@@ -37,7 +38,7 @@ type triggerRunner struct {
 const maxRecent = 50
 
 func newTriggerRunner(dir string) *triggerRunner {
-	r := &triggerRunner{}
+	r := &triggerRunner{changed: make(chan struct{}, 1)}
 	r.engine = trigger.NewEngine(func(ev trigger.Event) {
 		r.alerts.handle(ev)
 		r.mu.Lock()
@@ -145,6 +146,8 @@ func (s *Server) runTriggers(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
+		case <-r.changed:
+			r.load()
 		case <-tick.C:
 		}
 	}

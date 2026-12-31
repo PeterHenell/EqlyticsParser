@@ -26,6 +26,14 @@
 //	                        then restart; needs the X-Eqlytics-Update header
 //	GET  /api/triggers/status  the running triggers and timers, and what
 //	                        fired last
+//	GET  /api/triggers      the library, each character's switches and sound
+//	                        files; POST /api/triggers/{save,folder,move,
+//	                        delete,switch,copy-switches,import,sound}
+//	                        change it and answer the same
+//	POST /api/triggers/export  save a pack to the Downloads folder ({"id"})
+//	POST /api/triggers/line, /preview  test a trigger on one line; preview
+//	                        also shows and plays it
+//	POST /api/triggers/test run a trigger over a log and its archives (?log=)
 //	GET  /api/overlays      where overlays go, volume and voice, and the
 //	                        monitors; PUT changes the settings
 //	POST /api/overlays/test show or play an example ({"what", "name", "text"})
@@ -236,7 +244,7 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, s.Updates.CheckManual(r.Context()))
 	})
 	mux.HandleFunc("POST /api/update/install", s.installUpdate)
-	mux.HandleFunc("GET /api/triggers/status", s.triggerStatus)
+	s.triggerRoutes(mux)
 	mux.HandleFunc("GET /api/overlays", s.getAlerts)
 	mux.HandleFunc("PUT /api/overlays", s.putAlerts)
 	mux.HandleFunc("POST /api/overlays/test", s.testAlerts)
