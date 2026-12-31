@@ -69,6 +69,15 @@
     triggers.notice = done.join('. ') + '. A new folder is off; switch it on for the characters that use it.'
     location.hash = href('triggers', last)
   }
+  const hasStarter = $derived(!!lib && !!find(lib.root, 'starter'))
+  async function addStarter() {
+    if (!triggers.leave()) return
+    const r = await triggers.run(() => triggersApi.addStarter(character),
+      character ? `Starter set added and switched on for ${charName(character)}` : 'Starter set added. Switch it on for the characters that use it.')
+    if (!r?.imported) return
+    triggers.setOpen('starter', true)
+    location.hash = href('triggers', 'starter')
+  }
   async function exportPack(id: string) {
     triggers.error = triggers.notice = ''
     try {
@@ -266,7 +275,11 @@
             A trigger waits for a text in the log and answers with a timer or a text over the game, a sound or speech. All characters share the
             triggers; each has its own switches.
           </p>
-          <p class="mt-3 text-sm text-zinc-400">Where they appear, the volume and the voice are in <a class="text-amber-400 hover:underline" href="#/settings">Settings</a>.</p>
+          {#if !hasStarter}
+            <button class="mt-5 rounded-md bg-amber-500 px-3 py-1.5 text-sm font-medium text-zinc-950 hover:bg-amber-400" onclick={addStarter}>Add the starter set</button>
+            <p class="mt-2 text-xs text-zinc-500">Ready-made triggers for enrage, rampage, broken mesmerize, fading invisibility, tells and more, to use or to change.</p>
+          {/if}
+          <p class="mt-5 text-sm text-zinc-400">Where they appear, the volume and the voice are in <a class="text-amber-400 hover:underline" href="#/settings">Settings</a>.</p>
         </div>
       {/if}
     </div>

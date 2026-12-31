@@ -1,0 +1,326 @@
+{
+  "format": 1,
+  "folder": {
+    "id": "starter",
+    "name": "Starter set",
+    "on": false,
+    "comment": "Ready-made triggers that come with Eqlytics. Change them as you like.",
+    "folders": [
+      {
+        "id": "starter-fight",
+        "name": "Fights",
+        "on": true,
+        "triggers": [
+          {
+            "id": "starter-enrage",
+            "name": "Enrage",
+            "comment": "The bar shows about how long it lasts.",
+            "on": true,
+            "match": "^(?<mob>(?!.*[`']s (?:pet|warder)).+) has become ENRAGED\\.$",
+            "splash": {
+              "text": "${mob} is ENRAGED",
+              "color": "#ff5c5c",
+              "size": 60
+            },
+            "sound": {
+              "name": "alarm"
+            },
+            "speech": {
+              "text": "enrage"
+            },
+            "timer": {
+              "name": "Enrage: ${mob}",
+              "kind": "countdown",
+              "seconds": 10,
+              "again": "restart",
+              "color": "#ff5c5c",
+              "end_early": [
+                {
+                  "match": "^(?<mob>.+) is no longer enraged\\.$"
+                },
+                {
+                  "match": "^(?<mob>.+) has been slain by "
+                },
+                {
+                  "match": "^You have slain (?<mob>.+)!$"
+                }
+              ]
+            }
+          },
+          {
+            "id": "starter-rampage",
+            "name": "Rampage",
+            "on": true,
+            "match": "^(?<mob>.+) goes on a (?<wild>WILD )?RAMPAGE!$",
+            "splash": {
+              "text": "RAMPAGE: ${mob}",
+              "color": "#ffcc33"
+            }
+          },
+          {
+            "id": "starter-deathtouch",
+            "name": "Death Touch",
+            "on": true,
+            "match": "^(?<mob>.+) begins casting Death Touch\\.$",
+            "splash": {
+              "text": "DEATH TOUCH: ${mob}",
+              "color": "#ff5c5c",
+              "size": 60
+            },
+            "sound": {
+              "name": "horn"
+            }
+          },
+          {
+            "id": "starter-summoned",
+            "name": "You were summoned",
+            "on": true,
+            "match": "You have been summoned!",
+            "plain": true,
+            "splash": {
+              "text": "SUMMONED",
+              "color": "#ff5c5c",
+              "size": 60
+            },
+            "sound": {
+              "name": "bell"
+            }
+          },
+          {
+            "id": "starter-stunned",
+            "name": "You are stunned",
+            "on": true,
+            "match": "^You are stunned!$",
+            "splash": {
+              "text": "STUNNED",
+              "color": "#ffcc33",
+              "size": 36
+            }
+          }
+        ]
+      },
+      {
+        "id": "starter-spells",
+        "name": "Spells",
+        "on": true,
+        "triggers": [
+          {
+            "id": "starter-interrupted",
+            "name": "Spell interrupted",
+            "on": true,
+            "match": "^Your (?:.+ )?spell is interrupted\\.$",
+            "splash": {
+              "text": "Interrupted",
+              "color": "#ff5c5c",
+              "size": 36
+            },
+            "sound": {
+              "name": "tick"
+            }
+          },
+          {
+            "id": "starter-fizzle",
+            "name": "Spell fizzled",
+            "on": true,
+            "match": "^Your (?:.+ )?spell fizzles!$",
+            "splash": {
+              "text": "Fizzle",
+              "color": "#ffcc33",
+              "size": 36
+            },
+            "sound": {
+              "name": "tick"
+            }
+          },
+          {
+            "id": "starter-resisted",
+            "name": "Spell resisted",
+            "on": true,
+            "match": "^(?<mob>.+) resisted (?:your|the) (?<spell>.+?)(?: spell\\.|!)$",
+            "splash": {
+              "text": "Resisted: ${spell}",
+              "color": "#ffcc33",
+              "size": 36
+            }
+          },
+          {
+            "id": "starter-mana",
+            "name": "Not enough mana",
+            "on": true,
+            "match": "Insufficient Mana to cast this spell!",
+            "plain": true,
+            "splash": {
+              "text": "Not enough mana",
+              "color": "#7cc4ff",
+              "size": 36
+            },
+            "sound": {
+              "name": "tick"
+            }
+          },
+          {
+            "id": "starter-mezbroken",
+            "name": "Mesmerize broken",
+            "on": true,
+            "match": "^(?<mob>.+) has been awakened by (?<who>.+)\\.$",
+            "splash": {
+              "text": "${mob} is AWAKE (${who})",
+              "color": "#ff5c5c"
+            },
+            "sound": {
+              "name": "bell"
+            }
+          },
+          {
+            "id": "starter-mez",
+            "name": "Mesmerize timer",
+            "comment": "Off at first. Set the time to how long your own spell holds.",
+            "on": false,
+            "match": "^(?<mob>.+) has been mesmerized\\.$",
+            "timer": {
+              "name": "Mez: ${mob}",
+              "kind": "countdown",
+              "seconds": 24,
+              "again": "restart",
+              "color": "#b48cff",
+              "warn_at": 6,
+              "warn": {
+                "speech": {
+                  "text": "mez is ending"
+                }
+              },
+              "end_early": [
+                {
+                  "match": "^(?<mob>.+) has been awakened by "
+                },
+                {
+                  "match": "^(?<mob>.+) has been slain by "
+                },
+                {
+                  "match": "^You have slain (?<mob>.+)!$"
+                }
+              ]
+            }
+          },
+          {
+            "id": "starter-wornoff",
+            "name": "Your spell wore off a target",
+            "comment": "Off at first, because it is busy with many spells. Put the name of one spell in the expression to watch only that one.",
+            "on": false,
+            "match": "^Your (?!pet's )(?<spell>.+) spell has worn off of (?<mob>.+)\\.$",
+            "splash": {
+              "text": "${spell} is off ${mob}",
+              "color": "#7cc4ff",
+              "size": 36
+            }
+          }
+        ]
+      },
+      {
+        "id": "starter-you",
+        "name": "You",
+        "on": true,
+        "triggers": [
+          {
+            "id": "starter-invis",
+            "name": "Invisibility is ending",
+            "on": true,
+            "match": "You feel yourself starting to appear.",
+            "plain": true,
+            "splash": {
+              "text": "INVISIBILITY IS ENDING",
+              "color": "#ff5c5c"
+            },
+            "speech": {
+              "text": "invisibility is ending"
+            }
+          },
+          {
+            "id": "starter-levitate",
+            "name": "Levitation is ending",
+            "on": true,
+            "match": "You feel as if you are about to fall.",
+            "plain": true,
+            "splash": {
+              "text": "LEVITATION IS ENDING",
+              "color": "#ff5c5c"
+            },
+            "speech": {
+              "text": "you are about to fall"
+            }
+          },
+          {
+            "id": "starter-feign",
+            "name": "Feign death failed",
+            "on": true,
+            "match": "^{C} has fallen to the ground\\.$",
+            "splash": {
+              "text": "FEIGN FAILED",
+              "color": "#ff5c5c",
+              "size": 60
+            },
+            "sound": {
+              "name": "alarm"
+            }
+          },
+          {
+            "id": "starter-tell",
+            "name": "Someone tells you something",
+            "comment": "Leaves out pets and most merchants.",
+            "on": true,
+            "match": "^(?<who>(?!{C} )\\w+) tells you, '(?!.*\\bMaster\\b|I'll give you |That'll be )(?<text>.+)'$",
+            "splash": {
+              "text": "${who}: ${text}",
+              "color": "#d6a6ff",
+              "size": 30
+            },
+            "sound": {
+              "name": "chime"
+            }
+          },
+          {
+            "id": "starter-invite",
+            "name": "Group or raid invite",
+            "on": true,
+            "match": "^(?<who>\\w+) invites you to join a (?<what>group|raid)\\.",
+            "splash": {
+              "text": "${who} invites you to a ${what}",
+              "color": "#7ee787"
+            },
+            "sound": {
+              "name": "bell"
+            }
+          },
+          {
+            "id": "starter-rez",
+            "name": "Resurrection offered",
+            "on": true,
+            "match": "You have been offered a resurrection.",
+            "plain": true,
+            "splash": {
+              "text": "Resurrection offered",
+              "color": "#7ee787"
+            },
+            "sound": {
+              "name": "success"
+            }
+          },
+          {
+            "id": "starter-level",
+            "name": "New level",
+            "on": true,
+            "match": "^You have gained a level! Welcome to level (?<level>\\d+)!$",
+            "splash": {
+              "text": "LEVEL ${level}!",
+              "color": "#7ee787",
+              "size": 72
+            },
+            "sound": {
+              "name": "success"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

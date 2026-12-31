@@ -27,6 +27,8 @@ type Pack struct {
 	Sounds map[string][]byte `json:"-"`
 	// Notes say what could not be taken over (GINA).
 	Notes []string `json:"-"`
+	// keepOn leaves the switches inside as the pack has them.
+	keepOn bool
 }
 
 const (
@@ -199,6 +201,9 @@ func (s *Store) Import(p *Pack, into string) (ImportResult, error) {
 	pack := clone(p.Folder)
 	pack.On = false
 	pack.Walk(func(above []*Folder, f *Folder, t *Trigger) {
+		if p.keepOn {
+			return
+		}
 		if t != nil {
 			t.On = true
 		} else if len(above) > 0 {

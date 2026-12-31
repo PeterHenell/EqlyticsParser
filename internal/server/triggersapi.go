@@ -255,6 +255,15 @@ func (s *Server) triggerRoutes(mux *http.ServeMux) {
 		out.Imported = &res
 		return err
 	})
+	change("starter", func(r *http.Request, out *TriggerLibrary) error {
+		req, err := decodeBody[struct{ Character string }](r)
+		if err != nil {
+			return err
+		}
+		res, err := s.triggers.store.AddStarter(req.Character)
+		out.Imported = &res
+		return err
+	})
 	change("sound", func(r *http.Request, out *TriggerLibrary) error {
 		dir, err := os.MkdirTemp("", "eqlytics-sound-")
 		if err != nil {
