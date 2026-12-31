@@ -66,8 +66,10 @@ jobs:
       - name: overlay windows on a real desktop
         shell: bash
         run: |
-          run=; [ "$RUNNER_OS" = Linux ] && run="xvfb-run -a"
-          $run go test ./internal/overlay ./internal/hud -count=1 -v
+          # Without -noreset, Xvfb restarts when its last client leaves and
+          # cuts off one that connects right then.
+          run=(); [ "$RUNNER_OS" = Linux ] && run=(xvfb-run -a -s "-screen 0 1280x1024x24 -noreset")
+          "${run[@]}" go test ./internal/overlay ./internal/hud -count=1 -v
           CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/ ./cmd/overlay-trial
       - name: build the web UI (embedded in the binary)
         working-directory: web
