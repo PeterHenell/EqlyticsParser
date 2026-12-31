@@ -174,9 +174,12 @@ try {
     await until('Search finds lines in the archive', async () => (await page.evaluate(() => document.body.innerText)).includes('Cazic-Thule'))
     check(errors.length === 0, 'no script errors ' + errors.join('; '))
 
-    execFileSync('powershell', ['-Command', '(Get-Process eqlytics-desktop | Where-Object MainWindowHandle -ne 0).CloseMainWindow()'])
+    // While the trigger's text shows, Windows takes the overlay for the main window.
+    const main = "Get-Process eqlytics-desktop | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -eq 'Eqlytics' }"
+    const visible = () => execFileSync('powershell', ['-Command', `@(${main}).Count`]).toString().trim()
+    await until('the text of the trigger is gone', () => visible() === '1')
+    execFileSync('powershell', ['-Command', `(${main}).CloseMainWindow()`])
     await sleep(1500)
-    const visible = () => execFileSync('powershell', ['-Command', '@(Get-Process eqlytics-desktop | Where-Object MainWindowHandle -ne 0).Count']).toString().trim()
     check((await version()) && visible() === '0', 'closing the window keeps the app in the tray')
     await post('/api/desktop/show')
     await until('showing it brings the window back', () => visible() === '1')
