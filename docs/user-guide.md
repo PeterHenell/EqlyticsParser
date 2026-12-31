@@ -290,8 +290,9 @@ has the volume and a mute switch; the desktop app also has **Mute triggers** in
 its tray menu.
 
 On Windows, triggers speak with the voices of Windows. On Linux they use your
-desktop's speech service (`spd-say`) until you click **Download the voice**,
-which gets the program Piper and an English voice from GitHub (89 MB, kept in
+desktop's speech service (`spd-say`) if it has a voice. Many systems, such as
+Arch and CachyOS, come without one; then triggers stay silent until you click
+**Download the voice** (there, or in the trigger editor), which gets the program Piper and an English voice from GitHub (89 MB, kept in
 `~/.local/share/eqlytics-voice`; delete that folder to remove it). Nothing you
 hear is sent anywhere. Linux sound goes through PipeWire or PulseAudio.
 

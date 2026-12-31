@@ -9,6 +9,7 @@
   import { triggers } from '../../lib/triggers.svelte'
   import Panel from '../Panel.svelte'
   import ActionsEditor from './ActionsEditor.svelte'
+  import SpeechNotice from './SpeechNotice.svelte'
 
   // The page makes a new editor for each trigger, so the props do not change.
   let { trigger, parent, line: firstLine = '' }: { trigger: Trigger; parent: string; line?: string } = $props()
@@ -199,6 +200,7 @@
 
   <Panel title="Then">
     <ActionsEditor bind:actions={t} label="On a match" />
+    {#if [t, t.timer?.warn, t.timer?.end].some((a) => a?.speech?.text.trim())}<SpeechNotice />{/if}
   </Panel>
 
   <Panel title="Timer">
